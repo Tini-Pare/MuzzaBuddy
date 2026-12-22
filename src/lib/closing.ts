@@ -1,0 +1,141 @@
+import { clearHistoryCache } from "@/lib/data/history";
+import { loadIngredients, loadRecipes } from "@/lib/data/inventory";
+import { loadProducts, loadShiftSales, saveShift, type Product } from "@/lib/data/sales";
+import { loadLatestShoppingList } from "@/lib/data/shoppingStore";
+import { daysBetween, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
+import { matchName, PRODUCT_ALIASES } from "@/lib/domain/names";
+import { buildDailySummary, type DailySummary } from "@/lib/domain/summary";
+import { forecastShift } from "@/lib/forecast";
+import { gatherSignals } from "@/lib/signals/gather";
+
+/** Pizzas por pedido del historial: sirve para estimar los pedidos si no los dicen. */
+export const PIZZAS_PER_ORDER = 1.7;
+
+export type SaleInput = { product: string; units: number };
+
+export type SaveSalesResult =
+  | {
+      ok: true;
+      saved: boolean;
+      date: string;
+      shift: Shift;
+      understood: { input: string; product: string; units: number }[];
+      notRecognized: { input: string; reason: string }[];
+      totalPizzas: number;
+      ordersCount: number;
+      ordersEstimated: boolean;
+      warnings: string[];
+      nextStep: string;
+    }
+  | { ok: false; reason: string };
+
+export function resolveSales(sales: SaleInput[], products: Product[]) {
+  const names = products.map((p) => p.name);
+  const byProduct = new Map<string, { id: string; product: string; units: number; inputs: string[] }>();
+  const notRecognized: { input: string; reason: string }[] = [];
+  for (const s of sales) {
+    const label = `${s.units} ${s.product}`;
+    const name = matchName(s.product, names, PRODUCT_ALIASES);
+    const product = products.find((p) => p.name === name);
+    if (!product) {
+      notRecognized.push({ input: label, reason: `no tengo un sabor llamado "${s.product}"` });
+      continue;
+    }
+    const prev = byProduct.get(product.id);
+    if (prev) {
+      prev.units += s.units; // "20 muzzas ... y 5 muzzas más"
+      prev.inputs.push(label);
+    } else byProduct.set(product.id, { id: product.id, product: product.name, units: s.units, inputs: [label] });
+  }
+  return { lines: [...byProduct.values()], notRecognized };
+}
+
+export async function saveShiftSales(date: string, shift: Shift, sales: SaleInput[], orders: number | undefined, confirm: boolean, today = todayInBuenosAires()): Promise<SaveSalesResult> {
+  if (daysBetween(today, date) > 0) return { ok: false, reason: "no se pueden cargar ventas de un turno que todavía no pasó" };
+
+  let products: Product[];
+  try {
+    products = await loadProducts();
+  } catch {
+    return { ok: false, reason: "no pude leer los sabores de la base" };
+  }
+  const { lines, notRecognized } = resolveSales(sales, products);
+  const totalPizzas = lines.reduce((a, l) => a + l.units, 0);
+  const ordersEstimated = orders === undefined;
+  const ordersCount = orders ?? Math.round(totalPizzas / PIZZAS_PER_ORDER);
+  const understood = lines.map((l) => ({ input: l.inputs.join(" + "), product: l.product, units: l.units }));
+  const base = { date, shift, understood, notRecognized, totalPizzas, ordersCount, ordersEstimated };
+
+  if (!confirm || lines.length === 0) {
+    return {
+      ok: true,
+      saved: false,
+      ...base,
+      warnings: ordersEstimated ? [`No me dijiste los pedidos: estimo ${ordersCount} (${PIZZAS_PER_ORDER} pizzas por pedido).`] : [],
+      nextStep: lines.length === 0 ? "No entendí ningún sabor: pedí que lo diga de otra forma." : "Repetí lo que entendiste y pedí confirmación antes de guardar.",
+    };
+  }
+
+  // Se guarda el clima, feriado y partido reales del turno para que la próxima predicción aprenda de él.
+  const signals = await gatherSignals(date, shift);
+  const weather = signals.weather;
+  const warnings = [...signals.warnings];
+  if (!weather.ok) warnings.push("Guardé el turno con temperatura de 18 °C y sin lluvia, marcado como clima simulado.");
+
+  try {
+    await saveShift({
+      date,
+      shift,
+      ordersCount,
+      temperatureC: weather.ok ? weather.temperatureC : 18,
+      precipitationMm: weather.ok ? weather.precipitationMm : 0,
+      isHoliday: signals.conditions.holiday,
+      holidayName: signals.holiday.ok ? signals.holiday.name : null,
+      isBigMatch: signals.conditions.bigMatch,
+      weatherSource: weather.ok ? "open-meteo" : "simulated",
+      sales: lines.map((l) => ({ productId: l.id, units: l.units })),
+    });
+  } catch {
+    return { ok: false, reason: "no pude guardar las ventas en la base" };
+  }
+  clearHistoryCache();
+  return { ok: true, saved: true, ...base, warnings, nextStep: "Ventas guardadas. Ofrecé el resumen del turno." };
+}
+
+export type SummaryResult = ({ ok: true; listId: string | null; sources: string[] } & DailySummary) | { ok: false; reason: string };
+
+export async function dailySummary(date: string, shift: Shift): Promise<SummaryResult> {
+  let sold, list, recipes, ingredients;
+  try {
+    [sold, list, recipes, ingredients] = await Promise.all([loadShiftSales(date, shift), loadLatestShoppingList(date, shift), loadRecipes(), loadIngredients()]);
+  } catch {
+    return { ok: false, reason: "no pude leer los datos del turno de la base" };
+  }
+  if (!sold) return { ok: false, reason: "todavía no se cargaron las ventas de ese turno" };
+
+  let predicted: Record<string, number>;
+  let predictedFrom: "lista guardada" | "calculado ahora";
+  const saved = (list?.forecast as Record<string, { products?: { product: string; predicted: number }[] }> | undefined)?.[shift];
+  if (saved?.products) {
+    predicted = Object.fromEntries(saved.products.map((p) => [p.product, p.predicted]));
+    predictedFrom = "lista guardada";
+  } else {
+    // Sin lista guardada, se predice ahora con el historial anterior a ese día.
+    const forecast = await forecastShift(date, shift);
+    if (!forecast.ok) return { ok: false, reason: forecast.reason };
+    predicted = Object.fromEntries(forecast.products.map((p) => [p.product, p.predicted]));
+    predictedFrom = "calculado ahora";
+  }
+
+  const result = buildDailySummary({
+    date,
+    shift,
+    predictedFrom,
+    predicted,
+    sold,
+    recipes,
+    units: Object.fromEntries(ingredients.map((i) => [i.name, i.unit])),
+  });
+  if (!result.success) return { ok: false, reason: "el resumen no pasó la validación y no lo muestro" };
+  return { ok: true, ...result.data, listId: list?.id ?? null, sources: ["ventas, recetas y listas del local (Supabase)"] };
+}

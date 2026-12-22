@@ -47,6 +47,8 @@ const TOOL_LABELS: Record<string, { running: string; done: string; failed: strin
   getMatches: { running: "Buscando partidos", done: "Partidos de fútbol", failed: "No pude consultar los partidos" },
   updateStock: { running: "Revisando el stock", done: "Stock", failed: "No pude cargar el stock" },
   buildShoppingList: { running: "Armando la lista de compras", done: "Lista de compras", failed: "No pude armar la lista" },
+  saveShiftSales: { running: "Revisando las ventas", done: "Ventas del turno", failed: "No pude cargar las ventas" },
+  getDailySummary: { running: "Armando el resumen", done: "Resumen del turno", failed: "No pude armar el resumen" },
   predictDemand: { running: "Calculando la demanda", done: "Predicción por sabor", failed: "No pude predecir la demanda" },
 };
 
