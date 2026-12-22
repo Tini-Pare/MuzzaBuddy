@@ -26,6 +26,6 @@ describe("formato de tarjetas", () => {
 
   it("muestra la fuente por su dominio", () => {
     expect(sourceLabel("https://api.open-meteo.com/v1/forecast")).toEqual({ label: "open-meteo.com", href: "https://api.open-meteo.com" });
-    expect(sourceLabel("historial de ventas del local (Supabase)")).toEqual({ label: "historial de ventas del local (Supabase)", href: null });
+    expect(sourceLabel("historial de ventas del local (Supabase)")).toEqual({ label: "historial de ventas del local", href: null });
   });
 });

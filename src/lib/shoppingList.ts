@@ -69,7 +69,7 @@ export async function shoppingList(
     ...plan,
     listId,
     stockCountedAt,
-    sources: [...new Set(ok.flatMap((f) => f.sources)), "recetas y stock del local (Supabase)"],
+    sources: [...new Set(ok.flatMap((f) => f.sources)), "recetas y stock del local"],
     warnings,
   };
 }

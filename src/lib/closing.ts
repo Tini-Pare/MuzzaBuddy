@@ -139,7 +139,7 @@ export async function dailySummary(date: string, shift: Shift): Promise<SummaryR
     units: Object.fromEntries(ingredients.map((i) => [i.name, i.unit])),
   });
   if (!result.success) return { ok: false, reason: "el resumen no pasó la validación y no lo muestro" };
-  return { ok: true, ...result.data, listId: list?.id ?? null, sources: ["ventas, recetas y listas del local (Supabase)"] };
+  return { ok: true, ...result.data, listId: list?.id ?? null, sources: ["ventas, recetas y listas del local"] };
 }
 
 /** Resumen del día cuando no se aclara el turno. Si falta cargar uno, muestra el otro y avisa. */

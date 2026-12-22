@@ -60,6 +60,7 @@ export function sourceLabel(source: string): { label: string; href: string | nul
     const url = new URL(source);
     return { label: url.hostname.replace(/^(www|api)\./, ""), href: `${url.protocol}//${url.hostname}` };
   } catch {
-    return { label: source, href: null };
+    // Los mensajes guardados antes traían el nombre de la base entre paréntesis.
+    return { label: source.replace(/ \(Supabase\)$/, ""), href: null };
   }
 }

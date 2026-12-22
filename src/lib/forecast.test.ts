@@ -24,7 +24,7 @@ describe("forecastShift", () => {
     loadHistory.mockResolvedValue(history);
     const result = await forecastShift(friday(6), "noche");
     expect(result).toMatchObject({ ok: true, totalPizzas: 30, dayName: "viernes", conditions: { rain: true } });
-    if (result.ok) expect(result.sources).toContain("historial de ventas del local (Supabase)");
+    if (result.ok) expect(result.sources).toContain("historial de ventas del local");
   });
 
   it("un escenario pisa lo detectado", async () => {

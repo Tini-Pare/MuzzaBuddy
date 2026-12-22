@@ -53,7 +53,7 @@ export async function forecastShift(date: string, shift: Shift, scenario: Scenar
     dayName: dayName(forecast.dayOfWeek),
     signals: { weather, holiday, matches },
     scenario,
-    sources: [...sources, "historial de ventas del local (Supabase)"],
+    sources: [...sources, "historial de ventas del local"],
     warnings,
   };
 }
