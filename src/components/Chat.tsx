@@ -29,6 +29,7 @@ import { checkInput, collectSources, friendlyError, inputHint, statusLabel, stri
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
+import { LookControls } from "./LookControls";
 import { MessageFoot } from "./MessageFoot";
 import { ToolTicks } from "./ToolTicks";
 
@@ -354,6 +355,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             <i />
             <span>{st.text}</span>
           </div>
+          <LookControls />
           <button className="pill" id="dbg" type="button" aria-label="Panel de debug" aria-pressed={debugOpen} onClick={() => setDebugOpen(!debugOpen)}>
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />

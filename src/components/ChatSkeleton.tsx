@@ -49,6 +49,7 @@ export function ChatSkeleton() {
             <span className="sk" />
           </div>
           <span className="sk sk-pill" />
+          <span className="sk sk-mode" />
           <span className="sk sk-pill" />
         </header>
 
