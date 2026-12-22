@@ -15,13 +15,18 @@ import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
 import { saveMessages } from "@/lib/chatStore";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
+import { clientKey, createRateLimiter } from "@/lib/rateLimit";
 import { createTools } from "@/lib/tools";
+import type { ToolContext } from "@/lib/tools/context";
 
 export const maxDuration = 30;
 
 // Al modelo le mandamos solo los últimos mensajes, para acotar tokens.
 // En la base se guardan todos.
 const MAX_HISTORY = 20;
+
+// 10 mensajes por minuto por cliente: alcanza para usarlo y frena un loop.
+const limiter = createRateLimiter(10, 60_000);
 
 const BodySchema = z.object({
   id: z.uuid(),
@@ -39,6 +44,14 @@ function lastUserText(messages: UIMessage[]) {
 }
 
 export async function POST(req: Request) {
+  const limit = limiter.check(clientKey(req));
+  if (!limit.ok) {
+    return Response.json(
+      { error: `Mandaste muchos mensajes seguidos. Esperá ${limit.retryAfterSeconds} segundos y probá de nuevo.` },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+    );
+  }
+
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "La solicitud no tiene el formato esperado." }, { status: 400 });
@@ -73,6 +86,9 @@ export async function POST(req: Request) {
 
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 
+  const ctx: ToolContext = { conversationId: id, runs: [] };
+  const startedAt = Date.now();
+
   const stream = createUIMessageStream({
     originalMessages: messages,
     execute: async ({ writer }) => {
@@ -97,11 +113,29 @@ export async function POST(req: Request) {
         model,
         instructions: buildInstructions(today),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
-        tools: createTools({ conversationId: id }),
+        tools: createTools(ctx),
         stopWhen: stepCountIs(6),
       });
 
-      writer.merge(toUIMessageStream({ stream: result.stream, sendStart: false }));
+      writer.merge(
+        toUIMessageStream({
+          stream: result.stream,
+          sendStart: false,
+          // Tokens y tiempos de las tools viajan en la metadata del mensaje: se
+          // guardan con él y alimentan el panel de debug.
+          messageMetadata: ({ part }) => {
+            if (part.type !== "finish") return undefined;
+            const metadata = {
+              inputTokens: part.totalUsage.inputTokens ?? null,
+              outputTokens: part.totalUsage.outputTokens ?? null,
+              durationMs: Date.now() - startedAt,
+              toolRuns: ctx.runs ?? [],
+            };
+            console.log(JSON.stringify({ event: "chat_response", conversationId: id, ...metadata, toolRuns: undefined, tools: metadata.toolRuns.map((r) => r.toolName) }));
+            return metadata;
+          },
+        }),
+      );
     },
     // Cuando termina el stream, guardamos la conversación completa (con la respuesta).
     onEnd: async ({ messages: all }) => {
