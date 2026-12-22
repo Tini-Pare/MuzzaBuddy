@@ -46,6 +46,7 @@ const TOOL_LABELS: Record<string, { running: string; done: string; failed: strin
   getHolidays: { running: "Buscando feriados", done: "Feriados de Nager.Date", failed: "No pude consultar los feriados" },
   getMatches: { running: "Buscando partidos", done: "Partidos de fútbol", failed: "No pude consultar los partidos" },
   updateStock: { running: "Revisando el stock", done: "Stock", failed: "No pude cargar el stock" },
+  buildShoppingList: { running: "Armando la lista de compras", done: "Lista de compras", failed: "No pude armar la lista" },
   predictDemand: { running: "Calculando la demanda", done: "Predicción por sabor", failed: "No pude predecir la demanda" },
 };
 
