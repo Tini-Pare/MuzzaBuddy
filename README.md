@@ -89,6 +89,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] Al recargar, el historial sigue ahí. Cada conversación tiene su link (`/?c=<id>`) y aparece en la barra lateral.
 - [x] El modelo recibe los últimos 20 mensajes, así usa lo dicho antes.
 - [x] Cada respuesta se puede calificar con pulgar arriba o abajo y un motivo.
+- [x] Las conversaciones se pueden eliminar desde el menú `⋯` de la barra lateral, con confirmación. Las listas de compras se conservan.
 
 ---
 
@@ -181,6 +182,7 @@ Tools (el modelo elige)            cada ejecución se mide y se guarda en tool_r
 src/
   app/api/chat/route.ts       endpoint del chat
   app/api/feedback/route.ts   calificaciones
+  app/api/conversations/[id]/route.ts   eliminar una conversación
   components/                 Chat, tarjetas, panel de debug (lógica de formato en *Ui.ts, con tests)
   lib/
     clients/                  un cliente por API (openMeteo, nagerDate, footballData)
@@ -292,7 +294,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con el estado de cada tool en vivo.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 103 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 106 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`.
@@ -313,7 +315,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - El stock es una foto que carga el encargado, no un inventario.
 - El pronóstico llega hasta 16 días y el clima pasado, hasta unos 90.
 - Si al cerrar un turno no hay clima, se guarda con 18 °C y sin lluvia, marcado como simulado.
-- Un solo local y sin login.
+- Un solo local y sin login: cualquiera que tenga el link puede ver y eliminar las conversaciones.
 - La caché y el rate limit son en memoria: en Vercel cada instancia lleva su cuenta.
 
 ## Mejoras futuras
