@@ -182,7 +182,7 @@ Tools (el modelo elige)            cada ejecución se mide y se guarda en tool_r
 src/
   app/api/chat/route.ts       endpoint del chat
   app/api/feedback/route.ts   calificaciones
-  app/api/conversations/[id]/route.ts   eliminar una conversación
+  app/api/conversations/[id]/route.ts   renombrar o eliminar una conversación
   components/                 Chat, tarjetas, panel de debug (lógica de formato en *Ui.ts, con tests)
   lib/
     clients/                  un cliente por API (openMeteo, nagerDate, footballData)

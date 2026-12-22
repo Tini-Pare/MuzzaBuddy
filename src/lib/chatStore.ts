@@ -1,9 +1,8 @@
 import type { UIMessage } from "ai";
+import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
 import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
 export type ConversationSummary = { id: string; title: string; updatedAt: string };
-
-const TITLE_MAX = 60;
 
 // El título de una conversación es el comienzo del primer mensaje del usuario.
 export function conversationTitle(messages: UIMessage[]): string | null {
@@ -15,7 +14,7 @@ export function conversationTitle(messages: UIMessage[]): string | null {
     .replace(/\s+/g, " ")
     .trim();
   if (!text) return null;
-  return text.length > TITLE_MAX ? `${text.slice(0, TITLE_MAX - 1)}…` : text;
+  return text.length > MAX_TITLE_CHARS ? `${text.slice(0, MAX_TITLE_CHARS - 1)}…` : text;
 }
 
 export async function loadMessages(conversationId: string): Promise<UIMessage[]> {
@@ -37,6 +36,18 @@ export async function listConversations(limit = 20): Promise<ConversationSummary
     .limit(limit);
   if (error) throw error;
   return (data ?? []).map((c) => ({ id: c.id, title: c.title ?? "Conversación sin título", updatedAt: c.updated_at }));
+}
+
+/** Devuelve false si la conversación ya no existe. */
+export async function renameConversation(conversationId: string, title: string): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from("conversations")
+    .update({ title })
+    .eq("id", conversationId)
+    .eq("restaurant_id", DEMO_RESTAURANT_ID)
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
 }
 
 /** Los mensajes, sus calificaciones y los registros de tools se borran en cascada; las listas de compras quedan. */

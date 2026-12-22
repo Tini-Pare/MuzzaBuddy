@@ -1,7 +1,32 @@
 import { z } from "zod";
-import { deleteConversation } from "@/lib/chatStore";
+import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
+import { deleteConversation, renameConversation } from "@/lib/chatStore";
 
 type Context = { params: Promise<{ id: string }> };
+
+const RenameSchema = z.object({
+  title: z
+    .string()
+    .transform((t) => t.replace(/\s+/g, " ").trim())
+    .pipe(z.string().min(1).max(MAX_TITLE_CHARS)),
+});
+
+export async function PATCH(req: Request, { params }: Context) {
+  const id = z.uuid().safeParse((await params).id);
+  if (!id.success) return Response.json({ error: "El id de la conversación no es válido." }, { status: 400 });
+  const body = RenameSchema.safeParse(await req.json().catch(() => null));
+  if (!body.success) {
+    return Response.json({ error: `El nombre tiene que tener entre 1 y ${MAX_TITLE_CHARS} caracteres.` }, { status: 400 });
+  }
+  try {
+    const found = await renameConversation(id.data, body.data.title);
+    if (!found) return Response.json({ error: "Esa conversación ya no existe." }, { status: 404 });
+  } catch (err) {
+    console.error("[conversations] no se pudo renombrar", err);
+    return Response.json({ error: "No pude cambiar el nombre." }, { status: 500 });
+  }
+  return Response.json({ ok: true });
+}
 
 // Borrar dos veces da el mismo resultado: si la conversación ya no está, también responde ok.
 export async function DELETE(_req: Request, { params }: Context) {
