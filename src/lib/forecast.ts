@@ -1,12 +1,27 @@
 import { loadHistory } from "@/lib/data/history";
-import { dayName, isoDayOfWeek, type Shift } from "@/lib/domain/dates";
+import { dayName, isoDayOfWeek, SHIFT_NAMES, SHIFTS, type Shift } from "@/lib/domain/dates";
 import { CONDITIONS, predictDemand, type Condition, type DemandForecast } from "@/lib/domain/demand";
+import { sumPizzas } from "@/lib/domain/shopping";
 import { gatherSignals, type Signals } from "@/lib/signals/gather";
 
 export type Scenario = Partial<Record<Condition, boolean>>;
 
 export type ForecastOutcome =
   | ({ ok: true; dayName: string; signals: Pick<Signals, "weather" | "holiday" | "matches">; scenario: Scenario; sources: string[]; warnings: string[] } & DemandForecast)
+  | { ok: false; reason: string };
+
+/** Los dos turnos de un día y su suma. Si un turno no se pudo predecir, no está en `shifts` y se avisa. */
+export type DayForecastOutcome =
+  | {
+      ok: true;
+      date: string;
+      dayName: string;
+      totalPizzas: number;
+      products: { product: string; predicted: number }[];
+      shifts: Extract<ForecastOutcome, { ok: true }>[];
+      sources: string[];
+      warnings: string[];
+    }
   | { ok: false; reason: string };
 
 /**
@@ -40,5 +55,31 @@ export async function forecastShift(date: string, shift: Shift, scenario: Scenar
     scenario,
     sources: [...sources, "historial de ventas del local (Supabase)"],
     warnings,
+  };
+}
+
+/**
+ * Predicción del día cuando el usuario no aclara el turno: cada turno por
+ * separado y el total. No se promedia, porque mediodía y noche venden muy
+ * distinto y la media no sirve para preparar ninguno de los dos.
+ */
+export async function forecastDay(date: string, scenario: Scenario = {}): Promise<DayForecastOutcome> {
+  const results = await Promise.all(SHIFTS.map(async (shift) => ({ shift, outcome: await forecastShift(date, shift, scenario) })));
+  const shifts = results.flatMap(({ outcome }) => (outcome.ok ? [outcome] : []));
+  const failed = results.flatMap(({ shift, outcome }) => (outcome.ok ? [] : [{ shift, reason: outcome.reason }]));
+  if (shifts.length === 0) return { ok: false, reason: [...new Set(failed.map((f) => f.reason))].join("; ") };
+
+  return {
+    ok: true,
+    date,
+    dayName: dayName(isoDayOfWeek(date)),
+    totalPizzas: shifts.reduce((a, s) => a + s.totalPizzas, 0),
+    products: Object.entries(sumPizzas(shifts)).map(([product, predicted]) => ({ product, predicted })),
+    shifts,
+    sources: [...new Set(shifts.flatMap((s) => s.sources))],
+    warnings: [
+      ...new Set(shifts.flatMap((s) => s.warnings)),
+      ...failed.map((f) => `El total no incluye el turno ${SHIFT_NAMES[f.shift]}: ${f.reason}.`),
+    ],
   };
 }

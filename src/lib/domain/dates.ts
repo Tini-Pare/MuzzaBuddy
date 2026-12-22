@@ -3,6 +3,9 @@
 export type Shift = "mediodia" | "noche";
 export const SHIFTS: readonly Shift[] = ["mediodia", "noche"];
 
+/** Cómo se escribe cada turno en los mensajes. */
+export const SHIFT_NAMES: Record<Shift, string> = { mediodia: "mediodía", noche: "noche" };
+
 /** Horas que cubre cada turno, [desde, hasta) en hora local. */
 export const SHIFT_HOURS: Record<Shift, readonly [number, number]> = {
   mediodia: [11, 16],

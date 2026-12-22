@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { NO_CONDITIONS } from "@/lib/domain/demand";
-import { forecastShift } from "./forecast";
+import { forecastDay, forecastShift } from "./forecast";
 
 const friday = (w: number) => new Date(Date.UTC(2026, 0, 2 + 7 * w)).toISOString().slice(0, 10);
 const RAIN = { ...NO_CONDITIONS, rain: true };
@@ -35,5 +35,36 @@ describe("forecastShift", () => {
   it("si la base falla devuelve ok: false", async () => {
     loadHistory.mockRejectedValue(new Error("sin base"));
     expect(await forecastShift(friday(6), "noche")).toEqual({ ok: false, reason: "no pude leer el historial de ventas de la base" });
+  });
+});
+
+describe("forecastDay", () => {
+  const midday = history.map((r) => ({ ...r, shift: "mediodia", sales: { Muzzarella: r.sales.Muzzarella / 10 } }));
+
+  it("devuelve los dos turnos y suma el total, sin promediar", async () => {
+    loadHistory.mockResolvedValue([...history, ...midday]);
+    const r = await forecastDay(friday(6));
+    expect(r).toMatchObject({ ok: true, dayName: "viernes", totalPizzas: 33, products: [{ product: "Muzzarella", predicted: 33 }], warnings: [] });
+    if (r.ok) {
+      expect(r.shifts.map((s) => [s.shift, s.totalPizzas])).toEqual([["mediodia", 3], ["noche", 30]]);
+      expect(r.sources).toHaveLength(2);
+    }
+  });
+
+  it("aplica el escenario a los dos turnos", async () => {
+    loadHistory.mockResolvedValue([...history, ...midday]);
+    expect(await forecastDay(friday(6), { rain: false })).toMatchObject({ ok: true, totalPizzas: 22 });
+  });
+
+  it("si un turno no tiene historial avisa que el total no lo incluye", async () => {
+    loadHistory.mockResolvedValue(history);
+    const r = await forecastDay(friday(6));
+    expect(r).toMatchObject({ ok: true, totalPizzas: 30 });
+    if (r.ok) expect(r.warnings[0]).toContain("no incluye el turno mediodía");
+  });
+
+  it("si fallan los dos turnos devuelve un solo motivo", async () => {
+    loadHistory.mockRejectedValue(new Error("sin base"));
+    expect(await forecastDay(friday(6))).toEqual({ ok: false, reason: "no pude leer el historial de ventas de la base" });
   });
 });
