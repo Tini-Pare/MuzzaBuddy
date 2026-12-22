@@ -1,20 +1,38 @@
 import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import type { UIMessage } from "ai";
+import { z } from "zod";
 import { Chat } from "@/components/Chat";
+import { listConversations, loadMessages, type ConversationSummary } from "@/lib/chatStore";
 
-// Next 16 tiene Cache Components activado: lo que depende de la request va
-// dentro de <Suspense> para no bloquear el render del shell.
-export default function Home() {
+type SearchParams = Promise<{ c?: string }>;
+
+// Next 16 tiene Cache Components activado: leer searchParams fuera de <Suspense>
+// bloquea el render. El shell sale primero y el historial llega después.
+export default function Home({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<p className="p-4">Cargando…</p>}>
-      <NewConversation />
+    <Suspense fallback={<p className="p-4">Cargando conversación…</p>}>
+      <ConversationLoader searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function NewConversation() {
-  // Cada visita arranca una conversación nueva con su propio id.
-  await connection();
-  return <Chat id={randomUUID()} />;
+async function ConversationLoader({ searchParams }: { searchParams: SearchParams }) {
+  const { c } = await searchParams;
+  // Sin id, o con un id que no es uuid, arrancamos una conversación nueva.
+  if (!c || !z.uuid().safeParse(c).success) redirect(`/?c=${randomUUID()}`);
+
+  // Si Supabase no responde, el chat igual abre (vacío) y avisa.
+  let initialMessages: UIMessage[] = [];
+  let conversations: ConversationSummary[] = [];
+  let loadError = false;
+  try {
+    [initialMessages, conversations] = await Promise.all([loadMessages(c), listConversations()]);
+  } catch (err) {
+    console.error("[page] no se pudo cargar el historial", err);
+    loadError = true;
+  }
+
+  return <Chat key={c} id={c} initialMessages={initialMessages} conversations={conversations} loadError={loadError} />;
 }

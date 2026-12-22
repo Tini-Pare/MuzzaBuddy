@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import type { ConversationSummary } from "@/lib/chatStore";
 import { Mascot } from "./Mascot";
 import { checkInput, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
 
@@ -13,8 +14,28 @@ const SUGGESTIONS = [
   "¿Cómo nos fue anoche contra lo previsto?",
 ];
 
-export function Chat({ id }: { id: string }) {
-  const { messages, sendMessage, status, error, stop, regenerate } = useChat({ id });
+type ChatProps = {
+  id: string;
+  initialMessages: UIMessage[];
+  conversations: ConversationSummary[];
+  loadError: boolean;
+};
+
+export function Chat({ id, initialMessages, conversations, loadError }: ChatProps) {
+  const [notice, setNotice] = useState<string | null>(
+    loadError ? "No pude cargar el historial. Podés seguir chateando, pero esta conversación puede no guardarse." : null,
+  );
+  const { messages, sendMessage, status, error, stop, regenerate } = useChat({
+    id,
+    messages: initialMessages,
+    // Avisos del servidor que no forman parte de la conversación (por ejemplo, que no se pudo guardar).
+    onData: (part) => {
+      if (part.type === "data-notice") {
+        const data = part.data as { message?: unknown };
+        if (typeof data?.message === "string") setNotice(data.message);
+      }
+    },
+  });
   const [input, setInput] = useState("");
   const [triedEmpty, setTriedEmpty] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -71,7 +92,17 @@ export function Chat({ id }: { id: string }) {
           </svg>
           Nueva conversación
         </Link>
-        <ul id="convs" />
+        <ul id="convs">
+          {conversations.length === 0 && <li className="empty">Todavía no hay conversaciones guardadas.</li>}
+          {conversations.map((conv) => (
+            <li key={conv.id} className={conv.id === id ? "on" : undefined}>
+              <Link className="go" href={`/?c=${conv.id}`} aria-current={conv.id === id ? "page" : undefined}>
+                <b>{conv.title}</b>
+                <small>{formatWhen(conv.updatedAt)}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
         <p className="local">
           <b>Pomodoro &amp; Basilico</b>
           <br />
@@ -86,7 +117,7 @@ export function Chat({ id }: { id: string }) {
               <path d="M4 8h16M4 16h10" />
             </svg>
           </button>
-          <h1>Turno a turno</h1>
+          <h1>{conversations.find((c) => c.id === id)?.title ?? "Nueva conversación"}</h1>
           <div className="pill" id="st" role="status" data-s={st.state}>
             <i />
             <span>{st.text}</span>
@@ -123,6 +154,12 @@ export function Chat({ id }: { id: string }) {
                   </div>
                 </div>
               </article>
+            )}
+
+            {notice && (
+              <p className="notice" role="status">
+                {notice}
+              </p>
             )}
 
             {error && (
@@ -181,6 +218,18 @@ export function Chat({ id }: { id: string }) {
       <div id="scrim" onClick={() => setNavOpen(false)} />
     </div>
   );
+}
+
+const whenFormat = new Intl.DateTimeFormat("es-AR", {
+  day: "numeric",
+  month: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Argentina/Buenos_Aires",
+});
+
+function formatWhen(iso: string) {
+  return whenFormat.format(new Date(iso));
 }
 
 function UserMessage({ message }: { message: UIMessage }) {
