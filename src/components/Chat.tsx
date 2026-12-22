@@ -25,11 +25,12 @@ import {
   takeOutbox,
   type RecentChat,
 } from "./chatSession";
-import { checkInput, collectSources, friendlyError, inputHint, statusLabel, stripBold, toolLabel } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, statusLabel, stripBold } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
 import { MessageFoot } from "./MessageFoot";
+import { ToolTicks } from "./ToolTicks";
 
 const SUGGESTIONS = [
   "¿Cómo viene el viernes a la noche?",
@@ -534,30 +535,7 @@ function BotMessage({ message, done, rating, onTrace }: BotMessageProps) {
       <Mascot mood={thinking ? "think" : ""} />
       <div>
         {thinking && <Dots />}
-        {tools.length > 0 && (
-          <div className="tools">
-            {tools.map((part) => {
-              const name = getToolName(part);
-              const failed =
-                part.state === "output-error" ||
-                (part.state === "output-available" && (part.output as { ok?: boolean } | undefined)?.ok === false);
-              const finished = part.state === "output-available" || part.state === "output-error";
-              const state = failed ? "failed" : finished ? "done" : "running";
-              return (
-                <span key={part.toolCallId} className={`tool ${failed ? "no" : finished ? "ok" : ""}`}>
-                  <span className="o">
-                    {failed ? "!" : finished ? (
-                      <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 13l5 5L20 7" />
-                      </svg>
-                    ) : null}
-                  </span>
-                  {toolLabel(name, state)}
-                </span>
-              );
-            })}
-          </div>
-        )}
+        <ToolTicks runs={tools.map((part) => ({ name: getToolName(part), state: part.state, output: part.output }))} done={done} />
         {text && <p className="say" style={{ whiteSpace: "pre-wrap" }}>{text}</p>}
         {tools.map((part) => <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />)}
         {done && <MessageFoot messageId={message.id} text={text} sources={collectSources(outputs)} initialRating={rating} onTrace={onTrace} />}

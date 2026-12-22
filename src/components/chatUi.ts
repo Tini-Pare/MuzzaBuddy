@@ -40,24 +40,6 @@ export function statusLabel(status: ChatStatus): { text: string; state: "ok" | "
   }
 }
 
-// Cómo se muestra cada tool mientras corre, cuando termina y si falla.
-const TOOL_LABELS: Record<string, { running: string; done: string; failed: string }> = {
-  getForecast: { running: "Consultando el clima", done: "Clima de Open-Meteo", failed: "No pude consultar el clima" },
-  getHolidays: { running: "Buscando feriados", done: "Feriados de Nager.Date", failed: "No pude consultar los feriados" },
-  getMatches: { running: "Buscando partidos", done: "Partidos de fútbol", failed: "No pude consultar los partidos" },
-  updateStock: { running: "Revisando el stock", done: "Stock", failed: "No pude cargar el stock" },
-  buildShoppingList: { running: "Armando la lista de compras", done: "Lista de compras", failed: "No pude armar la lista" },
-  saveShiftSales: { running: "Revisando las ventas", done: "Ventas del turno", failed: "No pude cargar las ventas" },
-  getDailySummary: { running: "Armando el resumen", done: "Resumen del turno", failed: "No pude armar el resumen" },
-  predictDemand: { running: "Calculando la demanda", done: "Predicción por sabor", failed: "No pude predecir la demanda" },
-};
-
-export function toolLabel(toolName: string, state: "running" | "done" | "failed") {
-  const labels = TOOL_LABELS[toolName];
-  if (!labels) return state === "running" ? `Usando ${toolName}` : toolName;
-  return labels[state];
-}
-
 // El error de useChat trae el cuerpo de la respuesta como texto. Si es el JSON
 // que devuelve /api/chat ({ error }), mostramos ese mensaje; cualquier otra cosa
 // (HTML de una página de error, mensajes en inglés del SDK) se cambia por uno genérico.

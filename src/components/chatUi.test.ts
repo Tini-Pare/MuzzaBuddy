@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInput, collectSources, friendlyError, inputHint, readMetadata, statusLabel, stripBold, toolLabel } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, readMetadata, statusLabel, stripBold } from "./chatUi";
 
 describe("checkInput", () => {
   it("rechaza un mensaje vacío o solo con espacios", () => {
@@ -35,16 +35,6 @@ describe("statusLabel", () => {
     expect(statusLabel("streaming").text).toBe("Escribiendo");
     expect(statusLabel("error").state).toBe("bad");
     expect(statusLabel("ready").text).toBe("Listo");
-  });
-});
-
-describe("toolLabel", () => {
-  it("usa el texto de la tool si lo conoce", () => {
-    expect(toolLabel("getForecast", "running")).toBe("Consultando el clima");
-  });
-
-  it("tiene un texto genérico para tools sin etiqueta", () => {
-    expect(toolLabel("otraTool", "running")).toBe("Usando otraTool");
   });
 });
 
