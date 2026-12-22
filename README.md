@@ -109,6 +109,7 @@ El modelo decide qué tools llamar según la conversación:
 | `buildShoppingList` | Lista de compras y preparación | Recetas y stock en Supabase |
 | `saveShiftSales` | Guarda las ventas de un turno, en dos pasos | Supabase + las tres APIs |
 | `getDailySummary` | Vendido contra previsto e insumos, de un turno o del día | Supabase |
+| `getSalesHistory` | Ventas pasadas por sabor, día de la semana o mes, en un gráfico de barras, con filtros de fechas, turno y día de la semana | Historial en Supabase |
 
 **Fuera del alcance:** cadetes y reparto, stock en tiempo real, integración con la caja, varios locales por cuenta.
 
@@ -177,7 +178,8 @@ Tools (el modelo elige)            cada ejecución se mide y se guarda en tool_r
   ├─ updateStock ─────── reconocimiento de nombres + conversión de unidades
   ├─ buildShoppingList ─ demanda × recetas + margen − stock, redondeo a packs
   ├─ saveShiftSales ──── ventas + clima/feriado/partido reales → historial
-  └─ getDailySummary ─── vendido vs previsto, validado con Zod
+  ├─ getDailySummary ─── vendido vs previsto, validado con Zod
+  └─ getSalesHistory ─── suma del historial por sabor
 ```
 
 ```
@@ -303,7 +305,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 145 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 159 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
