@@ -4,11 +4,12 @@ import { useChat } from "@ai-sdk/react";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import { startTransition, useEffect, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
 import { PlanCard, ShoppingCard, SummaryCard } from "./cards";
 import { MessagesSkeleton, WelcomeSkeleton } from "./ChatSkeleton";
 import { checkInput, collectSources, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
+import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
 import { MessageFoot } from "./MessageFoot";
@@ -52,6 +53,9 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const [leaving, startLeaving] = useTransition();
   // Conversación que se está abriendo; null es una nueva.
   const [goingTo, setGoingTo] = useState<string | null>(null);
+  // Se sacan de la lista apenas se confirma; si el servidor falla, vuelven a aparecer.
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
+  const newRef = useRef<HTMLAnchorElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -60,13 +64,14 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const hint = inputHint(input, triedEmpty);
   const st = statusLabel(status);
   const shownId = leaving ? goingTo : id;
+  const listed = conversations.filter((c) => !deletedIds.has(c.id));
   const traced = messages.find((m) => m.id === tracedId) ?? messages.findLast((m) => m.role === "assistant") ?? null;
 
   // Seguir el final de la conversación mientras llega la respuesta.
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, status]);
+  }, [messages, status, notice]);
 
   // Next deja la pantalla anterior quieta hasta que llega la conversación nueva. Con la transición
   // sabemos que está en camino y mostramos su silueta. Al llegar, el key={c} monta un Chat limpio.
@@ -77,6 +82,41 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     // randomUUID solo existe en https y localhost; si no está, "/" lo crea en el servidor.
     const next = convId ?? crypto.randomUUID?.();
     startLeaving(() => router.push(next ? `/?c=${next}` : "/"));
+  }
+
+  async function removeConversation(convId: string) {
+    setDeletedIds((ids) => new Set(ids).add(convId));
+    // El botón que tenía el foco desaparece con la conversación.
+    newRef.current?.focus();
+    try {
+      const res = await fetch(`/api/conversations/${convId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      return true;
+    } catch {
+      setDeletedIds((ids) => new Set([...ids].filter((x) => x !== convId)));
+      setNavOpen(false);
+      setNotice("No pude eliminar la conversación. Probá de nuevo.");
+      return false;
+    }
+  }
+
+  function onDelete(convId: string) {
+    if (convId !== id) {
+      void removeConversation(convId).then((ok) => {
+        if (ok) router.refresh();
+      });
+      return;
+    }
+    // Era la abierta: se ve la silueta de una nueva mientras se borra. Recién se navega
+    // cuando el servidor confirma, así si falla se vuelve a la conversación con el aviso.
+    setNavOpen(false);
+    setGoingTo(null);
+    startLeaving(async () => {
+      if (!(await removeConversation(convId))) return;
+      const next = crypto.randomUUID?.();
+      // Después de un await hay que volver a marcar la transición. replace: "atrás" no vuelve a la borrada.
+      startTransition(() => router.replace(next ? `/?c=${next}` : "/"));
+    });
   }
 
   function send(text: string) {
@@ -113,6 +153,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
         </div>
         {/* "/" sin ?c= arranca una conversación nueva. */}
         <Link
+          ref={newRef}
           className="new"
           href="/"
           prefetch={false}
@@ -127,8 +168,8 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
           Nueva conversación
         </Link>
         <ul id="convs">
-          {conversations.length === 0 && <li className="empty">Todavía no hay conversaciones guardadas.</li>}
-          {conversations.map((conv) => (
+          {listed.length === 0 && <li className="empty">Todavía no hay conversaciones guardadas.</li>}
+          {listed.map((conv) => (
             <li key={conv.id} className={conv.id === shownId ? "on" : undefined}>
               <Link
                 className="go"
@@ -142,6 +183,11 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
                 <b>{conv.title}</b>
                 <small>{formatWhen(conv.updatedAt)}</small>
               </Link>
+              <ConversationMenu
+                title={conv.title}
+                disabled={leaving || (conv.id === id && busy)}
+                onDelete={() => onDelete(conv.id)}
+              />
             </li>
           ))}
         </ul>
