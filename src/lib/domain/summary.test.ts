@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDailySummary } from "./summary";
+import { buildDailySummary, buildDaySummary } from "./summary";
 
 const base = {
   date: "2026-12-18",
@@ -34,5 +34,19 @@ describe("buildDailySummary", () => {
   it("si algo no cumple el schema no devuelve datos", () => {
     const r = buildDailySummary({ ...base, predicted: { Muzzarella: -3 }, sold: {} });
     expect(r.success).toBe(false);
+  });
+});
+
+describe("buildDaySummary", () => {
+  it("suma sabores e insumos de los turnos", () => {
+    const noon = buildDailySummary({ ...base, shift: "mediodia", predicted: { Napolitana: 10 }, sold: { Napolitana: 5 } });
+    const night = buildDailySummary({ ...base, predicted: { Muzzarella: 40, Napolitana: 20 }, sold: { Muzzarella: 40, Napolitana: 30 } });
+    if (!noon.success || !night.success) throw new Error("los turnos no validaron");
+    const day = buildDaySummary(base.date, [noon.data, night.data]);
+    expect(day.success).toBe(true);
+    if (!day.success) return;
+    expect(day.data.totals).toEqual({ predicted: 70, sold: 75, diffPct: 7.1 });
+    expect(day.data.products[1]).toEqual({ product: "Napolitana", predicted: 30, sold: 35, diff: 5, diffPct: 16.7 });
+    expect(day.data.ingredients.find((i) => i.ingredient === "Tomate")).toMatchObject({ planned: 4.5, used: 5.25, status: "faltó" });
   });
 });

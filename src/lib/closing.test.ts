@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_CONDITIONS } from "@/lib/domain/demand";
-import { dailySummary, resolveSales, saveShiftSales } from "./closing";
+import { dailySummary, daySummary, resolveSales, saveShiftSales } from "./closing";
 
 const products = [
   { id: "p1", name: "Muzzarella" },
@@ -79,5 +79,29 @@ describe("dailySummary", () => {
   it("avisa si no se cargaron las ventas", async () => {
     loadShiftSales.mockResolvedValue(null);
     expect(await dailySummary("2026-12-20", "noche")).toEqual({ ok: false, reason: "todavía no se cargaron las ventas de ese turno" });
+  });
+});
+
+describe("daySummary", () => {
+  const predicted = (n: number) => ({ products: [{ product: "Muzzarella", predicted: n }] });
+  beforeEach(() => loadLatestShoppingList.mockResolvedValue({ id: "l1", forecast: { mediodia: predicted(10), noche: predicted(30) } }));
+
+  it("suma los dos turnos y recalcula la diferencia sobre el total", async () => {
+    loadShiftSales.mockImplementation(async (_date, shift) => ({ Muzzarella: shift === "noche" ? 30 : 20 }));
+    const r = await daySummary("2026-12-20");
+    expect(r).toMatchObject({ ok: true, totals: { predicted: 40, sold: 50, diffPct: 25 }, warnings: [] });
+    if (r.ok) expect(r.shifts.map((s) => [s.shift, s.totals.sold])).toEqual([["mediodia", 20], ["noche", 30]]);
+  });
+
+  it("si falta cargar un turno muestra el otro y avisa", async () => {
+    loadShiftSales.mockImplementation(async (_date, shift) => (shift === "noche" ? null : { Muzzarella: 20 }));
+    const r = await daySummary("2026-12-20");
+    expect(r).toMatchObject({ ok: true, totals: { sold: 20 } });
+    if (r.ok) expect(r.warnings).toEqual(["El total no incluye el turno noche: todavía no se cargaron las ventas de ese turno."]);
+  });
+
+  it("sin ventas de ningún turno devuelve ok: false", async () => {
+    loadShiftSales.mockResolvedValue(null);
+    expect(await daySummary("2026-12-20")).toEqual({ ok: false, reason: "todavía no se cargaron las ventas de ese turno" });
   });
 });

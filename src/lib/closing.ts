@@ -2,9 +2,9 @@ import { clearHistoryCache } from "@/lib/data/history";
 import { loadIngredients, loadRecipes } from "@/lib/data/inventory";
 import { loadProducts, loadShiftSales, saveShift, type Product } from "@/lib/data/sales";
 import { loadLatestShoppingList } from "@/lib/data/shoppingStore";
-import { daysBetween, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
+import { daysBetween, SHIFT_NAMES, SHIFTS, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
 import { matchName, PRODUCT_ALIASES } from "@/lib/domain/names";
-import { buildDailySummary, type DailySummary } from "@/lib/domain/summary";
+import { buildDailySummary, buildDaySummary, type DailySummary, type DaySummary } from "@/lib/domain/summary";
 import { forecastShift } from "@/lib/forecast";
 import { gatherSignals } from "@/lib/signals/gather";
 
@@ -104,6 +104,8 @@ export async function saveShiftSales(date: string, shift: Shift, sales: SaleInpu
 
 export type SummaryResult = ({ ok: true; listId: string | null; sources: string[] } & DailySummary) | { ok: false; reason: string };
 
+export type DaySummaryResult = ({ ok: true; sources: string[]; warnings: string[] } & DaySummary) | { ok: false; reason: string };
+
 export async function dailySummary(date: string, shift: Shift): Promise<SummaryResult> {
   let sold, list, recipes, ingredients;
   try {
@@ -138,4 +140,21 @@ export async function dailySummary(date: string, shift: Shift): Promise<SummaryR
   });
   if (!result.success) return { ok: false, reason: "el resumen no pasó la validación y no lo muestro" };
   return { ok: true, ...result.data, listId: list?.id ?? null, sources: ["ventas, recetas y listas del local (Supabase)"] };
+}
+
+/** Resumen del día cuando no se aclara el turno. Si falta cargar uno, muestra el otro y avisa. */
+export async function daySummary(date: string): Promise<DaySummaryResult> {
+  const results = await Promise.all(SHIFTS.map(async (shift) => ({ shift, summary: await dailySummary(date, shift) })));
+  const shifts = results.flatMap(({ summary }) => (summary.ok ? [summary] : []));
+  const failed = results.flatMap(({ shift, summary }) => (summary.ok ? [] : [{ shift, reason: summary.reason }]));
+  if (shifts.length === 0) return { ok: false, reason: [...new Set(failed.map((f) => f.reason))].join("; ") };
+
+  const result = buildDaySummary(date, shifts);
+  if (!result.success) return { ok: false, reason: "el resumen no pasó la validación y no lo muestro" };
+  return {
+    ok: true,
+    ...result.data,
+    sources: [...new Set(shifts.flatMap((s) => s.sources))],
+    warnings: failed.map((f) => `El total no incluye el turno ${SHIFT_NAMES[f.shift]}: ${f.reason}.`),
+  };
 }
