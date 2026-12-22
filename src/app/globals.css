@@ -194,3 +194,19 @@ pre{margin:0;padding:0 16px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:1120px){aside,.dbg aside{position:absolute;right:12px;top:12px;bottom:12px;width:min(352px,calc(100% - 24px));margin:0;z-index:6;transform:translateX(110%);transition:transform .5s var(--out),visibility .5s}.dbg aside{transform:none}.pan{width:100%}.dbg #scrim{opacity:1;visibility:visible}}
 @media(max-width:560px){.card{padding:16px;border-radius:28px}.big div{padding:14px 16px}#dbg span{display:none}.what{padding:14px 16px}}
 @media(prefers-reduced-motion:reduce){.piz i{transition:none}}
+
+/* Esqueleto de carga: siluetas en el lugar de lo que está por llegar */
+.sk{display:block;height:16px;border-radius:99px;background:linear-gradient(100deg,var(--line) 40%,color-mix(in srgb,var(--or) 20%,var(--line)) 50%,var(--line) 60%) 100% 0/250% 100%;animation:shimmer 1.6s linear infinite}
+nav .sk{--line:#ffffff2b}
+#convs .sk-conv{flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;min-height:56px;padding:0 14px}#convs .sk-conv:hover{background:none}.sk-conv .sk{height:13px}.sk-conv .sk+.sk{height:10px}
+.sk-title{flex:1}.sk-title .sk{width:min(240px,80%);height:20px}
+.sk-pill{width:108px;height:44px}.sk-menu{display:none;width:44px;height:44px}
+.sk-user{align-self:flex-end;width:min(300px,70%);height:48px;border-radius:26px 26px 8px 26px}
+.sk-line{align-self:flex-start;width:100%}
+.sk-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sk-big .sk{height:118px;border-radius:26px}
+.sk-form{padding:0 14px 6px}.sk-input{flex:1;height:48px;display:flex;align-items:center;padding-left:17px}.sk-input .sk{width:170px}
+.sk-h2{width:min(480px,90%);height:50px}.sk-lead{width:min(400px,75%)}.ask .sk{height:72px;border-radius:30px}
+.sk-send{width:50px;height:50px;border-radius:50%;flex:none}
+@media(max-width:860px){.sk-menu{display:block}}
+@media(max-width:560px){.sk-pill{width:46px}.sk-form{padding-inline:2px}}
+@keyframes shimmer{to{background-position:0 0}}

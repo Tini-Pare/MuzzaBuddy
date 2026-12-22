@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { UIMessage } from "ai";
 import { z } from "zod";
 import { Chat } from "@/components/Chat";
+import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { listConversations, loadFeedback, loadMessages, type ConversationSummary, type Feedback } from "@/lib/chatStore";
 
 type SearchParams = Promise<{ c?: string }>;
@@ -13,7 +14,7 @@ type SearchParams = Promise<{ c?: string }>;
 // bloquea el render. El shell sale primero y el historial llega después.
 export default function Home({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<p className="p-4">Cargando conversación…</p>}>
+    <Suspense fallback={<ChatSkeleton />}>
       <ConversationLoader searchParams={searchParams} />
     </Suspense>
   );
