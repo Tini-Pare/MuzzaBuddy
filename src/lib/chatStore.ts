@@ -62,3 +62,30 @@ export async function saveMessages(conversationId: string, messages: UIMessage[]
   const res = await supabase.from("messages").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
   if (res.error) throw res.error;
 }
+
+export type Feedback = { rating: 1 | -1; comment: string | null };
+
+/** Calificaciones de los mensajes de una conversación, por id de mensaje. */
+export async function loadFeedback(messageIds: string[]): Promise<Record<string, Feedback>> {
+  if (messageIds.length === 0) return {};
+  const { data, error } = await getSupabase()
+    .from("message_feedback")
+    .select("message_id, rating, comment")
+    .in("message_id", messageIds);
+  if (error) throw error;
+  return Object.fromEntries((data ?? []).map((f) => [f.message_id, { rating: f.rating, comment: f.comment }]));
+}
+
+/** Una calificación por mensaje: cambiarla la reemplaza y 0 la borra. */
+export async function saveFeedback(messageId: string, rating: 1 | -1 | 0, comment: string | null) {
+  const supabase = getSupabase();
+  if (rating === 0) {
+    const { error } = await supabase.from("message_feedback").delete().eq("message_id", messageId);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase
+    .from("message_feedback")
+    .upsert({ message_id: messageId, rating, comment, updated_at: new Date().toISOString() }, { onConflict: "message_id" });
+  if (error) throw error;
+}
