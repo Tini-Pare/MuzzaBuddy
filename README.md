@@ -159,7 +159,7 @@ Las primeras cuatro se validan con Zod (`src/lib/env.ts`): si falta una, el erro
 
 ```
 Navegador (React, useChat)
-  │  streaming, estados de carga / error / éxito, tarjetas, feedback, panel de debug
+  │  streaming, estados de carga / error / éxito, tarjetas, paletas, feedback, panel de debug
   ▼
 POST /api/chat
   │  1. límite de 10 mensajes por minuto por cliente (429 con Retry-After)
@@ -260,6 +260,11 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 
 **Por qué los dos turnos y no la media.** Si la pregunta no dice el turno, el bot muestra mediodía, noche y el total. A la noche se vende varias veces más que al mediodía, así que la media no serviría para preparar ninguno de los dos.
 
+### Estados del chat y paletas
+
+- **Carga:** la mascota piensa hasta que termina la respuesta y cada pastilla gira mientras se consulta su dato. **Error:** un aviso con botón para reintentar. **Éxito:** cada respuesta que llegó al cierre dice "Respuesta completa"; si se frenó o falló, no lo dice.
+- **Seis paletas en claro y oscuro:** los colores son variables CSS que dependen de `data-palette` y `data-theme` en `<html>`, así ningún componente sabe qué paleta está activa. La elección se guarda en `localStorage` y un script en el `<head>` la aplica antes del primer pintado, para que no parpadee. Sin elección, se usa Albahaca con el tema del sistema.
+
 ### Manejo de errores y casos borde
 
 Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
@@ -298,10 +303,10 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 140 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 145 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
-- [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`.
+- [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
 
 ---
 
