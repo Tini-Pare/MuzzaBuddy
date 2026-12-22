@@ -73,6 +73,14 @@ export function friendlyError(error: Error | undefined): string {
   return generic;
 }
 
+/**
+ * El chat muestra texto plano: saca los ** que el modelo pone para marcar negritas.
+ * También un * suelto al final, que es medio ** mientras la respuesta se está escribiendo.
+ */
+export function stripBold(text: string): string {
+  return text.replace(/\*\*|\*$/g, "");
+}
+
 export type ResponseMetadata = {
   inputTokens: number | null;
   outputTokens: number | null;

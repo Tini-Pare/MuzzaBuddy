@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInput, collectSources, friendlyError, inputHint, readMetadata, statusLabel, toolLabel } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, readMetadata, statusLabel, stripBold, toolLabel } from "./chatUi";
 
 describe("checkInput", () => {
   it("rechaza un mensaje vacío o solo con espacios", () => {
@@ -56,6 +56,18 @@ describe("friendlyError", () => {
   it("no muestra HTML ni mensajes en inglés del SDK", () => {
     expect(friendlyError(new Error("<html>500</html>"))).toMatch(/probá de nuevo/);
     expect(friendlyError(new Error("Failed to fetch the chat response."))).toMatch(/probá de nuevo/);
+  });
+});
+
+describe("stripBold", () => {
+  it("saca los dobles asteriscos y deja el resto igual", () => {
+    expect(stripBold("Son **662 pizzas**:\n- **Muzzarella:** 237")).toBe("Son 662 pizzas:\n- Muzzarella: 237");
+    expect(stripBold("2 * 3 = 6")).toBe("2 * 3 = 6");
+  });
+
+  it("no deja asteriscos a medio escribir", () => {
+    expect(stripBold("Son *")).toBe("Son ");
+    expect(stripBold("Son **662")).toBe("Son 662");
   });
 });
 

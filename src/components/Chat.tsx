@@ -25,7 +25,7 @@ import {
   takeOutbox,
   type RecentChat,
 } from "./chatSession";
-import { checkInput, collectSources, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, statusLabel, stripBold, toolLabel } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
@@ -519,7 +519,7 @@ type BotMessageProps = { message: UIMessage; done: boolean; rating: 1 | -1 | 0; 
 
 function BotMessage({ message, done, rating, onTrace }: BotMessageProps) {
   const tools = message.parts.filter(isToolUIPart);
-  const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+  const text = stripBold(message.parts.map((p) => (p.type === "text" ? p.text : "")).join(""));
   const outputs = tools.flatMap((p) => (p.state === "output-available" ? [p.output] : []));
   const thinking = !done && !text && tools.length === 0;
   return (
