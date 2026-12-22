@@ -7,12 +7,21 @@ export function formatNumber(n: number): string {
   return nf.format(n);
 }
 
+export function shiftName(shift: string): string {
+  return shift === "mediodia" ? "mediodía" : shift;
+}
+
+/** Un valor por turno en una línea: "mediodía 39 · noche 228". */
+export function byShift<T extends { shift: string }>(shifts: T[], value: (s: T) => number | string): string {
+  return shifts.map((s) => `${shiftName(s.shift)} ${value(s)}`).join(" · ");
+}
+
 /** "2026-12-25", "noche" → "Viernes 25/12, noche". */
 export function shiftLabel(date: string, shift?: string | string[]): string {
   const d = new Date(`${date}T12:00:00Z`);
   const day = DAYS[d.getUTCDay()];
   const label = `${day[0].toUpperCase()}${day.slice(1)} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
-  const shifts = (Array.isArray(shift) ? shift : shift ? [shift] : []).map((s) => (s === "mediodia" ? "mediodía" : s));
+  const shifts = (Array.isArray(shift) ? shift : shift ? [shift] : []).map(shiftName);
   return shifts.length ? `${label}, ${shifts.join(" y ")}` : label;
 }
 

@@ -31,6 +31,15 @@ describe("toolTicks", () => {
     ]);
   });
 
+  it("con el día completo mira las fuentes de los dos turnos", () => {
+    expect(toolTicks([ok("predictDemand", { shifts: [signals(true), signals(false)] })], true)).toEqual([
+      { label: "Clima", state: "failed" },
+      { label: "Feriados", state: "done" },
+      { label: "Partidos", state: "done" },
+      { label: "Demanda", state: "done" },
+    ]);
+  });
+
   it("si la predicción falla entera no inventa el estado de las fuentes", () => {
     expect(toolTicks([{ name: "predictDemand", state: "output-available", output: { ok: false } }], true)).toEqual([{ label: "Demanda", state: "failed" }]);
   });

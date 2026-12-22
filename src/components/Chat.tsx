@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
-import { PlanCard, ShoppingCard, SummaryCard } from "./cards";
+import { DayPlanCard, DaySummaryCard, PlanCard, ShoppingCard, SummaryCard } from "./cards";
 import { MessagesSkeleton } from "./ChatSkeleton";
 import {
   forgetChat,
@@ -549,8 +549,12 @@ function ToolCard({ name, part }: { name: string; part: { state: string; output?
   if (part.state !== "output-available") return null;
   const output = part.output as { ok?: boolean } | undefined;
   if (!output?.ok) return null;
+  // Sin turno, estas dos tools devuelven el día completo (con `shifts`).
+  const wholeDay = "shifts" in output;
+  if (name === "predictDemand" && wholeDay) return <DayPlanCard data={output as Parameters<typeof DayPlanCard>[0]["data"]} />;
   if (name === "predictDemand") return <PlanCard data={output as Parameters<typeof PlanCard>[0]["data"]} />;
   if (name === "buildShoppingList") return <ShoppingCard data={output as Parameters<typeof ShoppingCard>[0]["data"]} />;
+  if (name === "getDailySummary" && wholeDay) return <DaySummaryCard data={output as Parameters<typeof DaySummaryCard>[0]["data"]} />;
   if (name === "getDailySummary") return <SummaryCard data={output as Parameters<typeof SummaryCard>[0]["data"]} />;
   return null;
 }

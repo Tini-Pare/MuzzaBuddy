@@ -23,7 +23,9 @@ const SIGNALS = [
   { key: "matches", label: "Partidos" },
 ] as const;
 
-type Result = { ok?: boolean; signals?: Partial<Record<(typeof SIGNALS)[number]["key"], { ok?: boolean }>> } | null | undefined;
+type Signals = Partial<Record<(typeof SIGNALS)[number]["key"], { ok?: boolean }>>;
+// Si se predijo el día completo, las fuentes vienen adentro de cada turno.
+type Result = { ok?: boolean; signals?: Signals; shifts?: { signals?: Signals }[] } | null | undefined;
 
 function runState(run: ToolRun, messageDone: boolean): TickState {
   if (run.state === "output-available") return (run.output as Result)?.ok === false ? "failed" : "done";
@@ -36,12 +38,13 @@ function ticksOf(run: ToolRun, messageDone: boolean): Tick[] {
   const own = { label: TOOL_LABELS[run.name] ?? run.name, state };
   if (run.name !== "predictDemand") return [own];
   if (state === "running") return [...SIGNALS.map(({ label }) => ({ label, state })), own];
-  const signals = (run.output as Result)?.signals;
+  const result = run.output as Result;
+  const consulted = (result?.shifts ?? [result]).flatMap((r) => (r?.signals ? [r.signals] : []));
   // Si la predicción falló entera no sabemos qué pasó con cada fuente: no se inventa un estado.
   return [
     ...SIGNALS.flatMap(({ key, label }): Tick[] => {
-      const signal = signals?.[key];
-      return signal ? [{ label, state: signal.ok === false ? "failed" : "done" }] : [];
+      const found = consulted.flatMap((s) => s[key] ?? []);
+      return found.length ? [{ label, state: found.some((s) => s.ok === false) ? "failed" : "done" }] : [];
     }),
     own,
   ];

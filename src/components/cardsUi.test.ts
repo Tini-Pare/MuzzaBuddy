@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buyLabel, factorText, packsLabel, shiftLabel, sourceLabel } from "./cardsUi";
+import { buyLabel, byShift, factorText, packsLabel, shiftLabel, sourceLabel } from "./cardsUi";
 
 describe("formato de tarjetas", () => {
   it("arma la etiqueta del turno", () => {
     expect(shiftLabel("2026-12-25", "noche")).toBe("Viernes 25/12, noche");
     expect(shiftLabel("2026-12-23", ["mediodia", "noche"])).toBe("Miércoles 23/12, mediodía y noche");
+  });
+
+  it("muestra un valor por turno", () => {
+    expect(byShift([{ shift: "mediodia", n: 39 }, { shift: "noche", n: 228 }], (s) => s.n)).toBe("mediodía 39 · noche 228");
   });
 
   it("pluraliza la unidad de compra", () => {

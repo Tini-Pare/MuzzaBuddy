@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { SummaryResult } from "@/lib/closing";
-import type { ForecastOutcome } from "@/lib/forecast";
+import type { DaySummaryResult, SummaryResult } from "@/lib/closing";
+import type { DayForecastOutcome, ForecastOutcome } from "@/lib/forecast";
 import type { ShoppingListResult } from "@/lib/shoppingList";
-import { buyLabel, CONDITION_TEXT, factorText, formatNumber, formatQty, shiftLabel } from "./cardsUi";
+import { buyLabel, byShift, CONDITION_TEXT, factorText, formatNumber, formatQty, shiftLabel, shiftName } from "./cardsUi";
 
 type Ok<T> = Extract<T, { ok: true }>;
 
@@ -45,6 +45,83 @@ function Pie({ product }: { product: string }) {
   );
 }
 
+/** Total del día y cuántas pizzas van en cada turno. */
+function ShiftTotals({ total, label, shifts }: { total: number; label: string; shifts: { shift: string; pizzas: number }[] }) {
+  return (
+    <div className="big day">
+      <div>
+        <b>{total}</b>
+        <span>{label}</span>
+      </div>
+      {shifts.map((s) => (
+        <div key={s.shift}>
+          <b>{s.pizzas}</b>
+          <span>{shiftName(s.shift)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Notes({ items }: { items: string[] }) {
+  return items.map((n) => (
+    <p key={n} className="note">
+      {n}
+    </p>
+  ));
+}
+
+/** Clima, feriado, partidos y cuánto movió cada condición en un turno. */
+function Reasons({ data, title, notes }: { data: Ok<ForecastOutcome>; title: string; notes: string[] }) {
+  const active = Object.entries(data.conditions).filter(([, on]) => on).map(([k]) => k);
+  const { weather, holiday, matches } = data.signals;
+  const hypothetical = Object.keys(data.scenario ?? {}).length > 0;
+  return (
+    <div className="what">
+      <h4>{title}</h4>
+      <ul className="ver">
+        {weather.ok ? (
+          <li>
+            Clima: {formatNumber(weather.temperatureC)} °C y {formatNumber(weather.precipitationMm)} mm de lluvia
+          </li>
+        ) : (
+          <li>Clima: sin datos ({weather.reason})</li>
+        )}
+        {holiday.ok ? <li>{holiday.isHoliday ? `Feriado: ${holiday.name}` : "No es feriado"}</li> : <li>Feriados: sin datos ({holiday.reason})</li>}
+        {matches.ok ? (
+          matches.matches.length ? (
+            matches.matches.map((m) => (
+              <li key={m.kickoffLocal + m.home}>
+                Partido: {m.home} vs {m.away}, {m.kickoffLocal.slice(11)} h ({m.competition}, importancia {m.importance})
+              </li>
+            ))
+          ) : (
+            <li>No hay partidos importantes</li>
+          )
+        ) : (
+          <li>Partidos: sin datos ({matches.reason})</li>
+        )}
+        {active.map((c) => {
+          const factors = data.products.map((p) => p.factors[c as keyof typeof p.factors]).filter((f): f is number => f !== undefined);
+          if (!factors.length) return null;
+          const avg = factors.reduce((a, b) => a + b, 0) / factors.length;
+          return (
+            <li key={c}>
+              {CONDITION_TEXT[c]}: {factorText(avg)} en promedio
+              {hypothetical && data.scenario[c as keyof typeof data.scenario] !== undefined ? " (supuesto)" : ""}
+            </li>
+          );
+        })}
+      </ul>
+      {notes.map((n) => (
+        <p key={n} className="note">
+          {n}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
   const products = [...data.products].sort((a, b) => b.predicted - a.predicted);
   const max = Math.max(1, ...products.map((p) => p.predicted));
@@ -52,8 +129,6 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
   // El sabor que más sube en proporción a un turno normal; si nada sube, el más pedido.
   const rising = products.filter((p) => p.predicted > p.base);
   const star = rising.length ? rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a)) : products[0];
-  const active = Object.entries(data.conditions).filter(([, on]) => on).map(([k]) => k);
-  const { weather, holiday, matches } = data.signals;
   const hypothetical = Object.keys(data.scenario ?? {}).length > 0;
 
   return (
@@ -100,48 +175,49 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
           Lo que suma sobre un {data.dayName} normal ({baseTotal} pizzas)
         </p>
       )}
-      <div className="what">
-        <h4>Qué lo mueve</h4>
-        <ul className="ver">
-          {weather.ok ? (
-            <li>
-              Clima: {formatNumber(weather.temperatureC)} °C y {formatNumber(weather.precipitationMm)} mm de lluvia
-            </li>
-          ) : (
-            <li>Clima: sin datos ({weather.reason})</li>
-          )}
-          {holiday.ok ? <li>{holiday.isHoliday ? `Feriado: ${holiday.name}` : "No es feriado"}</li> : <li>Feriados: sin datos ({holiday.reason})</li>}
-          {matches.ok ? (
-            matches.matches.length ? (
-              matches.matches.map((m) => (
-                <li key={m.kickoffLocal + m.home}>
-                  Partido: {m.home} vs {m.away}, {m.kickoffLocal.slice(11)} h ({m.competition}, importancia {m.importance})
-                </li>
-              ))
-            ) : (
-              <li>No hay partidos importantes</li>
-            )
-          ) : (
-            <li>Partidos: sin datos ({matches.reason})</li>
-          )}
-          {active.map((c) => {
-            const factors = data.products.map((p) => p.factors[c as keyof typeof p.factors]).filter((f): f is number => f !== undefined);
-            if (!factors.length) return null;
-            const avg = factors.reduce((a, b) => a + b, 0) / factors.length;
-            return (
-              <li key={c}>
-                {CONDITION_TEXT[c]}: {factorText(avg)} en promedio
-                {hypothetical && data.scenario[c as keyof typeof data.scenario] !== undefined ? " (supuesto)" : ""}
-              </li>
-            );
-          })}
-        </ul>
-        {[...data.notes, ...data.warnings].map((n) => (
-          <p key={n} className="note">
-            {n}
-          </p>
+      <Reasons data={data} title="Qué lo mueve" notes={[...data.notes, ...data.warnings]} />
+    </section>
+  );
+}
+
+/** Los partidos vienen por fecha: en la tarjeta del día, cada turno muestra solo los suyos. */
+function ownMatches(shift: Ok<ForecastOutcome>): Ok<ForecastOutcome> {
+  const { matches } = shift.signals;
+  if (!matches.ok) return shift;
+  return { ...shift, signals: { ...shift.signals, matches: { ...matches, matches: matches.matches.filter((m) => m.shift === shift.shift) } } };
+}
+
+/** Predicción sin turno: el total del día y los dos turnos por separado. */
+export function DayPlanCard({ data }: { data: Ok<DayForecastOutcome> }) {
+  const products = [...data.products].sort((a, b) => b.predicted - a.predicted);
+  const max = Math.max(1, ...products.map((p) => p.predicted));
+  const hypothetical = data.shifts.some((s) => Object.keys(s.scenario ?? {}).length > 0);
+  return (
+    <section className="card plan" aria-label="Qué preparar en el día">
+      <div className="top">
+        <h3>{hypothetical ? "Qué preparar (escenario)" : "Qué preparar"}</h3>
+        <span>{shiftLabel(data.date, data.shifts.map((s) => s.shift))}</span>
+      </div>
+      <ShiftTotals total={data.totalPizzas} label="pizzas en total" shifts={data.shifts.map((s) => ({ shift: s.shift, pizzas: s.totalPizzas }))} />
+      <div className="piz day">
+        {products.map((p) => (
+          <div key={p.product}>
+            <Pie product={p.product} />
+            <span>
+              {p.product}
+              <small>{byShift(data.shifts, (s) => s.products.find((x) => x.product === p.product)?.predicted ?? 0)}</small>
+            </span>
+            <div className="tr">
+              <i style={{ width: `${(p.predicted / max) * 100}%` }} />
+            </div>
+            <b>{p.predicted}</b>
+          </div>
         ))}
       </div>
+      {data.shifts.map((s) => (
+        <Reasons key={s.shift} data={ownMatches(s)} title={`Qué lo mueve: ${shiftName(s.shift)}`} notes={s.notes} />
+      ))}
+      <Notes items={data.warnings} />
     </section>
   );
 }
@@ -227,9 +303,47 @@ export function ShoppingCard({ data }: { data: Ok<ShoppingListResult> }) {
   );
 }
 
-export function SummaryCard({ data }: { data: Ok<SummaryResult> }) {
-  const top = Math.max(1, ...data.products.flatMap((p) => [p.sold, p.predicted]));
-  const off = data.ingredients.filter((i) => i.status !== "justo");
+type SummaryData = Ok<SummaryResult>;
+
+/** Vendido (barra) contra previsto (marca) por sabor. */
+function SoldRows({ products }: { products: SummaryData["products"] }) {
+  const top = Math.max(1, ...products.flatMap((p) => [p.sold, p.predicted]));
+  return (
+    <div className="piz res">
+      {products.map((p) => (
+        <div key={p.product}>
+          <Pie product={p.product} />
+          <span>{p.product}</span>
+          <div className="tr">
+            <i style={{ width: `${(p.sold / top) * 100}%` }} />
+            <u style={{ left: `${(p.predicted / top) * 100}%` }} />
+          </div>
+          <b>{p.sold}</b>
+          <small>{p.diff ? `${Math.abs(p.diff)} ${p.diff > 0 ? "más" : "menos"}` : "justo"}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function IngredientDiffs({ ingredients }: { ingredients: SummaryData["ingredients"] }) {
+  const off = ingredients.filter((i) => i.status !== "justo");
+  if (off.length === 0) return null;
+  return (
+    <div className="what">
+      <h4>Insumos</h4>
+      <ul className="ver">
+        {off.map((i) => (
+          <li key={i.ingredient}>
+            {i.ingredient}: {i.status} {formatQty(Math.abs(i.diff), i.unit)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function SummaryCard({ data }: { data: SummaryData }) {
   return (
     <section className="card" aria-label="Resumen del turno">
       <div className="top">
@@ -246,36 +360,36 @@ export function SummaryCard({ data }: { data: Ok<SummaryResult> }) {
           <span>pizzas previstas</span>
         </div>
       </div>
-      <div className="piz res">
-        {data.products.map((p) => (
-          <div key={p.product}>
-            <Pie product={p.product} />
-            <span>{p.product}</span>
-            <div className="tr">
-              <i style={{ width: `${(p.sold / top) * 100}%` }} />
-              <u style={{ left: `${(p.predicted / top) * 100}%` }} />
-            </div>
-            <b>{p.sold}</b>
-            <small>{p.diff ? `${Math.abs(p.diff)} ${p.diff > 0 ? "más" : "menos"}` : "justo"}</small>
-          </div>
-        ))}
-      </div>
+      <SoldRows products={data.products} />
       <p className="note">
         <i className="dt" />
         Lo previsto ({data.predictedFrom})
       </p>
-      {off.length > 0 && (
-        <div className="what">
-          <h4>Insumos</h4>
-          <ul className="ver">
-            {off.map((i) => (
-              <li key={i.ingredient}>
-                {i.ingredient}: {i.status} {formatQty(Math.abs(i.diff), i.unit)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <IngredientDiffs ingredients={data.ingredients} />
+    </section>
+  );
+}
+
+/** Resumen sin turno: lo vendido en el día, contra lo previsto y por turno. */
+export function DaySummaryCard({ data }: { data: Ok<DaySummaryResult> }) {
+  return (
+    <section className="card" aria-label="Resumen del día">
+      <div className="top">
+        <h3>Previsto y vendido</h3>
+        <span>{shiftLabel(data.date, data.shifts.map((s) => s.shift))}</span>
+      </div>
+      <ShiftTotals
+        total={data.totals.sold}
+        label={`vendidas de ${data.totals.predicted} previstas`}
+        shifts={data.shifts.map((s) => ({ shift: s.shift, pizzas: s.totals.sold }))}
+      />
+      <SoldRows products={data.products} />
+      <p className="note">
+        <i className="dt" />
+        Lo previsto ({byShift(data.shifts, (s) => `${s.totals.predicted}, ${s.predictedFrom}`)})
+      </p>
+      <IngredientDiffs ingredients={data.ingredients} />
+      <Notes items={data.warnings} />
     </section>
   );
 }
