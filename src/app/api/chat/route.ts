@@ -15,7 +15,7 @@ import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
 import { saveMessages } from "@/lib/chatStore";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
-import { tools } from "@/lib/tools";
+import { createTools } from "@/lib/tools";
 
 export const maxDuration = 30;
 
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
   // z.custom no revisa la forma de cada mensaje: lo valida el SDK, incluidos
   // los inputs y outputs de las tools contra sus schemas.
-  const validated = await safeValidateUIMessages({ messages: parsed.data.messages, tools });
+  const validated = await safeValidateUIMessages({ messages: parsed.data.messages, tools: createTools({ conversationId: null }) });
   if (!validated.success) {
     return Response.json({ error: "Los mensajes no tienen el formato esperado." }, { status: 400 });
   }
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
         model,
         instructions: buildInstructions(today),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
-        tools,
+        tools: createTools({ conversationId: id }),
         stopWhen: stepCountIs(6),
       });
 

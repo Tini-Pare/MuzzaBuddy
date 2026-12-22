@@ -1,7 +1,21 @@
+import { makeBuildShoppingList } from "./buildShoppingList";
+import type { ToolContext } from "./context";
 import { getForecast } from "./getForecast";
 import { getHolidays } from "./getHolidays";
 import { getMatches } from "./getMatches";
 import { predictDemand } from "./predictDemand";
 import { updateStock } from "./updateStock";
 
-export const tools = { getForecast, getHolidays, getMatches, predictDemand, updateStock };
+/** Las tools se arman por pedido para que las que guardan datos sepan de qué conversación vienen. */
+export function createTools(ctx: ToolContext) {
+  return {
+    getForecast,
+    getHolidays,
+    getMatches,
+    predictDemand,
+    updateStock,
+    buildShoppingList: makeBuildShoppingList(ctx),
+  };
+}
+
+export type MuzzaTools = ReturnType<typeof createTools>;
