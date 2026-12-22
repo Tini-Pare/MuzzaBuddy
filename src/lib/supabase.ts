@@ -1,7 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getEnv } from "@/lib/env";
 
-export const DEMO_RESTAURANT_ID = "00000000-0000-4000-8000-000000000001";
+import { DEMO_RESTAURANT } from "@/lib/restaurant";
+
+export const DEMO_RESTAURANT_ID = DEMO_RESTAURANT.id;
 
 let client: SupabaseClient | undefined;
 
