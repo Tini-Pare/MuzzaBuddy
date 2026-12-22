@@ -1,0 +1,60 @@
+import type { BaseUnit } from "@/lib/domain/units";
+import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
+
+export type Ingredient = {
+  id: string;
+  name: string;
+  unit: BaseUnit;
+  packSize: number | null;
+  packLabel: string | null;
+  stock: number;
+  stockCountedAt: string | null;
+};
+
+/** Receta: cantidad de cada insumo (por nombre) por unidad de producto (por nombre). */
+export type Recipes = Record<string, Record<string, number>>;
+
+export async function loadIngredients(): Promise<Ingredient[]> {
+  const { data, error } = await getSupabase()
+    .from("ingredients")
+    .select("id, name, unit, pack_size, pack_label, stock_on_hand, stock_counted_at")
+    .eq("restaurant_id", DEMO_RESTAURANT_ID)
+    .order("name");
+  if (error) throw error;
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    unit: r.unit,
+    packSize: r.pack_size === null ? null : Number(r.pack_size),
+    packLabel: r.pack_label,
+    stock: Number(r.stock_on_hand),
+    stockCountedAt: r.stock_counted_at,
+  }));
+}
+
+export async function loadRecipes(): Promise<Recipes> {
+  const { data, error } = await getSupabase()
+    .from("recipe_items")
+    .select("quantity, products!inner(name, restaurant_id, active), ingredients!inner(name)")
+    .eq("products.restaurant_id", DEMO_RESTAURANT_ID)
+    .eq("products.active", true);
+  if (error) throw error;
+  const recipes: Recipes = {};
+  for (const row of (data ?? []) as unknown as { quantity: number; products: { name: string }; ingredients: { name: string } }[]) {
+    (recipes[row.products.name] ??= {})[row.ingredients.name] = Number(row.quantity);
+  }
+  return recipes;
+}
+
+export async function saveStock(counts: { id: string; quantity: number }[], countedAt = new Date().toISOString()) {
+  const supabase = getSupabase();
+  // Pocas filas (una por insumo): un update por fila es simple y suficiente.
+  for (const c of counts) {
+    const { error } = await supabase
+      .from("ingredients")
+      .update({ stock_on_hand: c.quantity, stock_counted_at: countedAt })
+      .eq("id", c.id)
+      .eq("restaurant_id", DEMO_RESTAURANT_ID);
+    if (error) throw error;
+  }
+}
