@@ -96,11 +96,18 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const visible = leaving ? (preview?.messages ?? []) : messages;
   const traced = visible.find((m) => m.id === tracedId) ?? visible.findLast((m) => m.role === "assistant") ?? null;
 
-  // Seguir el final de la conversación mientras llega la respuesta.
+  // Al abrir una conversación o mostrar un aviso se va al final.
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, status, notice, leaving, preview, queued]);
+  }, [notice, leaving, preview, queued]);
+
+  // Al mandar un mensaje también, para que se vea. Después la vista queda quieta: la respuesta
+  // crece hacia abajo y se lee desde el principio.
+  useEffect(() => {
+    const log = logRef.current;
+    if (log && status === "submitted") log.scrollTop = log.scrollHeight;
+  }, [status]);
 
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
