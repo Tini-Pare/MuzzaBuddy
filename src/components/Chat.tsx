@@ -4,10 +4,27 @@ import { useChat } from "@ai-sdk/react";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useEffect, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import { startTransition, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
 import { PlanCard, ShoppingCard, SummaryCard } from "./cards";
-import { MessagesSkeleton, WelcomeSkeleton } from "./ChatSkeleton";
+import { MessagesSkeleton } from "./ChatSkeleton";
+import {
+  forgetChat,
+  getDebugOpen,
+  getDraft,
+  getOutbox,
+  pendingChat,
+  preloadChat,
+  recallChat,
+  recallRating,
+  rememberChat,
+  setDebugOpen,
+  setDraft,
+  setOutbox,
+  subscribeDebug,
+  takeOutbox,
+  type RecentChat,
+} from "./chatSession";
 import { checkInput, collectSources, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
@@ -46,13 +63,20 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const [input, setInput] = useState("");
   const [triedEmpty, setTriedEmpty] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [debugOpen, setDebugOpen] = useState(false);
+  // Fuera del componente: sigue abierto al cambiar de conversación.
+  const debugOpen = useSyncExternalStore(subscribeDebug, getDebugOpen, () => false);
   // Mensaje que muestra el panel de debug; si no se eligió ninguno, el último del bot.
   const [tracedId, setTracedId] = useState<string | null>(null);
   const router = useRouter();
   const [leaving, startLeaving] = useTransition();
   // Conversación que se está abriendo; null es una nueva.
   const [goingTo, setGoingTo] = useState<string | null>(null);
+  // Copia guardada de la que se está abriendo: se muestra al instante mientras llega la versión actual.
+  const [preview, setPreview] = useState<RecentChat | null>(null);
+  // Mensaje mandado antes de que llegara la conversación: se ve enviado y sale cuando llega.
+  const [queued, setQueued] = useState<string | null>(null);
+  const goingToRef = useRef<string | null>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Se sacan de la lista apenas se confirma; si el servidor falla, vuelven a aparecer.
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
   // Nombres recién cambiados: se ven al instante; si el servidor falla, vuelve el anterior.
@@ -64,28 +88,73 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const busy = status === "submitted" || status === "streaming";
   const check = checkInput(input);
   const hint = inputHint(input, triedEmpty);
-  const st = statusLabel(status);
+  const st = statusLabel(leaving && queued !== null ? "submitted" : status);
   const shownId = leaving ? goingTo : id;
   const listed = conversations.filter((c) => !deletedIds.has(c.id));
   const titleOf = (conv: ConversationSummary) => newTitles[conv.id] ?? conv.title;
   const shown = conversations.find((c) => c.id === shownId);
-  const traced = messages.find((m) => m.id === tracedId) ?? messages.findLast((m) => m.role === "assistant") ?? null;
+  const visible = leaving ? (preview?.messages ?? []) : messages;
+  const traced = visible.find((m) => m.id === tracedId) ?? visible.findLast((m) => m.role === "assistant") ?? null;
 
   // Seguir el final de la conversación mientras llega la respuesta.
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, status, notice]);
+  }, [messages, status, notice, leaving, preview, queued]);
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  // El timeout evita que el doble montaje de desarrollo corte el envío recién hecho.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const text = takeOutbox(id);
+      if (text) void sendMessage({ text });
+    });
+    return () => clearTimeout(timer);
+  }, [id, sendMessage]);
+
+  useEffect(() => {
+    if (messages.length > 0) rememberChat(id, { messages, feedback: initialFeedback });
+  }, [id, messages, initialFeedback]);
+
+  // Si se empezó a escribir antes de que llegara esta conversación, se sigue desde ahí. Va en un
+  // efecto porque Next puede volver a mostrar un Chat que tenía oculto, sin montarlo de nuevo.
+  useEffect(() => {
+    const draft = getDraft();
+    if (!draft) return;
+    setDraft("");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- el borrador viene de afuera de React
+    setInput(draft);
+    inputRef.current?.focus();
+  }, []);
 
   // Next deja la pantalla anterior quieta hasta que llega la conversación nueva. Con la transición
-  // sabemos que está en camino y mostramos su silueta. Al llegar, el key={c} monta un Chat limpio.
+  // sabemos que está en camino y mostramos la copia guardada o, si no hay, su silueta. Al llegar, el key={c} monta un Chat limpio.
   function goTo(convId: string | null) {
     setNavOpen(false);
     setGoingTo(convId);
+    goingToRef.current = convId;
+    setPreview(convId ? recallChat(convId) : null);
+    // Si la precarga está en camino, se muestra apenas llega.
+    if (convId) {
+      void pendingChat(convId)?.then((chat) => {
+        if (chat && goingToRef.current === convId) setPreview(chat);
+      });
+    }
+    // Un mensaje en espera era para otra conversación: vuelve al campo de texto en vez de mandarse acá.
+    setDraft(getOutbox()?.text ?? "");
+    setOutbox(null);
+    setQueued(null);
     // El id nuevo se crea acá para no pasar por la redirección de "/", que dibuja la pantalla dos veces.
     // randomUUID solo existe en https y localhost; si no está, "/" lo crea en el servidor.
     const next = convId ?? crypto.randomUUID?.();
     startLeaving(() => router.push(next ? `/?c=${next}` : "/"));
+  }
+
+  // Un momento quieto sobre el chat, para no pedir todos los que se cruzan al mover el mouse.
+  function preloadSoon(convId: string) {
+    clearTimeout(hoverTimer.current);
+    if (convId !== id) hoverTimer.current = setTimeout(() => preloadChat(convId), 100);
   }
 
   async function removeConversation(convId: string) {
@@ -95,6 +164,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     try {
       const res = await fetch(`/api/conversations/${convId}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
+      forgetChat(convId);
       return true;
     } catch {
       setDeletedIds((ids) => new Set([...ids].filter((x) => x !== convId)));
@@ -136,8 +206,19 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     // cuando el servidor confirma, así si falla se vuelve a la conversación con el aviso.
     setNavOpen(false);
     setGoingTo(null);
+    goingToRef.current = null;
+    setPreview(null);
+    setDraft("");
+    setOutbox(null);
+    setQueued(null);
     startLeaving(async () => {
-      if (!(await removeConversation(convId))) return;
+      if (!(await removeConversation(convId))) {
+        // Se vuelve a esta conversación: lo que se mandó a la nueva queda en el campo de texto.
+        const unsent = getOutbox()?.text;
+        setOutbox(null);
+        if (unsent) setInput(unsent);
+        return;
+      }
       const next = crypto.randomUUID?.();
       // Después de un await hay que volver a marcar la transición. replace: "atrás" no vuelve a la borrada.
       startTransition(() => router.replace(next ? `/?c=${next}` : "/"));
@@ -145,14 +226,23 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   }
 
   function send(text: string) {
-    if (busy || leaving) return;
+    if (leaving) {
+      // Sin nada en pantalla todavía, o con un mensaje ya en espera, no se puede mandar.
+      if (queued !== null || (goingTo !== null && !preview)) return;
+    } else if (busy) return;
     const result = checkInput(text);
     if (!result.ok) {
       setTriedEmpty(result.reason === "empty");
       return;
     }
     setTriedEmpty(false);
-    sendMessage({ text: result.text });
+    if (leaving) {
+      setOutbox({ to: goingTo, text: result.text });
+      setQueued(result.text);
+      setDraft("");
+    } else {
+      sendMessage({ text: result.text });
+    }
     setInput("");
     inputRef.current?.focus();
   }
@@ -168,6 +258,22 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
       send(input);
     }
   }
+
+  const renderMessage = (m: UIMessage, done: boolean, rating: 1 | -1 | 0) =>
+    m.role === "user" ? (
+      <UserMessage key={m.id} message={m} />
+    ) : (
+      <BotMessage
+        key={m.id}
+        message={m}
+        done={done}
+        rating={rating}
+        onTrace={() => {
+          setTracedId(m.id);
+          setDebugOpen(true);
+        }}
+      />
+    );
 
   return (
     <div id="app" className={[navOpen && "nav", debugOpen && "dbg"].filter(Boolean).join(" ") || undefined}>
@@ -198,6 +304,10 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             <li key={conv.id} className={conv.id === shownId ? "on" : undefined}>
               <Link
                 className="go"
+                onMouseEnter={() => preloadSoon(conv.id)}
+                onMouseLeave={() => clearTimeout(hoverTimer.current)}
+                onFocus={() => preloadSoon(conv.id)}
+                onBlur={() => clearTimeout(hoverTimer.current)}
                 href={`/?c=${conv.id}`}
                 aria-current={conv.id === id ? "page" : undefined}
                 onNavigate={(e) => {
@@ -236,7 +346,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             <i />
             <span>{st.text}</span>
           </div>
-          <button className="pill" id="dbg" type="button" aria-label="Panel de debug" aria-pressed={debugOpen} onClick={() => setDebugOpen((o) => !o)}>
+          <button className="pill" id="dbg" type="button" aria-label="Panel de debug" aria-pressed={debugOpen} onClick={() => setDebugOpen(!debugOpen)}>
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
             </svg>
@@ -247,56 +357,35 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
         <div id="log" ref={logRef} aria-busy={leaving}>
           {leaving ? (
             <div id="in">
-              <p className="sr" role="status">
-                Cargando la conversación
-              </p>
-              {goingTo === null ? <WelcomeSkeleton /> : <MessagesSkeleton />}
+              {goingTo !== null && (
+                <p className="sr" role="status">
+                  Cargando la conversación
+                </p>
+              )}
+              {preview ? (
+                preview.messages.map((m) => renderMessage(m, true, recallRating(m.id, preview.feedback)))
+              ) : goingTo === null ? (
+                queued === null && <Welcome onAsk={send} />
+              ) : (
+                <MessagesSkeleton />
+              )}
+              {queued !== null && (
+                <>
+                  <div className="u">{queued}</div>
+                  <Thinking />
+                </>
+              )}
             </div>
           ) : (
             <div id="in" aria-live="polite">
-              {messages.length === 0 && (
-                <div className="hi">
-                  <Mascot />
-                  <h2>¿Qué turno armamos?</h2>
-                  <p>Te digo qué pizzas preparar y cuánto comprar, según el día, el clima, los feriados y los partidos.</p>
-                  <div className="ask">
-                    {SUGGESTIONS.map((q) => (
-                      <button key={q} type="button" onClick={() => send(q)}>
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {messages.length === 0 && <Welcome onAsk={send} />}
 
-              {messages.map((m, i) =>
-                m.role === "user" ? (
-                  <UserMessage key={m.id} message={m} />
-                ) : (
-                  <BotMessage
-                    key={m.id}
-                    message={m}
-                    // Mientras se escribe la respuesta no hay pie: todavía no se guardó.
-                    done={!(busy && i === messages.length - 1)}
-                    rating={initialFeedback[m.id]?.rating ?? 0}
-                    onTrace={() => {
-                      setTracedId(m.id);
-                      setDebugOpen(true);
-                    }}
-                  />
-                ),
-              )}
+              {/* Mientras se escribe la respuesta no hay pie: todavía no se guardó. */}
+              {messages.map((m, i) => renderMessage(m, !(busy && i === messages.length - 1), initialFeedback[m.id]?.rating ?? 0))}
 
               {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
                   muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
-              {status === "submitted" && messages.at(-1)?.role !== "assistant" && (
-                <article className="b" aria-label="MuzzaBot está pensando">
-                  <Mascot mood="think" />
-                  <div>
-                    <Dots />
-                  </div>
-                </article>
-              )}
+              {status === "submitted" && messages.at(-1)?.role !== "assistant" && <Thinking />}
 
               {notice && (
                 <p className="notice" role="status">
@@ -329,6 +418,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
                 value={input}
                 onChange={(e) => {
                   setInput(e.target.value);
+                  if (leaving) setDraft(e.target.value);
                   setTriedEmpty(false);
                 }}
                 onKeyDown={onKeyDown}
@@ -385,6 +475,34 @@ function formatWhen(iso: string) {
 function UserMessage({ message }: { message: UIMessage }) {
   const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
   return <div className="u">{text}</div>;
+}
+
+function Welcome({ onAsk }: { onAsk: (question: string) => void }) {
+  return (
+    <div className="hi">
+      <Mascot />
+      <h2>¿Qué turno armamos?</h2>
+      <p>Te digo qué pizzas preparar y cuánto comprar, según el día, el clima, los feriados y los partidos.</p>
+      <div className="ask">
+        {SUGGESTIONS.map((q) => (
+          <button key={q} type="button" onClick={() => onAsk(q)}>
+            {q}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Thinking() {
+  return (
+    <article className="b" aria-label="MuzzaBot está pensando">
+      <Mascot mood="think" />
+      <div>
+        <Dots />
+      </div>
+    </article>
+  );
 }
 
 function Dots() {

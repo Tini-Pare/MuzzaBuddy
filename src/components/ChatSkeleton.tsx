@@ -100,19 +100,3 @@ export function MessagesSkeleton() {
     </>
   );
 }
-
-/** La bienvenida de una conversación nueva: mascota, título y sugerencias. */
-export function WelcomeSkeleton() {
-  return (
-    <div className="hi">
-      <Mascot mood="think" />
-      <span className="sk sk-h2" />
-      <span className="sk sk-lead" />
-      <div className="ask">
-        <span className="sk" />
-        <span className="sk" />
-        <span className="sk" />
-      </div>
-    </div>
-  );
-}

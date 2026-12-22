@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { sourceLabel } from "./cardsUi";
+import { rememberRating } from "./chatSession";
 
 const THUMB = "M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8c1.7 0 3 1.3 3 3v4h5a2 2 0 0 1 2 2.3l-1.2 6a2 2 0 0 1-2 1.7H7";
 const REASONS = ["El número", "Faltó un dato", "No se entiende"];
@@ -31,6 +32,7 @@ export function MessageFoot({ messageId, text, sources, initialRating, onTrace }
         body: JSON.stringify({ messageId, rating: next, comment }),
       });
       if (!res.ok) throw new Error();
+      rememberRating(messageId, next);
       setStatus(next === 0 ? null : "Gracias, lo guardé.");
     } catch {
       setRating(previous);
