@@ -27,10 +27,8 @@ export async function gatherSignals(date: string, shift: Shift): Promise<Signals
   else warnings.push(`Sin clima: ${weather.reason}. Predigo como si no lloviera ni hiciera frío.`);
   if (holiday.ok) sources.push(holiday.source);
   else warnings.push(`Sin feriados: ${holiday.reason}. Tomo el día como no feriado.`);
-  if (matches.ok) {
-    sources.push(...matches.sources);
-    warnings.push(...matches.warnings);
-  } else warnings.push(`Sin partidos: ${matches.reason}. Predigo como si no hubiera partido.`);
+  if (matches.ok) sources.push(matches.source);
+  else warnings.push(`Sin partidos: ${matches.reason}. Predigo como si no hubiera partido.`);
 
   return {
     conditions: {

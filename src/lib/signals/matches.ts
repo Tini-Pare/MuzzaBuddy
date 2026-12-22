@@ -1,73 +1,55 @@
-import { FOLLOWED_TEAMS, fetchNextEvents, THESPORTSDB_URL } from "@/lib/clients/theSportsDb";
-import { loadStoredMatches } from "@/lib/data/matchStore";
+import { fetchMatchesOn, footballDataKey, FOOTBALLDATA_URL } from "@/lib/clients/footballData";
 import type { Shift } from "@/lib/domain/dates";
-import { buildMatch, dedupeMatches, utcToBuenosAires, type Match } from "@/lib/domain/matches";
+import { buildMatch, type Match } from "@/lib/domain/matches";
 import { describeFailure } from "@/lib/http";
 
 export type MatchesResult =
-  | {
-      ok: true;
-      date: string;
-      matches: Match[];
-      bigMatch: Record<Shift, boolean>;
-      warnings: string[];
-      sources: string[];
-    }
-  | { ok: false; date: string; reason: string; sources: string[] };
+  | { ok: true; date: string; matches: Match[]; bigMatch: Record<Shift, boolean>; source: string }
+  | { ok: false; date: string; reason: string; source: string };
 
-/**
- * Partidos de un día juntando dos fuentes:
- *   - TheSportsDB: próximos partidos de la Selección, Boca y River.
- *   - La tabla football_matches, donde el encargado carga lo que la API no trae.
- * Si una fuente falla se sigue con la otra y se avisa.
- */
+/** Pasa segundos Unix (UTC) a "YYYY-MM-DDTHH:mm" en hora de Buenos Aires (UTC-3). */
+export function unixToBuenosAires(seconds: number): string {
+  return new Date((seconds - 3 * 3600) * 1000).toISOString().slice(0, 16);
+}
+
+/** Partidos de un día según footballdata.io, filtrados por la regla de importancia. */
 export async function matchesOn(date: string): Promise<MatchesResult> {
-  const warnings: string[] = [];
-  const sources: string[] = [];
-  const found: Match[] = [];
+  const source = `${FOOTBALLDATA_URL}/matches/date/${date}`;
+  const key = footballDataKey();
+  if (!key) return { ok: false, date, reason: "falta configurar FOOTBALLDATA_API_KEY", source };
 
-  const [apiResults, stored] = await Promise.all([
-    Promise.all(FOLLOWED_TEAMS.map(async (team) => ({ team, result: await fetchNextEvents(team.id) }))),
-    loadStoredMatches(date).then(
-      (matches) => ({ ok: true as const, matches }),
-      () => ({ ok: false as const }),
-    ),
-  ]);
-
-  let apiOk = 0;
-  for (const { team, result } of apiResults) {
-    if (!result.ok) {
-      warnings.push(`No pude consultar los partidos de ${team.name} en TheSportsDB: ${describeFailure(result)}.`);
-      continue;
-    }
-    apiOk++;
-    for (const e of result.data) {
-      if (!e.strTimestamp) continue;
-      const kickoffLocal = utcToBuenosAires(e.strTimestamp);
-      if (kickoffLocal.slice(0, 10) !== date) continue;
-      const match = buildMatch({ kickoffLocal, home: e.strHomeTeam, away: e.strAwayTeam, competition: e.strLeague, source: THESPORTSDB_URL });
-      if (match) found.push(match);
-    }
-  }
-  if (apiOk > 0) sources.push(THESPORTSDB_URL);
-
-  if (stored.ok) {
-    found.push(...stored.matches);
-    sources.push("tabla football_matches");
-  } else {
-    warnings.push("No pude leer los partidos cargados a mano en la base.");
+  const result = await fetchMatchesOn(date, key);
+  if (!result.ok) {
+    const reason =
+      result.reason === "http_error" && (result.status === 401 || result.status === 403)
+        ? "footballdata.io rechazó la clave"
+        : describeFailure(result);
+    return { ok: false, date, reason, source };
   }
 
-  if (apiOk === 0 && !stored.ok) {
-    return { ok: false, date, reason: "no pude consultar ninguna fuente de partidos", sources: [THESPORTSDB_URL] };
-  }
+  const matches = result.data.flatMap((m) => {
+    // Sin hora no se puede saber el turno: se asume la noche, que es cuando se juegan la mayoría.
+    const kickoffLocal = m.date_unix ? unixToBuenosAires(m.date_unix) : `${m.match_date}T21:00`;
+    if (kickoffLocal.slice(0, 10) !== date) return [];
+    const match = buildMatch({
+      kickoffLocal,
+      home: m.home_team.team_name,
+      away: m.away_team.team_name,
+      competition: m.league.competition_name || m.league.name,
+      source: FOOTBALLDATA_URL,
+    });
+    return match ? [match] : [];
+  });
+  matches.sort((a, b) => a.kickoffLocal.localeCompare(b.kickoffLocal));
 
-  const matches = dedupeMatches(found);
-  const bigMatch = {
-    mediodia: matches.some((m) => m.shift === "mediodia" && m.importance === "alta"),
-    noche: matches.some((m) => m.shift === "noche" && m.importance === "alta"),
+  return {
+    ok: true,
+    date,
+    matches,
+    bigMatch: {
+      mediodia: matches.some((m) => m.shift === "mediodia" && m.importance === "alta"),
+      noche: matches.some((m) => m.shift === "noche" && m.importance === "alta"),
+    },
+    source,
   };
-  // TheSportsDB gratis solo trae los próximos partidos de cada equipo.
-  if (matches.length === 0) warnings.push("TheSportsDB gratis solo trae los próximos 5 partidos de cada equipo; si falta uno, cargalo a mano.");
-  return { ok: true, date, matches, bigMatch, warnings, sources };
 }

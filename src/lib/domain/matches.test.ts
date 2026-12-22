@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMatch, classifyMatch, dedupeMatches, utcToBuenosAires } from "./matches";
+import { buildMatch, classifyMatch } from "./matches";
 
 describe("classifyMatch", () => {
   it("la Selección, el Superclásico y las finales son de importancia alta", () => {
@@ -14,22 +14,9 @@ describe("classifyMatch", () => {
   });
 });
 
-describe("horarios", () => {
-  it("pasa de UTC a hora de Buenos Aires", () => {
-    expect(utcToBuenosAires("2026-12-20T22:30:00")).toBe("2026-12-20T19:30");
-    expect(utcToBuenosAires("2027-01-20T00:00:00")).toBe("2027-01-19T21:00");
-  });
-
+describe("buildMatch", () => {
   it("asigna el turno por la hora de inicio", () => {
     const m = buildMatch({ kickoffLocal: "2026-06-22T14:00", home: "Argentina", away: "Austria", competition: "Mundial", source: "x" });
     expect(m?.shift).toBe("mediodia");
-  });
-});
-
-describe("dedupeMatches", () => {
-  it("no repite un partido que viene de dos fuentes", () => {
-    const a = buildMatch({ kickoffLocal: "2026-06-22T14:00", home: "Argentina", away: "Austria", competition: "Mundial", source: "api" })!;
-    const b = { ...a, home: "Austria", away: "Argentina", source: "tabla" };
-    expect(dedupeMatches([a, b])).toEqual([a]);
   });
 });

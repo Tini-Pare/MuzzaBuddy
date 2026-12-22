@@ -30,24 +30,8 @@ export function classifyMatch(m: { home: string; away: string; competition: stri
   return null;
 }
 
-/** Pasa un timestamp UTC ("2026-12-20T22:30:00") a hora de Buenos Aires (UTC-3, sin horario de verano). */
-export function utcToBuenosAires(timestampUtc: string): string {
-  const ms = Date.parse(`${timestampUtc.slice(0, 19)}Z`) - 3 * 60 * 60 * 1000;
-  return new Date(ms).toISOString().slice(0, 16);
-}
-
 export function buildMatch(input: { kickoffLocal: string; home: string; away: string; competition: string; source: string }): Match | null {
   const importance = classifyMatch(input);
   if (!importance) return null;
   return { ...input, importance, shift: shiftForHour(Number(input.kickoffLocal.slice(11, 13))) };
-}
-
-/** Une partidos de varias fuentes sin repetir el mismo partido. */
-export function dedupeMatches(matches: Match[]): Match[] {
-  const seen = new Map<string, Match>();
-  for (const m of matches) {
-    const key = `${m.kickoffLocal.slice(0, 10)}|${[m.home, m.away].sort().join("|").toLowerCase()}`;
-    if (!seen.has(key)) seen.set(key, m);
-  }
-  return [...seen.values()].sort((a, b) => a.kickoffLocal.localeCompare(b.kickoffLocal));
 }
