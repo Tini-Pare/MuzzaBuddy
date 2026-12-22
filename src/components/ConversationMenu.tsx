@@ -1,25 +1,30 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
 import "./ConversationMenu.css";
 
-const MENU_WIDTH = 168;
+const MENU_WIDTH = 136;
 
 type Props = {
   title: string;
   /** Mientras MuzzaBot responde en esta conversación no se puede eliminar: al terminar se volvería a guardar. */
   disabled: boolean;
   onDelete: () => void;
+  onRename: (title: string) => void;
 };
 
-/** Botón ⋯ de una conversación, con la opción Eliminar y su confirmación. */
-export function ConversationMenu({ title, disabled, onDelete }: Props) {
+/** Botón ⋯ de una conversación, para cambiarle el nombre o eliminarla (con confirmación). */
+export function ConversationMenu({ title, disabled, onDelete, onRename }: Props) {
   const menuId = useId();
   const titleId = useId();
   const textId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const renameId = useId();
+  const renameRef = useRef<HTMLDialogElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
 
   // El menú queda fijo en la pantalla: si la lista se mueve, se cierra para no quedar suelto.
@@ -42,9 +47,31 @@ export function ConversationMenu({ title, disabled, onDelete }: Props) {
     if (!button || !menu) return;
     menu.style.left = `${Math.max(8, button.right - MENU_WIDTH)}px`;
     // Si abajo no entra, se abre hacia arriba.
-    const below = button.bottom + 64 < window.innerHeight;
+    const below = button.bottom + 104 < window.innerHeight;
     menu.style.top = below ? `${button.bottom + 4}px` : "auto";
+    // La animación crece desde el botón ⋯.
+    menu.style.transformOrigin = below ? "top right" : "bottom right";
     menu.style.bottom = below ? "auto" : `${window.innerHeight - button.top + 4}px`;
+  }
+
+  function openRename() {
+    menuRef.current?.hidePopover();
+    // Siempre arranca con el nombre actual, aunque antes se haya cancelado a medio escribir.
+    if (nameRef.current) nameRef.current.value = title;
+    renameRef.current?.showModal();
+    nameRef.current?.select();
+  }
+
+  function submitRename(e: FormEvent) {
+    e.preventDefault();
+    const next = (nameRef.current?.value ?? "").replace(/\s+/g, " ").trim();
+    // Con solo espacios no se guarda: se queda abierto para corregirlo.
+    if (!next) {
+      nameRef.current?.focus();
+      return;
+    }
+    renameRef.current?.close();
+    if (next !== title) onRename(next);
   }
 
   return (
@@ -73,8 +100,15 @@ export function ConversationMenu({ title, disabled, onDelete }: Props) {
         }}
         onToggle={(e) => setOpen(e.newState === "open")}
       >
+        <button type="button" onClick={openRename}>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" />
+          </svg>
+          Renombrar
+        </button>
         <button
           type="button"
+          className="danger"
           disabled={disabled}
           title={disabled ? "Esperá a que termine la respuesta" : undefined}
           onClick={() => {
@@ -88,6 +122,29 @@ export function ConversationMenu({ title, disabled, onDelete }: Props) {
           Eliminar
         </button>
       </div>
+
+      <dialog ref={renameRef} className="conv-confirm" aria-labelledby={renameId}>
+        <form onSubmit={submitRename}>
+          <h2 id={renameId}>Cambiar el nombre</h2>
+          <input
+            ref={nameRef}
+            type="text"
+            aria-labelledby={renameId}
+            defaultValue={title}
+            maxLength={MAX_TITLE_CHARS}
+            required
+            autoComplete="off"
+          />
+          <div>
+            <button type="button" onClick={() => renameRef.current?.close()}>
+              Cancelar
+            </button>
+            <button type="submit" className="save">
+              Guardar
+            </button>
+          </div>
+        </form>
+      </dialog>
 
       <dialog ref={dialogRef} className="conv-confirm" aria-labelledby={titleId} aria-describedby={textId}>
         <h2 id={titleId}>¿Eliminar esta conversación?</h2>

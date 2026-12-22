@@ -55,6 +55,8 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const [goingTo, setGoingTo] = useState<string | null>(null);
   // Se sacan de la lista apenas se confirma; si el servidor falla, vuelven a aparecer.
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
+  // Nombres recién cambiados: se ven al instante; si el servidor falla, vuelve el anterior.
+  const [newTitles, setNewTitles] = useState<Readonly<Record<string, string>>>({});
   const newRef = useRef<HTMLAnchorElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -65,6 +67,8 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const st = statusLabel(status);
   const shownId = leaving ? goingTo : id;
   const listed = conversations.filter((c) => !deletedIds.has(c.id));
+  const titleOf = (conv: ConversationSummary) => newTitles[conv.id] ?? conv.title;
+  const shown = conversations.find((c) => c.id === shownId);
   const traced = messages.find((m) => m.id === tracedId) ?? messages.findLast((m) => m.role === "assistant") ?? null;
 
   // Seguir el final de la conversación mientras llega la respuesta.
@@ -97,6 +101,27 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
       setNavOpen(false);
       setNotice("No pude eliminar la conversación. Probá de nuevo.");
       return false;
+    }
+  }
+
+  async function onRename(convId: string, previous: string, title: string) {
+    setNewTitles((titles) => ({ ...titles, [convId]: title }));
+    try {
+      const res = await fetch(`/api/conversations/${convId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (!res.ok) throw new Error();
+      // Al llegar la lista nueva ya no hace falta el nombre provisorio.
+      startTransition(() => {
+        router.refresh();
+        setNewTitles((titles) => Object.fromEntries(Object.entries(titles).filter(([key]) => key !== convId)));
+      });
+    } catch {
+      setNewTitles((titles) => ({ ...titles, [convId]: previous }));
+      setNavOpen(false);
+      setNotice("No pude cambiar el nombre de la conversación. Probá de nuevo.");
     }
   }
 
@@ -180,13 +205,14 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
                   if (conv.id !== id) goTo(conv.id);
                 }}
               >
-                <b>{conv.title}</b>
+                <b>{titleOf(conv)}</b>
                 <small>{formatWhen(conv.updatedAt)}</small>
               </Link>
               <ConversationMenu
-                title={conv.title}
+                title={titleOf(conv)}
                 disabled={leaving || (conv.id === id && busy)}
                 onDelete={() => onDelete(conv.id)}
+                onRename={(title) => void onRename(conv.id, titleOf(conv), title)}
               />
             </li>
           ))}
@@ -205,7 +231,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               <path d="M4 8h16M4 16h10" />
             </svg>
           </button>
-          <h1>{conversations.find((c) => c.id === shownId)?.title ?? "Nueva conversación"}</h1>
+          <h1>{shown ? titleOf(shown) : "Nueva conversación"}</h1>
           <div className="pill" id="st" role="status" data-s={st.state}>
             <i />
             <span>{st.text}</span>

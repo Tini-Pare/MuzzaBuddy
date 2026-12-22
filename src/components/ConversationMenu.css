@@ -1,12 +1,20 @@
-/* Menú ⋯ de cada conversación y confirmación para eliminarla */
+/* Menú ⋯ de cada conversación, cambio de nombre y confirmación para eliminarla */
 #convs .more{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;color:#b9b9b9;opacity:0;transition:opacity .2s,color .2s}
 #convs .more .i{stroke-width:3.4}
 #convs li:hover .more,#convs .more:focus-visible,#convs .more[aria-expanded=true]{opacity:1}
 #convs .more:hover,#convs .more[aria-expanded=true]{color:#fff}
 @media(hover:none){#convs .more{opacity:1}}
 
-.conv-menu{position:fixed;inset:auto;margin:0;padding:6px;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:var(--sh),0 0 0 1px var(--line)}
-.conv-menu button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:14px;font-size:15px;font-weight:700;color:var(--danger)}
+.conv-menu{position:fixed;inset:auto;margin:0;padding:4px;border:0;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:var(--sh),0 0 0 1px var(--line)}
+.conv-menu button{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:10px;font-size:14px;font-weight:700}
+.conv-menu .danger{color:var(--danger)}
+.conv-menu .i{width:17px;height:17px;flex:none}
+/* Con el dedo hace falta más lugar para tocar */
+@media(hover:none){.conv-menu button{min-height:44px}}
+/* Entra creciendo desde el botón y sale más rápido. display y overlay lo mantienen visible hasta que termina. */
+.conv-menu{opacity:0;transform:scale(.8);transition:opacity .14s,transform .14s var(--out),display .14s allow-discrete,overlay .14s allow-discrete}
+.conv-menu:popover-open{opacity:1;transform:none;transition-duration:.18s,.3s,.3s,.3s;transition-timing-function:ease,var(--spring),ease,ease}
+@starting-style{.conv-menu:popover-open{opacity:0;transform:scale(.8)}}
 .conv-menu button:hover{background:var(--soft)}
 .conv-menu button:disabled{color:var(--mut);background:none;cursor:not-allowed}
 
@@ -20,5 +28,7 @@ nav .conv-menu :focus-visible,nav .conv-confirm :focus-visible{outline-color:var
 .conv-confirm p strong{color:var(--ink)}
 .conv-confirm div{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
 .conv-confirm button{min-height:44px;padding:0 20px;border-radius:99px;background:var(--soft);font-weight:800}
+.conv-confirm input{width:100%;height:48px;margin-top:14px;padding:0 16px;border:0;border-radius:16px;background:var(--soft);color:inherit;font:inherit;font-size:16px}
+.conv-confirm .save{background:var(--fill);color:var(--on)}
 .conv-confirm .danger{background:#c22121;color:#fff}
 .conv-confirm .danger:disabled{opacity:.5;cursor:not-allowed}
