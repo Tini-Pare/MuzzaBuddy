@@ -14,6 +14,7 @@ const TOOL_LABELS: Record<string, string> = {
   updateStock: "Stock",
   saveShiftSales: "Ventas",
   getDailySummary: "Resumen",
+  getSalesHistory: "Historial",
 };
 
 // predictDemand consulta estas tres fuentes por su cuenta y devuelve cómo le fue con cada una.

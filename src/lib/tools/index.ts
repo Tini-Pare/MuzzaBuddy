@@ -4,6 +4,7 @@ import { getDailySummary } from "./getDailySummary";
 import { getForecast } from "./getForecast";
 import { getHolidays } from "./getHolidays";
 import { getMatches } from "./getMatches";
+import { getSalesHistory } from "./getSalesHistory";
 import { predictDemand } from "./predictDemand";
 import { withRunLog } from "./runLog";
 import { saveShiftSales } from "./saveShiftSales";
@@ -23,6 +24,7 @@ export function createTools(ctx: ToolContext) {
     buildShoppingList: makeBuildShoppingList(ctx),
     saveShiftSales,
     getDailySummary,
+    getSalesHistory,
   };
   return Object.fromEntries(Object.entries(tools).map(([name, t]) => [name, withRunLog(name, t, ctx)])) as typeof tools;
 }
