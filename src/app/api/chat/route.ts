@@ -98,7 +98,7 @@ export async function POST(req: Request) {
         instructions: buildInstructions(today),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
         tools,
-        stopWhen: stepCountIs(5),
+        stopWhen: stepCountIs(6),
       });
 
       writer.merge(toUIMessageStream({ stream: result.stream, sendStart: false }));

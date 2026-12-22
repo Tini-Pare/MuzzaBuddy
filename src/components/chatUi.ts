@@ -43,6 +43,9 @@ export function statusLabel(status: ChatStatus): { text: string; state: "ok" | "
 // Cómo se muestra cada tool mientras corre, cuando termina y si falla.
 const TOOL_LABELS: Record<string, { running: string; done: string; failed: string }> = {
   getForecast: { running: "Consultando el clima", done: "Clima de Open-Meteo", failed: "No pude consultar el clima" },
+  getHolidays: { running: "Buscando feriados", done: "Feriados de Nager.Date", failed: "No pude consultar los feriados" },
+  getMatches: { running: "Buscando partidos", done: "Partidos de fútbol", failed: "No pude consultar los partidos" },
+  predictDemand: { running: "Calculando la demanda", done: "Predicción por sabor", failed: "No pude predecir la demanda" },
 };
 
 export function toolLabel(toolName: string, state: "running" | "done" | "failed") {
