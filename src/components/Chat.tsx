@@ -4,9 +4,12 @@ import { useChat } from "@ai-sdk/react";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type { ConversationSummary } from "@/lib/chatStore";
+import type { ConversationSummary, Feedback } from "@/lib/chatStore";
+import { PlanCard, ShoppingCard, SummaryCard } from "./cards";
+import { checkInput, collectSources, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
+import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
-import { checkInput, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
+import { MessageFoot } from "./MessageFoot";
 
 const SUGGESTIONS = [
   "¿Cómo viene el viernes a la noche?",
@@ -19,9 +22,10 @@ type ChatProps = {
   initialMessages: UIMessage[];
   conversations: ConversationSummary[];
   loadError: boolean;
+  initialFeedback: Record<string, Feedback>;
 };
 
-export function Chat({ id, initialMessages, conversations, loadError }: ChatProps) {
+export function Chat({ id, initialMessages, conversations, loadError, initialFeedback }: ChatProps) {
   const [notice, setNotice] = useState<string | null>(
     loadError ? "No pude cargar el historial. Podés seguir chateando, pero esta conversación puede no guardarse." : null,
   );
@@ -39,6 +43,9 @@ export function Chat({ id, initialMessages, conversations, loadError }: ChatProp
   const [input, setInput] = useState("");
   const [triedEmpty, setTriedEmpty] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [debugOpen, setDebugOpen] = useState(false);
+  // Mensaje que muestra el panel de debug; si no se eligió ninguno, el último del bot.
+  const [tracedId, setTracedId] = useState<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -46,6 +53,7 @@ export function Chat({ id, initialMessages, conversations, loadError }: ChatProp
   const check = checkInput(input);
   const hint = inputHint(input, triedEmpty);
   const st = statusLabel(status);
+  const traced = messages.find((m) => m.id === tracedId) ?? messages.findLast((m) => m.role === "assistant") ?? null;
 
   // Seguir el final de la conversación mientras llega la respuesta.
   useEffect(() => {
@@ -79,7 +87,7 @@ export function Chat({ id, initialMessages, conversations, loadError }: ChatProp
   }
 
   return (
-    <div id="app" className={navOpen ? "nav" : undefined}>
+    <div id="app" className={[navOpen && "nav", debugOpen && "dbg"].filter(Boolean).join(" ") || undefined}>
       <nav aria-label="Conversaciones">
         <div className="logo">
           <Mascot />
@@ -122,6 +130,12 @@ export function Chat({ id, initialMessages, conversations, loadError }: ChatProp
             <i />
             <span>{st.text}</span>
           </div>
+          <button className="pill" id="dbg" type="button" aria-label="Panel de debug" aria-pressed={debugOpen} onClick={() => setDebugOpen((o) => !o)}>
+            <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
+            </svg>
+            <span>Debug</span>
+          </button>
         </header>
 
         <div id="log" ref={logRef}>
@@ -141,7 +155,23 @@ export function Chat({ id, initialMessages, conversations, loadError }: ChatProp
               </div>
             )}
 
-            {messages.map((m) => (m.role === "user" ? <UserMessage key={m.id} message={m} /> : <BotMessage key={m.id} message={m} />))}
+            {messages.map((m, i) =>
+              m.role === "user" ? (
+                <UserMessage key={m.id} message={m} />
+              ) : (
+                <BotMessage
+                  key={m.id}
+                  message={m}
+                  // Mientras se escribe la respuesta no hay pie: todavía no se guardó.
+                  done={!(busy && i === messages.length - 1)}
+                  rating={initialFeedback[m.id]?.rating ?? 0}
+                  onTrace={() => {
+                    setTracedId(m.id);
+                    setDebugOpen(true);
+                  }}
+                />
+              ),
+            )}
 
             {status === "submitted" && (
               <article className="b" aria-label="MuzzaBot está pensando">
@@ -215,7 +245,14 @@ export function Chat({ id, initialMessages, conversations, loadError }: ChatProp
           </div>
         </form>
       </main>
-      <div id="scrim" onClick={() => setNavOpen(false)} />
+      <DebugPanel message={traced} onClose={() => setDebugOpen(false)} />
+      <div
+        id="scrim"
+        onClick={() => {
+          setNavOpen(false);
+          setDebugOpen(false);
+        }}
+      />
     </div>
   );
 }
@@ -237,9 +274,12 @@ function UserMessage({ message }: { message: UIMessage }) {
   return <div className="u">{text}</div>;
 }
 
-function BotMessage({ message }: { message: UIMessage }) {
+type BotMessageProps = { message: UIMessage; done: boolean; rating: 1 | -1 | 0; onTrace: () => void };
+
+function BotMessage({ message, done, rating, onTrace }: BotMessageProps) {
   const tools = message.parts.filter(isToolUIPart);
   const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+  const outputs = tools.flatMap((p) => (p.state === "output-available" ? [p.output] : []));
   return (
     <article className="b" aria-label="MuzzaBot">
       <Mascot />
@@ -251,12 +291,12 @@ function BotMessage({ message }: { message: UIMessage }) {
               const failed =
                 part.state === "output-error" ||
                 (part.state === "output-available" && (part.output as { ok?: boolean } | undefined)?.ok === false);
-              const done = part.state === "output-available" || part.state === "output-error";
-              const state = failed ? "failed" : done ? "done" : "running";
+              const finished = part.state === "output-available" || part.state === "output-error";
+              const state = failed ? "failed" : finished ? "done" : "running";
               return (
-                <span key={part.toolCallId} className={`tool ${failed ? "no" : done ? "ok" : ""}`}>
+                <span key={part.toolCallId} className={`tool ${failed ? "no" : finished ? "ok" : ""}`}>
                   <span className="o">
-                    {failed ? "!" : done ? (
+                    {failed ? "!" : finished ? (
                       <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M5 13l5 5L20 7" />
                       </svg>
@@ -269,7 +309,20 @@ function BotMessage({ message }: { message: UIMessage }) {
           </div>
         )}
         {text && <p className="say" style={{ whiteSpace: "pre-wrap" }}>{text}</p>}
+        {tools.map((part) => <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />)}
+        {done && <MessageFoot messageId={message.id} text={text} sources={collectSources(outputs)} initialRating={rating} onTrace={onTrace} />}
       </div>
     </article>
   );
+}
+
+/** Las tools que devuelven datos estructurados se muestran como tarjeta, no como texto. */
+function ToolCard({ name, part }: { name: string; part: { state: string; output?: unknown } }) {
+  if (part.state !== "output-available") return null;
+  const output = part.output as { ok?: boolean } | undefined;
+  if (!output?.ok) return null;
+  if (name === "predictDemand") return <PlanCard data={output as Parameters<typeof PlanCard>[0]["data"]} />;
+  if (name === "buildShoppingList") return <ShoppingCard data={output as Parameters<typeof ShoppingCard>[0]["data"]} />;
+  if (name === "getDailySummary") return <SummaryCard data={output as Parameters<typeof SummaryCard>[0]["data"]} />;
+  return null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInput, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, readMetadata, statusLabel, toolLabel } from "./chatUi";
 
 describe("checkInput", () => {
   it("rechaza un mensaje vacío o solo con espacios", () => {
@@ -56,5 +56,16 @@ describe("friendlyError", () => {
   it("no muestra HTML ni mensajes en inglés del SDK", () => {
     expect(friendlyError(new Error("<html>500</html>"))).toMatch(/probá de nuevo/);
     expect(friendlyError(new Error("Failed to fetch the chat response."))).toMatch(/probá de nuevo/);
+  });
+});
+
+describe("metadata y fuentes", () => {
+  it("lee la metadata y tolera mensajes sin ella", () => {
+    expect(readMetadata(undefined)).toEqual({ inputTokens: null, outputTokens: null, durationMs: null, toolRuns: [] });
+    expect(readMetadata({ inputTokens: 10, outputTokens: 5, durationMs: 900, toolRuns: [] }).inputTokens).toBe(10);
+  });
+
+  it("junta las fuentes sin repetir", () => {
+    expect(collectSources([{ source: "a" }, { sources: ["a", "b"] }, undefined])).toEqual(["a", "b"]);
   });
 });

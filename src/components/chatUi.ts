@@ -72,3 +72,33 @@ export function friendlyError(error: Error | undefined): string {
   }
   return generic;
 }
+
+export type ResponseMetadata = {
+  inputTokens: number | null;
+  outputTokens: number | null;
+  durationMs: number | null;
+  toolRuns: { toolCallId: string; toolName: string; status: string; latencyMs: number }[];
+};
+
+/** Lee la metadata que manda el servidor al terminar una respuesta; tolera mensajes viejos sin ella. */
+export function readMetadata(metadata: unknown): ResponseMetadata {
+  const m = (metadata ?? {}) as Partial<ResponseMetadata>;
+  const num = (x: unknown) => (typeof x === "number" ? x : null);
+  return {
+    inputTokens: num(m.inputTokens),
+    outputTokens: num(m.outputTokens),
+    durationMs: num(m.durationMs),
+    toolRuns: Array.isArray(m.toolRuns) ? m.toolRuns : [],
+  };
+}
+
+/** Fuentes citadas por las tools de una respuesta, sin repetir. */
+export function collectSources(outputs: unknown[]): string[] {
+  const all: string[] = [];
+  for (const o of outputs) {
+    const out = o as { source?: unknown; sources?: unknown } | undefined;
+    if (typeof out?.source === "string") all.push(out.source);
+    if (Array.isArray(out?.sources)) all.push(...out.sources.filter((s): s is string => typeof s === "string"));
+  }
+  return [...new Set(all)];
+}
