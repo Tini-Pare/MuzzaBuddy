@@ -1,0 +1,56 @@
+// Formato de las tarjetas, sin React, para poder testearlo.
+
+const nf = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+export function formatNumber(n: number): string {
+  return nf.format(n);
+}
+
+/** "2026-12-25", "noche" → "Viernes 25/12, noche". */
+export function shiftLabel(date: string, shift?: string | string[]): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  const day = DAYS[d.getUTCDay()];
+  const label = `${day[0].toUpperCase()}${day.slice(1)} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+  const shifts = (Array.isArray(shift) ? shift : shift ? [shift] : []).map((s) => (s === "mediodia" ? "mediodía" : s));
+  return shifts.length ? `${label}, ${shifts.join(" y ")}` : label;
+}
+
+export function formatQty(qty: number, unit: string): string {
+  return unit === "unidad" ? `${formatNumber(Math.ceil(qty - 1e-9))} u.` : `${formatNumber(qty)} ${unit}`;
+}
+
+/** "bolsa de 25 kg" con 2 packs → "2 bolsas de 25 kg". */
+export function packsLabel(packs: number, packLabel: string): string {
+  if (packs === 1) return `1 ${packLabel}`;
+  const [noun, ...rest] = packLabel.split(" ");
+  const plural = /[aeiou]$/.test(noun) ? `${noun}s` : `${noun}es`;
+  return [String(packs), plural, ...rest].join(" ");
+}
+
+export function buyLabel(item: { toBuy: number; unit: string; packs: number | null; packLabel: string | null }): string {
+  return item.packs && item.packLabel ? packsLabel(item.packs, item.packLabel) : formatQty(item.toBuy, item.unit);
+}
+
+export const CONDITION_TEXT: Record<string, string> = {
+  rain: "Lluvia",
+  cold: "Frío",
+  holiday: "Feriado",
+  bigMatch: "Partido importante",
+};
+
+/** "×1,25" o "−8 %" para mostrar un factor. */
+export function factorText(f: number): string {
+  const pct = Math.round((f - 1) * 100);
+  return pct === 0 ? "sin cambio" : `${pct > 0 ? "+" : "−"}${Math.abs(pct)} %`;
+}
+
+/** Nombre corto para mostrar una fuente: el dominio, o el texto tal cual. */
+export function sourceLabel(source: string): { label: string; href: string | null } {
+  try {
+    const url = new URL(source);
+    return { label: url.hostname.replace(/^(www|api)\./, ""), href: `${url.protocol}//${url.hostname}` };
+  } catch {
+    return { label: source, href: null };
+  }
+}

@@ -1,0 +1,281 @@
+"use client";
+
+import { useState } from "react";
+import type { SummaryResult } from "@/lib/closing";
+import type { ForecastOutcome } from "@/lib/forecast";
+import type { ShoppingListResult } from "@/lib/shoppingList";
+import { buyLabel, CONDITION_TEXT, factorText, formatNumber, formatQty, shiftLabel } from "./cardsUi";
+
+type Ok<T> = Extract<T, { ok: true }>;
+
+// Dibujo de cada sabor, como en la maqueta.
+const TOPPINGS: Record<string, React.ReactNode> = {
+  Muzzarella: <path d="M12 17q4-4 8 0t8 0M11 24q4-4 8 0t8 0" />,
+  Napolitana: (
+    <g fill="currentColor" stroke="none">
+      <circle cx="15" cy="15" r="4" />
+      <circle cx="26" cy="17" r="4" />
+      <circle cx="19" cy="26" r="4" />
+    </g>
+  ),
+  "Jamón y morrones": <path d="M12 14l7 3M23 13l5 5M13 25l7-2M24 27l4-4" />,
+  Fugazzeta: (
+    <>
+      <circle cx="16" cy="17" r="4.5" />
+      <circle cx="25" cy="24" r="4.5" />
+    </>
+  ),
+  Calabresa: (
+    <g fill="currentColor" stroke="none">
+      {[[14, 15], [24, 13], [28, 22], [20, 21], [14, 26], [23, 29]].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" />
+      ))}
+    </g>
+  ),
+  "Cuatro quesos": <path d="M20 8v24M8 20h24" />,
+};
+
+function Pie({ product }: { product: string }) {
+  return (
+    <svg className="pie" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="17.5" />
+      <circle cx="20" cy="20" r="13.5" strokeWidth="1.2" opacity=".45" />
+      {TOPPINGS[product]}
+    </svg>
+  );
+}
+
+export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
+  const products = [...data.products].sort((a, b) => b.predicted - a.predicted);
+  const max = Math.max(1, ...products.map((p) => p.predicted));
+  const baseTotal = Math.round(products.reduce((a, p) => a + p.base, 0));
+  // El sabor que más sube en proporción a un turno normal; si nada sube, el más pedido.
+  const rising = products.filter((p) => p.predicted > p.base);
+  const star = rising.length ? rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a)) : products[0];
+  const active = Object.entries(data.conditions).filter(([, on]) => on).map(([k]) => k);
+  const { weather, holiday, matches } = data.signals;
+  const hypothetical = Object.keys(data.scenario ?? {}).length > 0;
+
+  return (
+    <section className="card plan" aria-label="Qué preparar">
+      <div className="top">
+        <h3>{hypothetical ? "Qué preparar (escenario)" : "Qué preparar"}</h3>
+        <span>{shiftLabel(data.date, data.shift)}</span>
+      </div>
+      <div className="big">
+        <div>
+          <b>{data.totalPizzas}</b>
+          <span>pizzas en total</span>
+        </div>
+        {star && (
+          <div>
+            <b>{star.predicted}</b>
+            <span>
+              de {star.product.toLowerCase()}, {star.predicted > star.base ? "lo que más sube" : "la más pedida"}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="piz">
+        {products.map((p) => {
+          const extra = p.predicted - Math.round(p.base);
+          return (
+            <div key={p.product}>
+              <Pie product={p.product} />
+              <span>{p.product}</span>
+              <div className="tr">
+                <i
+                  style={{ width: `${(p.predicted / max) * 100}%`, ["--c" as string]: `${p.predicted ? Math.min(1, p.base / p.predicted) * 100 : 100}%` }}
+                />
+              </div>
+              <b>{p.predicted}</b>
+              <small>{extra > 0 ? `+${extra}` : ""}</small>
+            </div>
+          );
+        })}
+      </div>
+      {data.totalPizzas > baseTotal && (
+        <p className="note">
+          <i className="dt" />
+          Lo que suma sobre un {data.dayName} normal ({baseTotal} pizzas)
+        </p>
+      )}
+      <div className="what">
+        <h4>Qué lo mueve</h4>
+        <ul className="ver">
+          {weather.ok ? (
+            <li>
+              Clima: {formatNumber(weather.temperatureC)} °C y {formatNumber(weather.precipitationMm)} mm de lluvia
+            </li>
+          ) : (
+            <li>Clima: sin datos ({weather.reason})</li>
+          )}
+          {holiday.ok ? <li>{holiday.isHoliday ? `Feriado: ${holiday.name}` : "No es feriado"}</li> : <li>Feriados: sin datos ({holiday.reason})</li>}
+          {matches.ok ? (
+            matches.matches.length ? (
+              matches.matches.map((m) => (
+                <li key={m.kickoffLocal + m.home}>
+                  Partido: {m.home} vs {m.away}, {m.kickoffLocal.slice(11)} h ({m.competition}, importancia {m.importance})
+                </li>
+              ))
+            ) : (
+              <li>No hay partidos importantes</li>
+            )
+          ) : (
+            <li>Partidos: sin datos ({matches.reason})</li>
+          )}
+          {active.map((c) => {
+            const factors = data.products.map((p) => p.factors[c as keyof typeof p.factors]).filter((f): f is number => f !== undefined);
+            if (!factors.length) return null;
+            const avg = factors.reduce((a, b) => a + b, 0) / factors.length;
+            return (
+              <li key={c}>
+                {CONDITION_TEXT[c]}: {factorText(avg)} en promedio
+                {hypothetical && data.scenario[c as keyof typeof data.scenario] !== undefined ? " (supuesto)" : ""}
+              </li>
+            );
+          })}
+        </ul>
+        {[...data.notes, ...data.warnings].map((n) => (
+          <p key={n} className="note">
+            {n}
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function ShoppingCard({ data }: { data: Ok<ShoppingListResult> }) {
+  const [got, setGot] = useState<Record<string, boolean>>({});
+  const [copied, setCopied] = useState<string | null>(null);
+  const pending = data.buy.filter((i) => !got[i.ingredient]).length;
+  const label = shiftLabel(data.date, data.shifts);
+
+  function copy() {
+    const text = [`Compras para el ${label.toLowerCase()}`, ...data.buy.map((i) => `- ${i.ingredient}: ${buyLabel(i)}`)].join("\n");
+    navigator.clipboard.writeText(text).then(
+      () => setCopied("Lista copiada"),
+      () => setCopied("No se pudo copiar"),
+    );
+  }
+
+  return (
+    <section className="card buy" aria-label="Lista de compras">
+      <div className="top">
+        <h3>Lista de compras</h3>
+        <span>
+          {label}, {data.totalPizzas} pizzas
+        </span>
+      </div>
+      {data.buy.length > 0 && (
+        <div className="shop">
+          {data.buy.map((i) => {
+            const done = Boolean(got[i.ingredient]);
+            return (
+              <div key={i.ingredient} className={done ? "ok" : undefined}>
+                <button
+                  type="button"
+                  className="tick"
+                  aria-pressed={done}
+                  aria-label={`Marcar ${i.ingredient.toLowerCase()} como comprado`}
+                  onClick={() => setGot((g) => ({ ...g, [i.ingredient]: !g[i.ingredient] }))}
+                >
+                  <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 13l5 5L20 7" />
+                  </svg>
+                </button>
+                <span className="nm">
+                  {i.ingredient}
+                  <small>
+                    Necesitás {formatQty(i.withMargin, i.unit)}, tenés {formatQty(i.stock, i.unit)}
+                  </small>
+                </span>
+                <b className="q">
+                  <small>Comprar</small>
+                  {buyLabel(i)}
+                </b>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {data.covered.length > 0 && <p className="note">Alcanza con el stock: {data.covered.map((i) => i.ingredient.toLowerCase()).join(", ")}.</p>}
+      <div className="what">
+        <h4>Para preparar antes del turno</h4>
+        <p className="ver">
+          {data.prep.doughBalls} bollos de masa y {formatNumber(data.prep.sauceKg)} kg de salsa. Incluye un margen del {Math.round(data.margin * 100)} %.
+        </p>
+        {data.warnings.map((w) => (
+          <p key={w} className="note">
+            {w}
+          </p>
+        ))}
+      </div>
+      <div className="end">
+        <p className="ver" role="status">
+          <b>{data.buy.length === 0 ? "Tenés todo para el turno." : pending ? `Falta comprar ${pending} ${pending === 1 ? "insumo" : "insumos"}.` : "Ya está todo comprado."}</b>
+          {copied ? ` ${copied}.` : ""}
+        </p>
+        {data.buy.length > 0 && (
+          <button type="button" className="pill dark" onClick={copy}>
+            Copiar lista
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function SummaryCard({ data }: { data: Ok<SummaryResult> }) {
+  const top = Math.max(1, ...data.products.flatMap((p) => [p.sold, p.predicted]));
+  const off = data.ingredients.filter((i) => i.status !== "justo");
+  return (
+    <section className="card" aria-label="Resumen del turno">
+      <div className="top">
+        <h3>Previsto y vendido</h3>
+        <span>{shiftLabel(data.date, data.shift)}</span>
+      </div>
+      <div className="big">
+        <div>
+          <b>{data.totals.sold}</b>
+          <span>pizzas vendidas</span>
+        </div>
+        <div>
+          <b>{data.totals.predicted}</b>
+          <span>pizzas previstas</span>
+        </div>
+      </div>
+      <div className="piz res">
+        {data.products.map((p) => (
+          <div key={p.product}>
+            <Pie product={p.product} />
+            <span>{p.product}</span>
+            <div className="tr">
+              <i style={{ width: `${(p.sold / top) * 100}%` }} />
+              <u style={{ left: `${(p.predicted / top) * 100}%` }} />
+            </div>
+            <b>{p.sold}</b>
+            <small>{p.diff ? `${Math.abs(p.diff)} ${p.diff > 0 ? "más" : "menos"}` : "justo"}</small>
+          </div>
+        ))}
+      </div>
+      <p className="note">
+        <i className="dt" />
+        Lo previsto ({data.predictedFrom})
+      </p>
+      {off.length > 0 && (
+        <div className="what">
+          <h4>Insumos</h4>
+          <ul className="ver">
+            {off.map((i) => (
+              <li key={i.ingredient}>
+                {i.ingredient}: {i.status} {formatQty(Math.abs(i.diff), i.unit)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
