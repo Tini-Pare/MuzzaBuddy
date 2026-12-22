@@ -4,6 +4,7 @@ import {
   createUIMessageStream,
   createUIMessageStreamResponse,
   generateId,
+  safeValidateUIMessages,
   stepCountIs,
   streamText,
   toUIMessageStream,
@@ -42,7 +43,15 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return Response.json({ error: "La solicitud no tiene el formato esperado." }, { status: 400 });
   }
-  const { id, messages } = parsed.data;
+  const { id } = parsed.data;
+
+  // z.custom no revisa la forma de cada mensaje: lo valida el SDK, incluidos
+  // los inputs y outputs de las tools contra sus schemas.
+  const validated = await safeValidateUIMessages({ messages: parsed.data.messages, tools });
+  if (!validated.success) {
+    return Response.json({ error: "Los mensajes no tienen el formato esperado." }, { status: 400 });
+  }
+  const messages = validated.data;
 
   // El cliente ya valida el input, pero el servidor no confía en eso.
   const text = lastUserText(messages);
