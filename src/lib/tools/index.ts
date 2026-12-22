@@ -5,12 +5,16 @@ import { getForecast } from "./getForecast";
 import { getHolidays } from "./getHolidays";
 import { getMatches } from "./getMatches";
 import { predictDemand } from "./predictDemand";
+import { withRunLog } from "./runLog";
 import { saveShiftSales } from "./saveShiftSales";
 import { updateStock } from "./updateStock";
 
-/** Las tools se arman por pedido para que las que guardan datos sepan de qué conversación vienen. */
+/**
+ * Las tools se arman por pedido: así las que guardan datos saben de qué
+ * conversación vienen, y cada ejecución queda medida para el panel de debug.
+ */
 export function createTools(ctx: ToolContext) {
-  return {
+  const tools = {
     getForecast,
     getHolidays,
     getMatches,
@@ -20,6 +24,7 @@ export function createTools(ctx: ToolContext) {
     saveShiftSales,
     getDailySummary,
   };
+  return Object.fromEntries(Object.entries(tools).map(([name, t]) => [name, withRunLog(name, t, ctx)])) as typeof tools;
 }
 
 export type MuzzaTools = ReturnType<typeof createTools>;
