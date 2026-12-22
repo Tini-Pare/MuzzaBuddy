@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DELETE, PATCH } from "./route";
+import { DELETE, GET, PATCH } from "./route";
 
 const deleteConversation = vi.fn();
 const renameConversation = vi.fn();
+const loadChat = vi.fn();
 vi.mock("@/lib/chatStore", () => ({
   deleteConversation: (id: string) => deleteConversation(id),
+  loadChat: (id: string) => loadChat(id),
   renameConversation: (id: string, title: string) => renameConversation(id, title),
 }));
 
@@ -34,6 +36,31 @@ describe("DELETE /api/conversations/[id]", () => {
     const res = await call(ID);
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "No pude eliminar la conversación." });
+    log.mockRestore();
+  });
+});
+
+describe("GET /api/conversations/[id]", () => {
+  const get = (id: string) => GET(new Request("http://localhost"), { params: Promise.resolve({ id }) });
+
+  beforeEach(() => {
+    loadChat.mockReset();
+  });
+
+  it("devuelve los mensajes y las calificaciones", async () => {
+    loadChat.mockResolvedValue({ messages: [], feedback: {} });
+    const res = await get(ID);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ messages: [], feedback: {} });
+    expect(loadChat).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("rechaza un id inválido y responde 500 si Supabase falla", async () => {
+    expect((await get("todas")).status).toBe(400);
+    expect(loadChat).not.toHaveBeenCalled();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    loadChat.mockRejectedValue(new Error("connection refused"));
+    expect((await get(ID)).status).toBe(500);
     log.mockRestore();
   });
 });

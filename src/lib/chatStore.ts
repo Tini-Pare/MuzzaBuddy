@@ -97,6 +97,13 @@ export async function loadFeedback(messageIds: string[]): Promise<Record<string,
   return Object.fromEntries((data ?? []).map((f) => [f.message_id, { rating: f.rating, comment: f.comment }]));
 }
 
+/** Los mensajes de una conversación con sus calificaciones. */
+export async function loadChat(conversationId: string) {
+  const messages = await loadMessages(conversationId);
+  const feedback = await loadFeedback(messages.filter((m) => m.role === "assistant").map((m) => m.id));
+  return { messages, feedback };
+}
+
 /** Una calificación por mensaje: cambiarla la reemplaza y 0 la borra. */
 export async function saveFeedback(messageId: string, rating: 1 | -1 | 0, comment: string | null) {
   const supabase = getSupabase();

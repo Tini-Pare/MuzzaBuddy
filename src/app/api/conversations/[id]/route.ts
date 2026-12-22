@@ -1,8 +1,20 @@
 import { z } from "zod";
 import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
-import { deleteConversation, renameConversation } from "@/lib/chatStore";
+import { deleteConversation, loadChat, renameConversation } from "@/lib/chatStore";
 
 type Context = { params: Promise<{ id: string }> };
+
+// La usa la barra lateral para precargar una conversación al pasar el mouse.
+export async function GET(_req: Request, { params }: Context) {
+  const id = z.uuid().safeParse((await params).id);
+  if (!id.success) return Response.json({ error: "El id de la conversación no es válido." }, { status: 400 });
+  try {
+    return Response.json(await loadChat(id.data), { headers: { "Cache-Control": "no-store" } });
+  } catch (err) {
+    console.error("[conversations] no se pudo cargar", err);
+    return Response.json({ error: "No pude cargar la conversación." }, { status: 500 });
+  }
+}
 
 const RenameSchema = z.object({
   title: z
