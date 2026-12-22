@@ -224,7 +224,7 @@ Row Level Security está activado sin políticas: solo el servidor, con la servi
 | --- | --- | --- |
 | Open-Meteo | Pronóstico por hora sin key, y también los últimos ~90 días para guardar el clima real al cerrar un turno | Uso gratuito solo no comercial. Pronostica hasta 16 días |
 | Nager.Date | Feriados de Argentina sin key, una respuesta por año que se guarda en caché | Solo feriados nacionales; no trae todos los días no laborables |
-| footballdata.io | API de fixtures con plan gratis | 2.000 consultas por mes y 5 ligas: el gratis trae el Mundial y la Copa Argentina, no la Liga Profesional ni la Libertadores (plan Pro). Pide key |
+| footballdata.io | API de fixtures con plan gratis | 1.000 consultas por mes (cada fecha usa 2, porque la API agrupa los días en UTC) y 5 ligas: el gratis trae el Mundial y la Copa Argentina, no la Liga Profesional ni la Libertadores (plan Pro). Pide key |
 
 Antes probé TheSportsDB: la key pública gratis devuelve solo 3 partidos por día, así que no servía.
 

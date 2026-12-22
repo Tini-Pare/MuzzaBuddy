@@ -11,10 +11,19 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+// Misma forma que la respuesta real de /matches/date/:date (sin los campos que no usamos).
 const match = (unix: number, home: string, away: string, league = "Argentina Copa Argentina") => ({
-  match_id: unix, match_date: "2026-12-27", date_unix: unix, status: "incomplete",
-  league: { name: league, competition_name: null }, home_team: { team_name: home }, away_team: { team_name: away },
+  match_id: unix, match_date: new Date(unix * 1000).toISOString().slice(0, 19).replace("T", " "), date_unix: unix, status: "incomplete",
+  league: { league_id: 1, name: league, country: "Argentina", competition_name: "Copa Argentina" },
+  home_team: { team_id: 1, team_name: home, team_logo: "" }, away_team: { team_id: 2, team_name: away, team_logo: "" },
 });
+const apiResponse = (date: string, matches: unknown[]) => Response.json({ success: true, data: { date, matches }, meta: { plan: "free" } });
+/** Responde como la API: cada partido aparece solo en su día UTC. */
+const fakeApi = (matches: ReturnType<typeof match>[]) =>
+  vi.fn().mockImplementation(async (url: string) => {
+    const date = new URL(url).pathname.split("/").at(-1)!;
+    return apiResponse(date, matches.filter((m) => m.match_date.startsWith(date)));
+  });
 // 2026-12-27 23:30 UTC = 20:30 en Buenos Aires
 const NIGHT = Date.parse("2026-12-27T23:30:00Z") / 1000;
 
@@ -26,14 +35,36 @@ describe("unixToBuenosAires", () => {
 
 describe("matchesOn", () => {
   it("manda la clave y marca el Superclásico en el turno noche", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      Response.json({ data: [match(NIGHT, "Boca Juniors", "River Plate"), match(NIGHT, "Genoa", "Udinese", "Italy Serie A")] }),
-    );
+    const fetchMock = fakeApi([match(NIGHT, "Boca Juniors", "River Plate"), match(NIGHT, "Genoa", "Udinese", "Italy Serie A")]);
     vi.stubGlobal("fetch", fetchMock);
     const result = await matchesOn("2026-12-27");
     expect(result).toMatchObject({ ok: true, bigMatch: { mediodia: false, noche: true } });
     if (result.ok) expect(result.matches).toHaveLength(1);
     expect(fetchMock.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer clave-de-prueba" });
+  });
+
+  it("incluye los partidos desde las 21:00, que la API pone en el día siguiente", async () => {
+    // 2026-12-28 00:30 UTC = 27/12 a las 21:30 en Buenos Aires
+    const late = match(Date.parse("2026-12-28T00:30:00Z") / 1000, "Argentina", "Uruguay");
+    vi.stubGlobal("fetch", fakeApi([late]));
+    const result = await matchesOn("2026-12-27");
+    expect(result).toMatchObject({ ok: true, bigMatch: { noche: true }, matches: [{ kickoffLocal: "2026-12-27T21:30" }] });
+    expect(await matchesOn("2026-12-28")).toMatchObject({ ok: true, matches: [] });
+  });
+
+  it("pide también el día siguiente en fin de año", async () => {
+    const fetchMock = fakeApi([]);
+    vi.stubGlobal("fetch", fetchMock);
+    await matchesOn("2026-12-31");
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url).pathname.split("/").at(-1))).toEqual(["2026-12-31", "2027-01-01"]);
+  });
+
+  it("si falla uno de los dos días lo avisa en vez de mostrar la mitad", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) =>
+      url.includes("2026-12-28") ? new Response(null, { status: 429 }) : apiResponse("2026-12-27", []),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await matchesOn("2026-12-27")).toMatchObject({ ok: false, reason: "se alcanzó el límite de uso de la API" });
   });
 
   it("sin clave no llama a la API", async () => {
