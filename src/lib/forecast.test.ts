@@ -1,0 +1,39 @@
+import { describe, expect, it, vi } from "vitest";
+import { NO_CONDITIONS } from "@/lib/domain/demand";
+import { forecastShift } from "./forecast";
+
+const friday = (w: number) => new Date(Date.UTC(2026, 0, 2 + 7 * w)).toISOString().slice(0, 10);
+const RAIN = { ...NO_CONDITIONS, rain: true };
+const history = [0, 1, 2].map((w) => ({ date: friday(w), shift: "noche", conditions: NO_CONDITIONS, sales: { Muzzarella: 20 } }))
+  .concat([3, 4, 5].map((w) => ({ date: friday(w), shift: "noche", conditions: RAIN, sales: { Muzzarella: 30 } })));
+
+const loadHistory = vi.fn();
+vi.mock("@/lib/data/history", () => ({ loadHistory: () => loadHistory() }));
+vi.mock("@/lib/signals/gather", () => ({
+  gatherSignals: async () => ({
+    conditions: { ...NO_CONDITIONS, rain: true },
+    weather: { ok: true, source: "https://api.open-meteo.com/v1/forecast" },
+    holiday: { ok: true }, matches: { ok: true },
+    sources: ["https://api.open-meteo.com/v1/forecast"],
+    warnings: [],
+  }),
+}));
+
+describe("forecastShift", () => {
+  it("usa las condiciones detectadas y cita las fuentes", async () => {
+    loadHistory.mockResolvedValue(history);
+    const result = await forecastShift(friday(6), "noche");
+    expect(result).toMatchObject({ ok: true, totalPizzas: 30, dayName: "viernes", conditions: { rain: true } });
+    if (result.ok) expect(result.sources).toContain("historial de ventas del local (Supabase)");
+  });
+
+  it("un escenario pisa lo detectado", async () => {
+    loadHistory.mockResolvedValue(history);
+    expect(await forecastShift(friday(6), "noche", { rain: false })).toMatchObject({ ok: true, totalPizzas: 20 });
+  });
+
+  it("si la base falla devuelve ok: false", async () => {
+    loadHistory.mockRejectedValue(new Error("sin base"));
+    expect(await forecastShift(friday(6), "noche")).toEqual({ ok: false, reason: "no pude leer el historial de ventas de la base" });
+  });
+});
