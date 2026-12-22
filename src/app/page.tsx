@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import type { UIMessage } from "ai";
 import { z } from "zod";
@@ -20,6 +21,9 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
 
 async function ConversationLoader({ searchParams }: { searchParams: SearchParams }) {
   const { c } = await searchParams;
+  // Con partialPrefetching, searchParams también se resuelve en los prefetch. io() corta ahí:
+  // el uuid nuevo y las consultas a Supabase corren solo en la navegación real.
+  await io();
   // Sin id, o con un id que no es uuid, arrancamos una conversación nueva.
   if (!c || !z.uuid().safeParse(c).success) redirect(`/?c=${randomUUID()}`);
 
