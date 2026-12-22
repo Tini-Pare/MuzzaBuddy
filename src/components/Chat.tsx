@@ -173,15 +173,13 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               ),
             )}
 
-            {status === "submitted" && (
+            {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
+                muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
+            {status === "submitted" && messages.at(-1)?.role !== "assistant" && (
               <article className="b" aria-label="MuzzaBot está pensando">
                 <Mascot mood="think" />
                 <div>
-                  <div className="dots" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
+                  <Dots />
                 </div>
               </article>
             )}
@@ -274,16 +272,28 @@ function UserMessage({ message }: { message: UIMessage }) {
   return <div className="u">{text}</div>;
 }
 
+function Dots() {
+  return (
+    <div className="dots" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+}
+
 type BotMessageProps = { message: UIMessage; done: boolean; rating: 1 | -1 | 0; onTrace: () => void };
 
 function BotMessage({ message, done, rating, onTrace }: BotMessageProps) {
   const tools = message.parts.filter(isToolUIPart);
   const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
   const outputs = tools.flatMap((p) => (p.state === "output-available" ? [p.output] : []));
+  const thinking = !done && !text && tools.length === 0;
   return (
-    <article className="b" aria-label="MuzzaBot">
-      <Mascot />
+    <article className="b" aria-label={thinking ? "MuzzaBot está pensando" : "MuzzaBot"}>
+      <Mascot mood={thinking ? "think" : ""} />
       <div>
+        {thinking && <Dots />}
         {tools.length > 0 && (
           <div className="tools">
             {tools.map((part) => {
