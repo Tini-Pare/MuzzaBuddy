@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInput, collectSources, friendlyError, inputHint, readMetadata, statusLabel, stripBold } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, isComplete, readMetadata, statusLabel, stripBold } from "./chatUi";
 
 describe("checkInput", () => {
   it("rechaza un mensaje vacío o solo con espacios", () => {
@@ -29,12 +29,20 @@ describe("inputHint", () => {
   });
 });
 
+describe("isComplete", () => {
+  it("marca como completa solo una respuesta con texto que llegó al cierre", () => {
+    expect(isComplete({ durationMs: 900 }, "Van 39 pizzas.")).toBe(true);
+    expect(isComplete(undefined, "Van 39 piz")).toBe(false);
+    expect(isComplete({ durationMs: 900 }, "")).toBe(false);
+  });
+});
+
 describe("statusLabel", () => {
   it("traduce los estados de useChat", () => {
-    expect(statusLabel("submitted").state).toBe("busy");
-    expect(statusLabel("streaming").text).toBe("Escribiendo");
-    expect(statusLabel("error").state).toBe("bad");
-    expect(statusLabel("ready").text).toBe("Listo");
+    expect(statusLabel("submitted")).toBe("Pensando");
+    expect(statusLabel("streaming")).toBe("Escribiendo");
+    expect(statusLabel("error")).toBe("Algo falló");
+    expect(statusLabel("ready")).toBe("Listo");
   });
 });
 

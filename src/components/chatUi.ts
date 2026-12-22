@@ -27,16 +27,17 @@ export function inputHint(raw: string, triedEmpty: boolean): { text: string; bad
   return { text: "Enter envía. Shift + Enter hace un salto de línea.", bad: false };
 }
 
-export function statusLabel(status: ChatStatus): { text: string; state: "ok" | "busy" | "bad" } {
+/** Estado del chat en palabras, para lectores de pantalla. */
+export function statusLabel(status: ChatStatus): string {
   switch (status) {
     case "submitted":
-      return { text: "Pensando", state: "busy" };
+      return "Pensando";
     case "streaming":
-      return { text: "Escribiendo", state: "busy" };
+      return "Escribiendo";
     case "error":
-      return { text: "Algo falló", state: "bad" };
+      return "Algo falló";
     default:
-      return { text: "Listo", state: "ok" };
+      return "Listo";
   }
 }
 
@@ -80,6 +81,14 @@ export function readMetadata(metadata: unknown): ResponseMetadata {
     durationMs: num(m.durationMs),
     toolRuns: Array.isArray(m.toolRuns) ? m.toolRuns : [],
   };
+}
+
+/**
+ * La metadata llega recién con el cierre de la respuesta: si falta, se frenó, se cortó
+ * o es un mensaje viejo, y no se puede afirmar que esté completa.
+ */
+export function isComplete(metadata: unknown, text: string): boolean {
+  return text !== "" && readMetadata(metadata).durationMs !== null;
 }
 
 /** Fuentes citadas por las tools de una respuesta, sin repetir. */

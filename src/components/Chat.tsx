@@ -25,7 +25,7 @@ import {
   takeOutbox,
   type RecentChat,
 } from "./chatSession";
-import { checkInput, collectSources, friendlyError, inputHint, statusLabel, stripBold } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, isComplete, statusLabel, stripBold } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
@@ -90,7 +90,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const busy = status === "submitted" || status === "streaming";
   const check = checkInput(input);
   const hint = inputHint(input, triedEmpty);
-  const st = statusLabel(leaving && queued !== null ? "submitted" : status);
+  const statusText = statusLabel(leaving && queued !== null ? "submitted" : status);
   const shownId = leaving ? goingTo : id;
   const listed = conversations.filter((c) => !deletedIds.has(c.id));
   const titleOf = (conv: ConversationSummary) => newTitles[conv.id] ?? conv.title;
@@ -268,7 +268,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     }
   }
 
-  const renderMessage = (m: UIMessage, done: boolean, rating: 1 | -1 | 0) =>
+  const renderMessage = (m: UIMessage, done: boolean, rating: 1 | -1 | 0, failed = false) =>
     m.role === "user" ? (
       <UserMessage key={m.id} message={m} />
     ) : (
@@ -276,6 +276,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
         key={m.id}
         message={m}
         done={done}
+        failed={failed}
         rating={rating}
         onTrace={() => {
           setTracedId(m.id);
@@ -351,10 +352,10 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             </svg>
           </button>
           <h1>{shown ? titleOf(shown) : "Nueva conversación"}</h1>
-          <div className="pill" id="st" role="status" data-s={st.state}>
-            <i />
-            <span>{st.text}</span>
-          </div>
+          {/* El estado se ve en los ticks, la mascota y cada respuesta; esto lo anuncia a los lectores de pantalla. */}
+          <p className="sr" role="status">
+            {statusText}
+          </p>
           <LookControls />
           <button className="pill" id="dbg" type="button" aria-label="Panel de debug" aria-pressed={debugOpen} onClick={() => setDebugOpen(!debugOpen)}>
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -391,7 +392,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               {messages.length === 0 && <Welcome onAsk={send} />}
 
               {/* Mientras se escribe la respuesta no hay pie: todavía no se guardó. */}
-              {messages.map((m, i) => renderMessage(m, !(busy && i === messages.length - 1), initialFeedback[m.id]?.rating ?? 0))}
+              {messages.map((m, i) => renderMessage(m, !(busy && i === messages.length - 1), initialFeedback[m.id]?.rating ?? 0, Boolean(error) && i === messages.length - 1))}
 
               {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
                   muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
@@ -525,22 +526,23 @@ function Dots() {
   );
 }
 
-type BotMessageProps = { message: UIMessage; done: boolean; rating: 1 | -1 | 0; onTrace: () => void };
+type BotMessageProps = { message: UIMessage; done: boolean; failed: boolean; rating: 1 | -1 | 0; onTrace: () => void };
 
-function BotMessage({ message, done, rating, onTrace }: BotMessageProps) {
+function BotMessage({ message, done, failed, rating, onTrace }: BotMessageProps) {
   const tools = message.parts.filter(isToolUIPart);
   const text = stripBold(message.parts.map((p) => (p.type === "text" ? p.text : "")).join(""));
   const outputs = tools.flatMap((p) => (p.state === "output-available" ? [p.output] : []));
   const thinking = !done && !text && tools.length === 0;
   return (
     <article className="b" aria-label={thinking ? "MuzzaBot está pensando" : "MuzzaBot"}>
-      <Mascot mood={thinking ? "think" : ""} />
+      {/* Piensa hasta el final: entre el último tick y el texto no hay otra señal de carga. */}
+      <Mascot mood={done ? "" : "think"} />
       <div>
         {thinking && <Dots />}
         <ToolTicks runs={tools.map((part) => ({ name: getToolName(part), state: part.state, output: part.output }))} done={done} />
         {text && <p className="say" style={{ whiteSpace: "pre-wrap" }}>{text}</p>}
         {tools.map((part) => <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />)}
-        {done && <MessageFoot messageId={message.id} text={text} sources={collectSources(outputs)} initialRating={rating} onTrace={onTrace} />}
+        {done && <MessageFoot messageId={message.id} text={text} complete={!failed && isComplete(message.metadata, text)} sources={collectSources(outputs)} initialRating={rating} onTrace={onTrace} />}
       </div>
     </article>
   );

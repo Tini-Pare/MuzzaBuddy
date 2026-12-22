@@ -10,13 +10,15 @@ const REASONS = ["El número", "Faltó un dato", "No se entiende"];
 type Props = {
   messageId: string;
   text: string;
+  /** false si la respuesta falló o se frenó a la mitad. */
+  complete: boolean;
   sources: string[];
   initialRating: 1 | -1 | 0;
   onTrace: () => void;
 };
 
 /** Fuentes citadas, copiar, ver en el debug y calificar la respuesta. */
-export function MessageFoot({ messageId, text, sources, initialRating, onTrace }: Props) {
+export function MessageFoot({ messageId, text, complete, sources, initialRating, onTrace }: Props) {
   const [rating, setRating] = useState(initialRating);
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -43,6 +45,14 @@ export function MessageFoot({ messageId, text, sources, initialRating, onTrace }
   return (
     <>
       <div className="foot">
+        {complete && (
+          <span className="fin">
+            <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 13l5 5L20 7" />
+            </svg>
+            Respuesta completa
+          </span>
+        )}
         {sources.map((s) => {
           const { label, href } = sourceLabel(s);
           return href ? (
