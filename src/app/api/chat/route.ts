@@ -44,8 +44,17 @@ export async function POST(req: Request) {
 
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 
+  let model;
+  try {
+    model = openai(getEnv().OPENAI_MODEL);
+  } catch (err) {
+    // Falta una variable de entorno: el detalle va al log, no al usuario.
+    console.error("[chat] configuración inválida", err);
+    return Response.json({ error: "El servidor no está bien configurado. Avisale a quien administra MuzzaBot." }, { status: 500 });
+  }
+
   const result = streamText({
-    model: openai(getEnv().OPENAI_MODEL),
+    model,
     instructions: buildInstructions(today),
     messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
     tools,

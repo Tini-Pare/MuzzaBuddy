@@ -1,0 +1,67 @@
+import type { ChatStatus } from "ai";
+import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
+
+// Lógica de presentación del chat, sin React, para poder testearla.
+
+export type InputCheck = { ok: true; text: string } | { ok: false; reason: "empty" | "too_long"; excess?: number };
+
+export function checkInput(raw: string): InputCheck {
+  const text = raw.trim();
+  if (text.length === 0) return { ok: false, reason: "empty" };
+  if (text.length > MAX_MESSAGE_CHARS) return { ok: false, reason: "too_long", excess: text.length - MAX_MESSAGE_CHARS };
+  return { ok: true, text };
+}
+
+const nf = new Intl.NumberFormat("es-AR");
+
+// Texto que se muestra al lado del campo. `triedEmpty` es true si el usuario
+// intentó mandar un mensaje vacío.
+export function inputHint(raw: string, triedEmpty: boolean): { text: string; bad: boolean } {
+  const check = checkInput(raw);
+  if (!check.ok && check.reason === "too_long") {
+    return { text: `Te pasaste por ${nf.format(check.excess ?? 0)} caracteres. El máximo es ${nf.format(MAX_MESSAGE_CHARS)}.`, bad: true };
+  }
+  if (!check.ok && triedEmpty) return { text: "Escribí un mensaje antes de enviar.", bad: true };
+  const len = raw.trim().length;
+  if (len > MAX_MESSAGE_CHARS * 0.8) return { text: `${nf.format(len)} de ${nf.format(MAX_MESSAGE_CHARS)} caracteres`, bad: false };
+  return { text: "Enter envía. Shift + Enter hace un salto de línea.", bad: false };
+}
+
+export function statusLabel(status: ChatStatus): { text: string; state: "ok" | "busy" | "bad" } {
+  switch (status) {
+    case "submitted":
+      return { text: "Pensando", state: "busy" };
+    case "streaming":
+      return { text: "Escribiendo", state: "busy" };
+    case "error":
+      return { text: "Algo falló", state: "bad" };
+    default:
+      return { text: "Listo", state: "ok" };
+  }
+}
+
+// Cómo se muestra cada tool mientras corre, cuando termina y si falla.
+const TOOL_LABELS: Record<string, { running: string; done: string; failed: string }> = {
+  getForecast: { running: "Consultando el clima", done: "Clima de Open-Meteo", failed: "No pude consultar el clima" },
+};
+
+export function toolLabel(toolName: string, state: "running" | "done" | "failed") {
+  const labels = TOOL_LABELS[toolName];
+  if (!labels) return state === "running" ? `Usando ${toolName}` : toolName;
+  return labels[state];
+}
+
+// El error de useChat trae el cuerpo de la respuesta como texto. Si es el JSON
+// que devuelve /api/chat ({ error }), mostramos ese mensaje; cualquier otra cosa
+// (HTML de una página de error, mensajes en inglés del SDK) se cambia por uno genérico.
+export function friendlyError(error: Error | undefined): string {
+  const generic = "No pude responder. Tu mensaje sigue acá: probá de nuevo.";
+  if (!error?.message) return generic;
+  try {
+    const body = JSON.parse(error.message) as { error?: unknown };
+    if (typeof body.error === "string") return body.error;
+  } catch {
+    // No era JSON.
+  }
+  return generic;
+}
