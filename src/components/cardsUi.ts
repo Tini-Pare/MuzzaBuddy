@@ -25,6 +25,27 @@ export function shiftLabel(date: string, shift?: string | string[]): string {
   return shifts.length ? `${label}, ${shifts.join(" y ")}` : label;
 }
 
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** ["enero", "marzo", "abril"] → "enero, marzo y abril". */
+export function listText(items: string[]): string {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
+
+/** Período y filtros de una consulta al historial: "5/1 al 20/12/2026, viernes, noche". */
+export function periodLabel(period: { from: string; to: string }, dayName = "todos", shift = "todos"): string {
+  const [from, to] = [period.from, period.to].map((date) => {
+    const [year, month, day] = date.split("-").map(Number);
+    return { year, text: `${day}/${month}` };
+  });
+  const end = `${to.text}/${to.year}`;
+  const start = from.year === to.year ? from.text : `${from.text}/${from.year}`;
+  const dates = period.from === period.to ? end : `${start} al ${end}`;
+  return [dates, dayName, shift === "mediodia" ? "mediodía" : shift].filter((part) => part !== "todos").join(", ");
+}
+
 export function formatQty(qty: number, unit: string): string {
   return unit === "unidad" ? `${formatNumber(Math.ceil(qty - 1e-9))} u.` : `${formatNumber(qty)} ${unit}`;
 }

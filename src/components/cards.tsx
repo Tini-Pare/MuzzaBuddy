@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import type { DaySummaryResult, SummaryResult } from "@/lib/closing";
+import type { GroupedSales } from "@/lib/domain/salesHistory";
 import type { DayForecastOutcome, ForecastOutcome } from "@/lib/forecast";
 import type { ShoppingListResult } from "@/lib/shoppingList";
-import { buyLabel, byShift, CONDITION_TEXT, factorText, formatNumber, formatQty, shiftLabel, shiftName } from "./cardsUi";
+import type { SalesHistoryResult } from "@/lib/tools/getSalesHistory";
+import { buyLabel, byShift, capitalize, CONDITION_TEXT, factorText, formatNumber, formatQty, listText, periodLabel, shiftLabel, shiftName } from "./cardsUi";
 
 type Ok<T> = Extract<T, { ok: true }>;
 
@@ -390,6 +392,96 @@ export function DaySummaryCard({ data }: { data: Ok<DaySummaryResult> }) {
       </p>
       <IngredientDiffs ingredients={data.ingredients} />
       <Notes items={data.warnings} />
+    </section>
+  );
+}
+
+/** Barras horizontales, de más a menos vendida. Un solo color: el largo ya dice todo. */
+export function HistoryCard({ data }: { data: Ok<SalesHistoryResult> }) {
+  if (data.groupBy && data.groups && data.best) return <GroupedCard data={data} groupBy={data.groupBy} groups={data.groups} best={data.best} />;
+  const [best] = data.products;
+  const max = Math.max(1, best?.units ?? 0);
+  return (
+    <section className="card" aria-label="Ventas por sabor">
+      <div className="top">
+        <h3>Ventas por sabor</h3>
+        <span>{periodLabel(data.period, data.dayName, data.shift)}</span>
+      </div>
+      <div className="big long">
+        <div>
+          <b>{formatNumber(data.totalPizzas)}</b>
+          <span>pizzas en {data.shiftsCount === 1 ? "1 turno" : `${formatNumber(data.shiftsCount)} turnos`}</span>
+        </div>
+        {best && (
+          <div>
+            <b>{formatNumber(best.sharePercent)} %</b>
+            <span>{best.product}, la más vendida</span>
+          </div>
+        )}
+      </div>
+      <div className="piz his">
+        {data.products.map((p) => (
+          <div key={p.product} title={`${p.product}: ${formatNumber(p.averagePerShift)} por turno en promedio`}>
+            <Pie product={p.product} />
+            <span>{p.product}</span>
+            <div className="tr">
+              <i style={{ width: `${(p.units / max) * 100}%` }} />
+            </div>
+            <b>{formatNumber(p.units)}</b>
+            <small>{formatNumber(p.sharePercent)} %</small>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Barras por día de la semana (promedio por día) o por mes (total), en orden de calendario. */
+function GroupedCard({ data, groupBy, groups, best }: { data: Ok<SalesHistoryResult> } & Omit<GroupedSales, "ranking">) {
+  const byDay = groupBy === "dia";
+  const value = (g: GroupedSales["best"]) => (byDay ? Math.round(g.averagePerDay) : g.units);
+  const max = Math.max(1, ...groups.map(value));
+  const incomplete = groups.filter((g) => g.incomplete).map((g) => g.label);
+  const title = byDay ? "Ventas por día de la semana" : "Ventas por mes";
+  return (
+    <section className="card" aria-label={title}>
+      <div className="top">
+        <h3>{title}</h3>
+        <span>{periodLabel(data.period, data.dayName, data.shift)}</span>
+      </div>
+      <div className="big long">
+        <div>
+          <b>{formatNumber(value(best))}</b>
+          <span>
+            {byDay ? `pizzas en promedio: ${best.label}, el mejor día` : `pizzas en ${best.label}, el mejor mes`}
+          </span>
+        </div>
+        <div>
+          <b>{formatNumber(data.totalPizzas)}</b>
+          <span>pizzas en todo el período</span>
+        </div>
+      </div>
+      <div className={byDay ? "piz grp" : "piz grp avg"}>
+        {groups.map((g) => (
+          <div key={g.label} title={`${capitalize(g.label)}: ${formatNumber(g.units)} pizzas en ${formatNumber(g.days)} ${g.days === 1 ? "día" : "días"}`}>
+            <span>
+              {capitalize(g.label)}
+              {g.incomplete && "*"}
+            </span>
+            <div className="tr">
+              <i style={{ width: `${(value(g) / max) * 100}%` }} />
+            </div>
+            <b>{formatNumber(value(g))}</b>
+            {!byDay && <small>{formatNumber(Math.round(g.averagePerDay))}/día</small>}
+          </div>
+        ))}
+      </div>
+      {byDay && <p className="note">Pizzas por día, en promedio.</p>}
+      {incomplete.length > 0 && (
+        <p className="note">
+          * {incomplete.length === 1 ? "Mes incompleto" : "Meses incompletos"}: no hay ventas cargadas de todos los días de {listText(incomplete)}. Para comparar, mirá el promedio por día.
+        </p>
+      )}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buyLabel, byShift, factorText, packsLabel, shiftLabel, sourceLabel } from "./cardsUi";
+import { buyLabel, byShift, factorText, listText, packsLabel, periodLabel, shiftLabel, sourceLabel } from "./cardsUi";
 
 describe("formato de tarjetas", () => {
   it("arma la etiqueta del turno", () => {
@@ -27,5 +27,16 @@ describe("formato de tarjetas", () => {
   it("muestra la fuente por su dominio", () => {
     expect(sourceLabel("https://api.open-meteo.com/v1/forecast")).toEqual({ label: "open-meteo.com", href: "https://api.open-meteo.com" });
     expect(sourceLabel("historial de ventas del local (Supabase)")).toEqual({ label: "historial de ventas del local", href: null });
+  });
+
+  it("une una lista con comas e y", () => {
+    expect(listText(["enero"])).toBe("enero");
+    expect(listText(["enero", "marzo", "diciembre"])).toBe("enero, marzo y diciembre");
+  });
+
+  it("arma el período del historial con sus filtros", () => {
+    expect(periodLabel({ from: "2026-01-05", to: "2026-12-20" })).toBe("5/1 al 20/12/2026");
+    expect(periodLabel({ from: "2025-12-01", to: "2026-01-31" }, "viernes", "mediodia")).toBe("1/12/2025 al 31/1/2026, viernes, mediodía");
+    expect(periodLabel({ from: "2026-12-20", to: "2026-12-20" }, "todos", "noche")).toBe("20/12/2026, noche");
   });
 });
