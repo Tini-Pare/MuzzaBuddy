@@ -1,12 +1,12 @@
 /* Menú ⋯ de cada conversación, cambio de nombre y confirmación para eliminarla */
-#convs .more{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;color:#b9b9b9;opacity:0;transition:opacity .2s,color .2s}
+#convs .more{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:11px;color:#ffffffc4;opacity:0;transition:opacity .2s,color .2s}
 #convs .more .i{stroke-width:3.4}
 #convs li:hover .more,#convs .more:focus-visible,#convs .more[aria-expanded=true]{opacity:1}
 #convs .more:hover,#convs .more[aria-expanded=true]{color:#fff}
 @media(hover:none){#convs .more{opacity:1}}
 
-.conv-menu{position:fixed;inset:auto;margin:0;padding:4px;border:0;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:var(--sh),0 0 0 1px var(--line)}
-.conv-menu button{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:10px;font-size:14px;font-weight:700}
+.conv-menu{position:fixed;inset:auto;margin:0;padding:4px;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--sh),0 0 0 1px var(--line)}
+.conv-menu button{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:700}
 .conv-menu .danger{color:var(--danger)}
 .conv-menu .i{width:17px;height:17px;flex:none}
 /* Con el dedo hace falta más lugar para tocar */
@@ -21,14 +21,14 @@
 .conv-menu,.conv-confirm{--danger:light-dark(#c22121,#ff8a80)}
 nav .conv-menu :focus-visible,nav .conv-confirm :focus-visible{outline-color:var(--ink)}
 
-.conv-confirm{margin:auto;width:min(400px,calc(100% - 32px));padding:24px;border:0;border-radius:32px;background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.conv-confirm{margin:auto;width:min(400px,calc(100% - 32px));padding:24px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 .conv-confirm::backdrop{background:#0007}
 .conv-confirm h2{font-size:20px;font-weight:900;line-height:1.25;letter-spacing:-.02em}
 .conv-confirm p{margin-top:8px;color:var(--mut);overflow-wrap:anywhere}
 .conv-confirm p strong{color:var(--ink)}
 .conv-confirm div{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
-.conv-confirm button{min-height:44px;padding:0 20px;border-radius:99px;background:var(--soft);font-weight:800}
-.conv-confirm input{width:100%;height:48px;margin-top:14px;padding:0 16px;border:0;border-radius:16px;background:var(--soft);color:inherit;font:inherit;font-size:16px}
+.conv-confirm button{min-height:44px;padding:0 20px;border-radius:12px;background:var(--soft);font-weight:800}
+.conv-confirm input{width:100%;height:48px;margin-top:14px;padding:0 16px;border:0;border-radius:12px;background:var(--soft);color:inherit;font:inherit;font-size:16px}
 .conv-confirm .save{background:var(--fill);color:var(--on)}
 .conv-confirm .danger{background:#c22121;color:#fff}
 .conv-confirm .danger:disabled{opacity:.5;cursor:not-allowed}
