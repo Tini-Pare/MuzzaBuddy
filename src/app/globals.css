@@ -191,7 +191,10 @@ textarea::placeholder{color:var(--mut);opacity:1}
 .fin{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-right:6px;font-size:14px;font-weight:700;color:var(--mut)}.fin .i{width:15px;height:15px;stroke-width:3.4;color:var(--ort)}
 .foot .src{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700;min-height:36px;padding:0 13px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);text-decoration:none;color:var(--mut)}
 a.src:hover{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.src .i{width:13px;height:13px}.acts{display:flex;margin-left:auto}
-.vote[aria-pressed=true]{background:var(--or);color:var(--oron)}
+/* Al calificar cambia el color del pulgar, sin fondo: tampoco el gris de pasar el mouse */
+.vote .i{transition:stroke .2s}
+.vote,.vote:hover{background:none}
+.vote[aria-pressed=true]{color:var(--ort)}
 .why{align-self:stretch;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;font-weight:700}
 
 /* Menú de paletas y botón de tema */
