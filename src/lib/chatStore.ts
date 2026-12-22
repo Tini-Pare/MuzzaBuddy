@@ -39,6 +39,16 @@ export async function listConversations(limit = 20): Promise<ConversationSummary
   return (data ?? []).map((c) => ({ id: c.id, title: c.title ?? "Conversación sin título", updatedAt: c.updated_at }));
 }
 
+/** Los mensajes, sus calificaciones y los registros de tools se borran en cascada; las listas de compras quedan. */
+export async function deleteConversation(conversationId: string) {
+  const { error } = await getSupabase()
+    .from("conversations")
+    .delete()
+    .eq("id", conversationId)
+    .eq("restaurant_id", DEMO_RESTAURANT_ID);
+  if (error) throw error;
+}
+
 export async function saveMessages(conversationId: string, messages: UIMessage[]) {
   const supabase = getSupabase();
 
