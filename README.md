@@ -51,6 +51,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] El cálculo lo hace el código a partir del historial guardado, no el modelo.
 - [x] Si una API externa falla, la condición queda en "no" y el bot lo avisa.
 - [x] Cada respuesta cita sus fuentes (Open-Meteo, Nager.Date, footballdata.io, historial del local).
+- [x] Si no se aclara el turno, muestra mediodía, noche y el total del día, sumado por el código. Si falta un turno, avisa que el total no lo incluye.
 - [x] Se puede preguntar por un escenario: "¿y si llueve?".
 
 ### 2. Cargar el stock hablando
@@ -80,7 +81,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] El encargado escribe las ventas ("salieron 40 muzzas, 25 napo y 12 fugazzetas") y el código asocia cada nombre a un sabor.
 - [x] Antes de guardar, el bot repite lo que entendió y pide confirmación.
 - [x] El turno se guarda con el clima, el feriado y el partido reales, así la próxima predicción lo usa.
-- [x] `getDailySummary` devuelve un objeto validado con Zod: vendido contra previsto por sabor, diferencia en % e insumos que sobraron o faltaron. Si no cumple el schema, no se muestra.
+- [x] `getDailySummary` devuelve un objeto validado con Zod: vendido contra previsto por sabor, diferencia en % e insumos que sobraron o faltaron. Si no cumple el schema, no se muestra. Sin turno, resume el día completo.
 
 ### 5. Conversación que no se pierde
 
@@ -103,11 +104,11 @@ El modelo decide qué tools llamar según la conversación:
 | `getForecast` | Clima del turno: temperatura promedio y lluvia en sus horas | [Open-Meteo](https://open-meteo.com) |
 | `getHolidays` | Si la fecha es feriado nacional y cuál | [Nager.Date](https://date.nager.at) |
 | `getMatches` | Partidos del día de la Selección, Boca, River y finales, con turno e importancia | [footballdata.io](https://footballdata.io) |
-| `predictDemand` | Pizzas por sabor para un turno, con las condiciones detectadas | Las tres APIs + historial en Supabase |
+| `predictDemand` | Pizzas por sabor para un turno o para el día (los dos turnos y el total), con las condiciones detectadas | Las tres APIs + historial en Supabase |
 | `updateStock` | Carga el stock contado, en dos pasos (mostrar y confirmar) | Supabase |
 | `buildShoppingList` | Lista de compras y preparación | Recetas y stock en Supabase |
 | `saveShiftSales` | Guarda las ventas de un turno, en dos pasos | Supabase + las tres APIs |
-| `getDailySummary` | Vendido contra previsto e insumos | Supabase |
+| `getDailySummary` | Vendido contra previsto e insumos, de un turno o del día | Supabase |
 
 **Fuera del alcance:** cadetes y reparto, stock en tiempo real, integración con la caja, varios locales por cuenta.
 
@@ -257,6 +258,8 @@ El modelo interpreta la intención, elige las tools y redacta. Los números los 
 
 La evaluación usa las condiciones que realmente ocurrieron, como si el pronóstico fuera perfecto, y datos simulados.
 
+**Por qué los dos turnos y no la media.** Si la pregunta no dice el turno, el bot muestra mediodía, noche y el total. A la noche se vende varias veces más que al mediodía, así que la media no serviría para preparar ninguno de los dos.
+
 ### Manejo de errores y casos borde
 
 Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
@@ -282,7 +285,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 
 ### Estrategia de prompts
 
-- **Instrucciones** (`src/lib/prompts/system.ts`): rol, fecha de hoy en Buenos Aires, turnos y sabores, y reglas: no inventar números, citar fuentes, pasar fechas relativas a YYYY-MM-DD, preguntar el turno si falta, explicar los `ok: false`.
+- **Instrucciones** (`src/lib/prompts/system.ts`): rol, fecha de hoy en Buenos Aires, turnos y sabores, y reglas: no inventar números, citar fuentes, pasar fechas relativas a YYYY-MM-DD, mostrar los dos turnos y el total si no se aclara cuál (al cargar ventas, preguntarlo), explicar los `ok: false`.
 - **Qué tool usar** para cada tipo de pregunta, y **ejemplos few-shot** (un turno, un escenario hipotético, una pregunta fuera de tema).
 - **Confirmación en dos pasos** para todo lo que escribe en la base (stock y ventas): primero `confirm: false`, después `confirm: true`.
 - **Historial:** los últimos 20 mensajes.
@@ -295,7 +298,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 130 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 140 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`.
