@@ -3,9 +3,11 @@
 import { useChat } from "@ai-sdk/react";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
 import { PlanCard, ShoppingCard, SummaryCard } from "./cards";
+import { MessagesSkeleton, WelcomeSkeleton } from "./ChatSkeleton";
 import { checkInput, collectSources, friendlyError, inputHint, statusLabel, toolLabel } from "./chatUi";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
@@ -46,6 +48,10 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const [debugOpen, setDebugOpen] = useState(false);
   // Mensaje que muestra el panel de debug; si no se eligió ninguno, el último del bot.
   const [tracedId, setTracedId] = useState<string | null>(null);
+  const router = useRouter();
+  const [leaving, startLeaving] = useTransition();
+  // Conversación que se está abriendo; null es una nueva.
+  const [goingTo, setGoingTo] = useState<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -53,6 +59,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const check = checkInput(input);
   const hint = inputHint(input, triedEmpty);
   const st = statusLabel(status);
+  const shownId = leaving ? goingTo : id;
   const traced = messages.find((m) => m.id === tracedId) ?? messages.findLast((m) => m.role === "assistant") ?? null;
 
   // Seguir el final de la conversación mientras llega la respuesta.
@@ -61,8 +68,19 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     if (log) log.scrollTop = log.scrollHeight;
   }, [messages, status]);
 
+  // Next deja la pantalla anterior quieta hasta que llega la conversación nueva. Con la transición
+  // sabemos que está en camino y mostramos su silueta. Al llegar, el key={c} monta un Chat limpio.
+  function goTo(convId: string | null) {
+    setNavOpen(false);
+    setGoingTo(convId);
+    // El id nuevo se crea acá para no pasar por la redirección de "/", que dibuja la pantalla dos veces.
+    // randomUUID solo existe en https y localhost; si no está, "/" lo crea en el servidor.
+    const next = convId ?? crypto.randomUUID?.();
+    startLeaving(() => router.push(next ? `/?c=${next}` : "/"));
+  }
+
   function send(text: string) {
-    if (busy) return;
+    if (busy || leaving) return;
     const result = checkInput(text);
     if (!result.ok) {
       setTriedEmpty(result.reason === "empty");
@@ -94,7 +112,15 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
           MuzzaBot
         </div>
         {/* "/" sin ?c= arranca una conversación nueva. */}
-        <Link className="new" href="/" prefetch={false}>
+        <Link
+          className="new"
+          href="/"
+          prefetch={false}
+          onNavigate={(e) => {
+            e.preventDefault();
+            goTo(null);
+          }}
+        >
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -103,8 +129,16 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
         <ul id="convs">
           {conversations.length === 0 && <li className="empty">Todavía no hay conversaciones guardadas.</li>}
           {conversations.map((conv) => (
-            <li key={conv.id} className={conv.id === id ? "on" : undefined}>
-              <Link className="go" href={`/?c=${conv.id}`} aria-current={conv.id === id ? "page" : undefined}>
+            <li key={conv.id} className={conv.id === shownId ? "on" : undefined}>
+              <Link
+                className="go"
+                href={`/?c=${conv.id}`}
+                aria-current={conv.id === id ? "page" : undefined}
+                onNavigate={(e) => {
+                  e.preventDefault();
+                  if (conv.id !== id) goTo(conv.id);
+                }}
+              >
                 <b>{conv.title}</b>
                 <small>{formatWhen(conv.updatedAt)}</small>
               </Link>
@@ -125,7 +159,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               <path d="M4 8h16M4 16h10" />
             </svg>
           </button>
-          <h1>{conversations.find((c) => c.id === id)?.title ?? "Nueva conversación"}</h1>
+          <h1>{conversations.find((c) => c.id === shownId)?.title ?? "Nueva conversación"}</h1>
           <div className="pill" id="st" role="status" data-s={st.state}>
             <i />
             <span>{st.text}</span>
@@ -138,67 +172,76 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
           </button>
         </header>
 
-        <div id="log" ref={logRef}>
-          <div id="in" aria-live="polite">
-            {messages.length === 0 && (
-              <div className="hi">
-                <Mascot />
-                <h2>¿Qué turno armamos?</h2>
-                <p>Te digo qué pizzas preparar y cuánto comprar, según el día, el clima, los feriados y los partidos.</p>
-                <div className="ask">
-                  {SUGGESTIONS.map((q) => (
-                    <button key={q} type="button" onClick={() => send(q)}>
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {messages.map((m, i) =>
-              m.role === "user" ? (
-                <UserMessage key={m.id} message={m} />
-              ) : (
-                <BotMessage
-                  key={m.id}
-                  message={m}
-                  // Mientras se escribe la respuesta no hay pie: todavía no se guardó.
-                  done={!(busy && i === messages.length - 1)}
-                  rating={initialFeedback[m.id]?.rating ?? 0}
-                  onTrace={() => {
-                    setTracedId(m.id);
-                    setDebugOpen(true);
-                  }}
-                />
-              ),
-            )}
-
-            {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
-                muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
-            {status === "submitted" && messages.at(-1)?.role !== "assistant" && (
-              <article className="b" aria-label="MuzzaBot está pensando">
-                <Mascot mood="think" />
-                <div>
-                  <Dots />
-                </div>
-              </article>
-            )}
-
-            {notice && (
-              <p className="notice" role="status">
-                {notice}
+        <div id="log" ref={logRef} aria-busy={leaving}>
+          {leaving ? (
+            <div id="in">
+              <p className="sr" role="status">
+                Cargando la conversación
               </p>
-            )}
+              {goingTo === null ? <WelcomeSkeleton /> : <MessagesSkeleton />}
+            </div>
+          ) : (
+            <div id="in" aria-live="polite">
+              {messages.length === 0 && (
+                <div className="hi">
+                  <Mascot />
+                  <h2>¿Qué turno armamos?</h2>
+                  <p>Te digo qué pizzas preparar y cuánto comprar, según el día, el clima, los feriados y los partidos.</p>
+                  <div className="ask">
+                    {SUGGESTIONS.map((q) => (
+                      <button key={q} type="button" onClick={() => send(q)}>
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-            {error && (
-              <div className="err" role="alert">
-                <p>{friendlyError(error)}</p>
-                <button type="button" className="pill" onClick={() => regenerate()} disabled={busy}>
-                  Reintentar
-                </button>
-              </div>
-            )}
-          </div>
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <UserMessage key={m.id} message={m} />
+                ) : (
+                  <BotMessage
+                    key={m.id}
+                    message={m}
+                    // Mientras se escribe la respuesta no hay pie: todavía no se guardó.
+                    done={!(busy && i === messages.length - 1)}
+                    rating={initialFeedback[m.id]?.rating ?? 0}
+                    onTrace={() => {
+                      setTracedId(m.id);
+                      setDebugOpen(true);
+                    }}
+                  />
+                ),
+              )}
+
+              {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
+                  muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
+              {status === "submitted" && messages.at(-1)?.role !== "assistant" && (
+                <article className="b" aria-label="MuzzaBot está pensando">
+                  <Mascot mood="think" />
+                  <div>
+                    <Dots />
+                  </div>
+                </article>
+              )}
+
+              {notice && (
+                <p className="notice" role="status">
+                  {notice}
+                </p>
+              )}
+
+              {error && (
+                <div className="err" role="alert">
+                  <p>{friendlyError(error)}</p>
+                  <button type="button" className="pill" onClick={() => regenerate()} disabled={busy}>
+                    Reintentar
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <form id="f" noValidate onSubmit={onSubmit} className={busy ? "busy" : undefined}>
