@@ -41,7 +41,7 @@ type Props = {
   ingredients: MenuIngredient[];
 };
 
-/** Los insumos de una receta por pizza. Lo usan "Nuevo producto" y "Recetas". */
+/** Los insumos de una receta por pizza. */
 export function RecipeFields({ rows, setRows, ingredients }: Props) {
   const change = (key: number, part: Partial<RecipeRow>) =>
     setRows((all) => all.map((r) => (r.key === key ? { ...r, ...part } : r)));

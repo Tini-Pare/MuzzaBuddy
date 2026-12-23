@@ -159,7 +159,7 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
             </a>
             <p className="help">
               El clima y los feriados los completo yo. Entran ventas de hasta un año atrás. Si un sabor es nuevo,
-              agregalo antes con “Nuevo producto”.
+              agregalo antes en “Recetas”.
             </p>
             {step.problem && (
               <p className="problem" role="alert">

@@ -98,9 +98,7 @@ export function parseSalesCsv(text: string, products: string[], today: string): 
       productNames.set(productText, matchName(productText, products, PRODUCT_ALIASES));
     const product = productNames.get(productText);
     if (!product)
-      return fail(
-        `No hay un producto llamado "${productText.slice(0, 60)}": revisá el nombre o agregalo con "Nuevo producto"`,
-      );
+      return fail(`No hay un producto llamado "${productText.slice(0, 60)}": revisá el nombre o agregalo en "Recetas"`);
 
     const units = /^\d+$/.test(unitsText) ? Number(unitsText) : NaN;
     if (!(units <= MAX_UNITS)) return fail(`Las unidades tienen que ser un número entero entre 0 y ${MAX_UNITS}`);

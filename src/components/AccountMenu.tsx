@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import "./ConversationMenu.css";
 import type { DialogHandle } from "./dialogHandle";
 import { ImportDialog } from "./ImportDialog";
-import { ProductDialog } from "./ProductDialog";
 import { RecipesDialog } from "./RecipesDialog";
 
 type Props = {
@@ -14,14 +13,13 @@ type Props = {
   onSettings: () => void;
 };
 
-/** El perfil de la barra lateral: abre un menú para importar ventas, ver y editar las recetas, agregar un producto, ir a la configuración o salir. */
+/** El perfil de la barra lateral: abre un menú para importar ventas, ver, editar y agregar recetas, ir a la configuración o salir. */
 export function AccountMenu({ settingsHref, onSettings }: Props) {
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const importRef = useRef<DialogHandle>(null);
   const recipesRef = useRef<DialogHandle>(null);
-  const productRef = useRef<DialogHandle>(null);
   const [open, setOpen] = useState(false);
 
   // El menú queda fijo en la pantalla: si cambia el tamaño, se cierra para no quedar suelto.
@@ -86,13 +84,6 @@ export function AccountMenu({ settingsHref, onSettings }: Props) {
           </svg>
           Recetas
         </button>
-        <button type="button" onClick={() => openDialog(productRef)}>
-          <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 8v8M8 12h8" />
-          </svg>
-          Nuevo producto
-        </button>
         <Link href={settingsHref} prefetch={false} onNavigate={onSettings}>
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
@@ -114,7 +105,6 @@ export function AccountMenu({ settingsHref, onSettings }: Props) {
       {/* Fuera del menú: al abrir una ventana el menú se cierra y escondería lo que tenga adentro. */}
       <ImportDialog ref={importRef} />
       <RecipesDialog ref={recipesRef} />
-      <ProductDialog ref={productRef} />
     </>
   );
 }

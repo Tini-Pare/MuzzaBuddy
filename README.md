@@ -106,7 +106,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] Antes de guardar muestra un resumen y qué turnos se reemplazan. Si hay errores, dice en qué filas y no guarda nada.
 - [x] El clima y los feriados de cada turno los completa el código.
 - [x] Antes de elegir el archivo muestra hasta qué turno hay ventas, cuándo se cargaron por última vez y cuándo se contó el stock, para no repetir la carga. Si todos los turnos del archivo ya estaban, la vista previa lo dice.
-- [x] "Nuevo producto" pide el nombre y la receta por pizza, con insumos existentes o nuevos.
+- [x] Un sabor nuevo se agrega desde "Recetas", con su nombre y su receta por pizza.
 - [x] Un sabor nuevo se predice con sus primeras ventas, y el bot avisa de cuántos turnos sale el número.
 - [x] Todo pide usuario y contraseña, también las rutas de la API.
 
@@ -114,7 +114,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 
 **Como** dueño, **quiero** decir dónde está mi local y en qué horario trabaja cada turno, **para** que la predicción use el clima que me toca.
 
-- [x] "Administrador", en la barra lateral, abre un menú con "Importar ventas", "Recetas", "Nuevo producto", "Configuración" y "Salir de la cuenta". "Configuración" es una página con los horarios, la ubicación y la cuenta. "Volver al chat" lleva a la conversación en la que estabas.
+- [x] "Administrador", en la barra lateral, abre un menú con "Importar ventas", "Recetas", "Configuración" y "Salir de la cuenta". "Configuración" es una página con los horarios, la ubicación y la cuenta. "Volver al chat" lleva a la conversación en la que estabas.
 - [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué.
 - [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas.
 - [x] La predicción, el cierre y la importación usan el horario y la ubicación nuevos desde el pedido siguiente.
@@ -126,7 +126,9 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 
 - [x] "Recetas" muestra cada producto de la carta con sus insumos y cantidades por pizza.
 - [x] Se cambian cantidades, se quitan insumos y se agregan otros, existentes o nuevos, en gramos, mililitros o unidades.
-- [x] Pasa los mismos controles que un producto nuevo: sin insumos repetidos ni cantidades imposibles.
+- [x] "Nueva receta" agrega un sabor a la carta. Es el único lugar para hacerlo.
+- [x] El título y los botones quedan siempre a la vista: se desplaza solo la lista.
+- [x] Las recetas nuevas y las editadas pasan los mismos controles: sin insumos repetidos ni cantidades imposibles.
 - [x] La lista de compras siguiente ya usa la receta nueva. Si falla el guardado, vuelve a quedar la anterior.
 
 ---
