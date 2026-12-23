@@ -45,6 +45,29 @@ describe("forecastShift", () => {
     vi.useRealTimers();
   });
 
+  it("en una fiesta da el número de un día común, lo dice y pide confirmar si abren", async () => {
+    const HOLIDAY = { ...NO_CONDITIONS, holiday: true };
+    const shift = (date: string, units: number, conditions = NO_CONDITIONS) => ({
+      date,
+      shift: "noche",
+      conditions,
+      sales: { Muzzarella: units },
+    });
+    const december = [
+      ...["2026-11-27", "2026-12-04", "2026-12-11"].map((d) => shift(d, 20)),
+      ...["2026-10-30", "2026-11-06", "2026-11-13"].map((d) => shift(d, 60, HOLIDAY)),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+    loadHistory.mockResolvedValue(december);
+    const result = await forecastShift("2026-12-25", "noche", { rain: false });
+    expect(result).toMatchObject({ specialDay: "Navidad", totalPizzas: 20, conditions: { holiday: false } });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.warnings[0]).toContain("no tiene ventas de esa fiesta");
+
+    loadHistory.mockResolvedValue([shift("2025-12-25", 7, HOLIDAY), ...december]);
+    const withPast = await forecastShift("2026-12-25", "noche", { rain: false });
+    expect(withPast.ok && withPast.warnings[0]).toContain("En 2025, en el turno noche, vendieron 7 pizzas");
+  });
+
   it("si la base falla devuelve ok: false", async () => {
     loadHistory.mockRejectedValue(new Error("sin base"));
     expect(await forecastShift(friday(6), "noche")).toEqual({

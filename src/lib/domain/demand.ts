@@ -1,4 +1,5 @@
 import { isoDayOfWeek, type Shift } from "./dates";
+import { specialDay } from "./specialDays";
 
 // Predicción de pizzas por sabor con promedios, sin modelos de ML:
 //   1. Base: promedio de los últimos turnos "normales" (sin lluvia, frío,
@@ -6,6 +7,7 @@ import { isoDayOfWeek, type Shift } from "./dates";
 //   2. Un factor por condición y por sabor: cuánto se vendió en los turnos
 //      con esa condición comparado con la base de esos mismos turnos.
 //   3. Predicción = base × factores de las condiciones que se dan ese día.
+// Las fiestas (Navidad, Año Nuevo...) no entran en los promedios: ver specialDays.ts.
 // Todo es código determinista: el modelo de lenguaje solo pide la predicción
 // y la explica.
 
@@ -135,11 +137,13 @@ function conditionFactor(
 }
 
 export function predictDemand(
-  history: HistoryRow[],
+  allHistory: HistoryRow[],
   target: { date: string; shift: Shift; conditions: Conditions },
   { window = 8, minSamples = 3 }: DemandOptions = {},
 ): DemandForecast | null {
   const { date, shift, conditions } = target;
+  // Una Navidad floja no dice nada de un viernes común ni de los demás feriados.
+  const history = allHistory.filter((r) => !specialDay(r.date, r.shift));
   // Los sabores que ya se vendían antes de esa fecha.
   const since = Object.fromEntries(Object.entries(firstSales(history)).filter(([, first]) => first < date));
   const products = productsIn(history).filter((p) => since[p]);

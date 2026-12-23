@@ -3,6 +3,7 @@ import { loadProducts } from "@/lib/data/sales";
 import { dayName, isoDayOfWeek, SHIFT_NAMES, SHIFTS, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
 import { CONDITIONS, predictDemand, type Condition, type DemandForecast, type HistoryRow } from "@/lib/domain/demand";
 import { sumPizzas } from "@/lib/domain/shopping";
+import { specialDay } from "@/lib/domain/specialDays";
 import { gatherSignals, type Signals } from "@/lib/signals/gather";
 
 export type Scenario = Partial<Record<Condition, boolean>>;
@@ -11,6 +12,8 @@ export type ForecastOutcome =
   | ({
       ok: true;
       dayName: string;
+      /** "Navidad" si el turno cae en una fiesta: el número es el de un día común y hay que confirmar si abren. */
+      specialDay: string | null;
       signals: Pick<Signals, "weather" | "holiday" | "matches">;
       scenario: Scenario;
       sources: string[];
@@ -46,6 +49,16 @@ async function historyFor(date: string): Promise<HistoryRow[]> {
   }));
 }
 
+/** Qué significa el número en una fiesta. No se inventa un ajuste: se dice qué hay en el historial. */
+function specialDayNote(name: string, history: HistoryRow[], date: string, shift: Shift): string {
+  const before = history.findLast((r) => r.date < date && r.date.slice(5) === date.slice(5) && r.shift === shift);
+  const reference = `el número es el de un ${dayName(isoDayOfWeek(date))} común, sin el efecto de la fiesta`;
+  if (!before) return `Es ${name} y el historial no tiene ventas de esa fiesta: ${reference}.`;
+  const sold = Object.values(before.sales).reduce((a, units) => a + units, 0);
+  const year = before.date.slice(0, 4);
+  return `Es ${name}: ${reference}. En ${year}, en el turno ${SHIFT_NAMES[shift]}, vendieron ${sold} pizzas.`;
+}
+
 /**
  * Predicción completa de un turno: junta las señales, aplica el escenario que
  * pidió el usuario ("¿y si llueve?") y calcula con el historial.
@@ -58,7 +71,9 @@ export async function forecastShift(date: string, shift: Shift, scenario: Scenar
   ]);
   if (!history) return { ok: false, reason: "no pude leer el historial de ventas de la base" };
 
-  const conditions = { ...signals.conditions };
+  // En una fiesta no vale el ajuste de un feriado común, salvo que lo pidan como escenario.
+  const special = specialDay(date, shift);
+  const conditions = { ...signals.conditions, ...(special && { holiday: false }) };
   for (const c of CONDITIONS) {
     if (scenario[c] !== undefined) conditions[c] = scenario[c];
   }
@@ -72,10 +87,11 @@ export async function forecastShift(date: string, shift: Shift, scenario: Scenar
     ok: true,
     ...forecast,
     dayName: dayName(forecast.dayOfWeek),
+    specialDay: special,
     signals: { weather, holiday, matches },
     scenario,
     sources: [...sources, "historial de ventas del local"],
-    warnings,
+    warnings: special ? [specialDayNote(special, history, date, shift), ...warnings] : warnings,
   };
 }
 

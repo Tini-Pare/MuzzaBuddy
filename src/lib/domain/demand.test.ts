@@ -54,6 +54,18 @@ describe("predictDemand", () => {
     expect(forecast.products[0].predicted).toBe(10);
   });
 
+  it("una fiesta no cuenta para la base ni para el factor de feriado", () => {
+    const HOLIDAY = { ...NO_CONDITIONS, holiday: true };
+    // La semana 51 es el viernes 25/12/2026.
+    const history = [row(45, 20, 0), row(46, 20, 0), row(47, 20, 0)].concat(
+      [48, 49, 50].map((w) => row(w, 30, 0, HOLIDAY)),
+      row(51, 1000, 0, HOLIDAY),
+    );
+    const forecast = predictDemand(history, { date: friday(53), shift: "noche", conditions: HOLIDAY })!;
+    expect(forecast.products[0]).toMatchObject({ base: 20, factors: { holiday: 1.5 }, predicted: 30 });
+    expect(forecast.factorSamples.holiday).toBe(3);
+  });
+
   it("a un sabor nuevo lo promedia solo desde que se vende, y lo avisa", () => {
     const history = [0, 1, 2, 3, 4].map((w) => row(w, 20, 10));
     history[4].sales["Rúcula"] = 12;
@@ -124,7 +136,7 @@ describe("con el historial del seed", () => {
 
   it("detecta que los feriados se vende más napolitana", () => {
     const forecast = predictDemand(history, {
-      date: "2026-12-25",
+      date: "2026-12-08",
       shift: "noche",
       conditions: { ...NO_CONDITIONS, holiday: true },
     })!;

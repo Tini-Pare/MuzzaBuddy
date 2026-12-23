@@ -24,6 +24,8 @@ export type ShoppingDay = DayShifts & {
   normalPizzas: number;
   /** Condiciones de ese día: "feriado (Navidad)", "lluvia (noche)". */
   reasons: string[];
+  /** Fiesta de ese día ("Navidad"): su número es el de un día común y hay que confirmar si abren. */
+  specialDay?: string;
   prep: ShoppingPlan["prep"];
 };
 
@@ -159,10 +161,12 @@ export async function shoppingList(
     const pizzasByFlavor = sumPizzas(own);
     const { totalPizzas, prep } = buildShoppingPlan(pizzasByFlavor, recipes, ingredients, margin);
     const normalPizzas = Math.round(own.flatMap((f) => f.products).reduce((a, p) => a + p.base, 0));
+    const specialDay = own.find((f) => f.specialDay)?.specialDay;
     return {
       date,
       shifts,
       label: dayLabel(date),
+      ...(specialDay && { specialDay }),
       pizzasByFlavor,
       totalPizzas,
       normalPizzas,
