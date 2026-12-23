@@ -115,14 +115,14 @@ export async function POST(req: Request) {
       }
 
       // La carta sale de la base, así el modelo conoce los sabores agregados.
-      // El perfil también: los horarios y la ubicación se pueden cambiar.
+      // Los datos del local también: los horarios y la ubicación se pueden cambiar.
       const [products, restaurant] = await Promise.all([
         loadProducts().catch((err) => {
           console.error("[chat] no se pudo leer la carta", err);
           return [];
         }),
         loadRestaurant().catch((err) => {
-          console.error("[chat] no se pudo leer el perfil del local", err);
+          console.error("[chat] no se pudieron leer los datos del local", err);
           return null;
         }),
       ]);

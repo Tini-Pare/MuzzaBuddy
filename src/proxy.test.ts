@@ -19,7 +19,8 @@ describe("proxy", () => {
     const page = visit("/?c=1");
     expect(page.status).toBe(307);
     expect(page.headers.get("location")).toBe("http://localhost/login");
-    for (const path of ["/api/chat", "/api/feedback", "/api/conversations/1", "/api/products", "/api/sales/import"]) {
+    expect(visit("/administrador").headers.get("location")).toBe("http://localhost/login");
+    for (const path of ["/api/chat", "/api/feedback", "/api/conversations/1", "/api/products", "/api/sales/import", "/api/restaurant", "/api/places", "/api/password"]) {
       expect(visit(path).status).toBe(401);
     }
   });

@@ -6,7 +6,7 @@ export const SHIFTS: readonly Shift[] = ["mediodia", "noche"];
 /** Cómo se escribe cada turno en los mensajes. */
 export const SHIFT_NAMES: Record<Shift, string> = { mediodia: "mediodía", noche: "noche" };
 
-/** Horas que cubre cada turno, [desde, hasta) en hora local. Las configura el local en su perfil. */
+/** Horas que cubre cada turno, [desde, hasta) en hora local. Se configuran en la página "Administrador". */
 export type ShiftHours = Record<Shift, readonly [number, number]>;
 
 export function todayInBuenosAires(now = new Date()): string {

@@ -8,7 +8,6 @@ import { z } from "zod";
 import { Chat } from "@/components/Chat";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { listConversations, loadChat, type ConversationSummary, type Feedback } from "@/lib/chatStore";
-import { loadRestaurant } from "@/lib/data/restaurant";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 
 type SearchParams = Promise<{ c?: string }>;
@@ -39,11 +38,6 @@ async function ConversationLoader({ searchParams }: { searchParams: SearchParams
   let conversations: ConversationSummary[] = [];
   let feedback: Record<string, Feedback> = {};
   let loadError = false;
-  // Aparte: si falla solo el perfil, el historial se muestra igual.
-  const restaurantPromise = loadRestaurant().catch((err) => {
-    console.error("[page] no se pudo leer el perfil del local", err);
-    return null;
-  });
   try {
     const [chat, list] = await Promise.all([loadChat(c), listConversations()]);
     initialMessages = chat.messages;
@@ -54,6 +48,5 @@ async function ConversationLoader({ searchParams }: { searchParams: SearchParams
     loadError = true;
   }
 
-  const restaurant = await restaurantPromise;
-  return <Chat key={c} id={c} initialMessages={initialMessages} conversations={conversations} loadError={loadError} initialFeedback={feedback} restaurant={restaurant} />;
+  return <Chat key={c} id={c} initialMessages={initialMessages} conversations={conversations} loadError={loadError} initialFeedback={feedback} />;
 }

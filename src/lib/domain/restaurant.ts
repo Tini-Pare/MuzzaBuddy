@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ShiftHours } from "./dates";
 
-// Lo que el local configura en su perfil. Lo usan el formulario y el servidor.
+// Lo que se configura en la página "Administrador". Lo usan el formulario y el servidor.
 
 const hour = z.number().int().min(0).max(24);
 

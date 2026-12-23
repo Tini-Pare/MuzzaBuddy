@@ -27,7 +27,7 @@ describe("forecastForShift", () => {
     });
   });
 
-  it("usa la ubicación y el horario del perfil", async () => {
+  it("usa la ubicación y el horario que configuró el local", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ hourly }));
     vi.stubGlobal("fetch", fetchMock);
     loadRestaurant.mockResolvedValue({ address: "Rosario, Santa Fe", lat: -32.95, lon: -60.64, hours: { mediodia: [11, 16], noche: [21, 24] } });
@@ -37,7 +37,7 @@ describe("forecastForShift", () => {
     expect([url.searchParams.get("latitude"), url.searchParams.get("longitude")]).toEqual(["-32.95", "-60.64"]);
   });
 
-  it("si no puede leer el perfil no usa otra ubicación: devuelve ok: false", async () => {
+  it("si no puede leer la ubicación no usa otra ubicación: devuelve ok: false", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     loadRestaurant.mockRejectedValue(new Error("connection refused"));

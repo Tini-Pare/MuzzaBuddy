@@ -1,8 +1,8 @@
 import type { RestaurantSettings } from "@/lib/domain/restaurant";
 import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
-// Sin caché: en Vercel cada instancia tendría la suya y, después de cambiar el
-// perfil, algunas seguirían prediciendo con el horario o la ubicación de antes.
+// Sin caché: en Vercel cada instancia tendría la suya y, después de cambiar los
+// datos, algunas seguirían prediciendo con el horario o la ubicación de antes.
 
 /** Ubicación y horarios del local. Lanza si falla la base. */
 export async function loadRestaurant(): Promise<RestaurantSettings> {

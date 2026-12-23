@@ -1,7 +1,7 @@
 import type { RestaurantSettings } from "@/lib/domain/restaurant";
 
 /**
- * `products` es la carta y `restaurant` el perfil del local. Si no se pudieron
+ * `products` es la carta y `restaurant` los datos del local. Si no se pudieron
  * leer, el modelo sigue sin esos datos y las tools avisan lo que falte.
  */
 export function buildInstructions(today: string, products: string[], restaurant: RestaurantSettings | null) {
@@ -25,7 +25,7 @@ Reglas:
 - Para el clima (getForecast) y para cargar ventas sí hace falta el turno: si falta, preguntalo antes de llamar la tool.
 - Si una tool devuelve ok: false o trae warnings, contá qué faltó y seguí con lo que tengas.
 - Si quieren cargar muchas ventas juntas o un sabor nuevo, deciles que usen "Importar ventas" o "Nuevo producto" en la barra lateral: por acá no se puede.
-- Si quieren cambiar los horarios de los turnos o la ubicación del local, deciles que usen "Perfil del local" en la barra lateral: por acá no se puede.
+- Si quieren cambiar los horarios de los turnos o la ubicación del local, deciles que usen "Administrador" en la barra lateral: por acá no se puede.
 - Si te preguntan algo que no tiene que ver con la operación del local, decilo amablemente y volvé al tema sin llamar tools.
 
 Qué tool usar:

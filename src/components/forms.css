@@ -26,15 +26,15 @@ nav .leave{padding:0;margin-top:-8px}
 .tools-nav>button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:11px;font-size:15px;font-weight:700}
 .tools-nav>button:hover{background:#ffffff14}
 
-/* El local: abre el perfil */
-button.local{display:flex;align-items:center;gap:12px;width:100%;border:1px solid #ffffff40;text-align:left}
-button.local:hover{background:#ffffff26;border-color:#ffffff80}
-button.local .i{flex:none;width:26px;height:26px}
-button.local>span{flex:1;min-width:0;color:inherit;font-size:14px}
-button.local b,button.local small{display:block}
-button.local small{color:#ffffffcc;font-size:13px}
+/* Abre la página "Administrador" */
+a.local{display:flex;align-items:center;gap:12px;border:1px solid #ffffff40;text-decoration:none}
+a.local:hover{background:#ffffff26;border-color:#ffffff80}
+a.local .i{width:26px;height:26px}
+a.local b,a.local small{display:block}
+a.local b{font-size:15px}
+a.local small{color:#ffffffcc;font-size:13px}
 
-/* Ventanas de producto nuevo, importación y perfil */
+/* Ventanas de producto nuevo e importación */
 .sheet{margin:auto;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);padding:24px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:var(--sh);overflow-y:auto}
 .sheet::backdrop{background:#0007}
 nav .sheet :focus-visible{outline-color:var(--ink)}
@@ -59,17 +59,4 @@ nav .sheet :focus-visible{outline-color:var(--ink)}
 .sheet .item .x{width:44px;height:44px;display:grid;place-items:center;border-radius:11px;color:var(--mut)}
 .sheet .item .x:hover{background:var(--soft);color:var(--ink)}
 .sheet input[type=file]{height:auto;padding:12px 14px;font-size:14px}
-.sheet .part{border-top:1px solid var(--line);padding-top:20px;margin-top:6px}
-.sheet .hours,.sheet .places{border:0;margin:0;padding:0;min-width:0}
-.sheet .hours{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.sheet .hours legend,.sheet .places legend{padding:0 0 6px;font-size:14px;font-weight:800}
-.sheet .hours legend::first-letter{text-transform:uppercase}
-.sheet .hours label{color:var(--mut);font-weight:700}
-.sheet .hours select{color:var(--ink)}
-.sheet .find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.sheet .places{max-height:240px;overflow-y:auto}
-.sheet .places label{flex-direction:row;align-items:center;gap:10px;min-height:44px;font-size:15px}
-.sheet .places input{width:20px;height:20px;flex:none;accent-color:var(--fill)}
-.sheet .places small{display:block;color:var(--mut);font-size:13px;font-weight:600}
-.sheet .done{align-self:center;margin-right:auto;font-size:14px;font-weight:800}
 @media(max-width:560px){.sheet{padding:18px}.sheet .item{grid-template-columns:minmax(0,1fr) 66px 20px 36px;gap:6px}.sheet .item .x{width:36px}.sheet .item .extra{grid-template-columns:minmax(0,1fr) 128px}}
