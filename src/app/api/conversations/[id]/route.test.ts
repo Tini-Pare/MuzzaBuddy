@@ -10,6 +10,8 @@ vi.mock("@/lib/chatStore", () => ({
   renameConversation: (id: string, title: string) => renameConversation(id, title),
 }));
 
+vi.mock("@/lib/session", () => ({ denyWithoutSession: () => null }));
+
 const ID = "3f0c1f8e-6f5b-4c1e-9a52-0d9a3c1b7e11";
 const call = (id: string) => DELETE(new Request("http://localhost", { method: "DELETE" }), { params: Promise.resolve({ id }) });
 
