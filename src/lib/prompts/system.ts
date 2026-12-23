@@ -8,9 +8,12 @@ import type { RestaurantSettings } from "@/lib/domain/restaurant";
 export function buildInstructions(now: Date, products: string[], restaurant: RestaurantSettings | null) {
   const today = todayInBuenosAires(now);
   // El calendario va escrito: el modelo se equivoca al calcular en qué fecha cae cada día.
-  const calendar = Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((date) => `${dayLabel(date)} = ${date}`).join(", ");
+  const calendar = Array.from({ length: 14 }, (_, i) => addDays(today, i))
+    .map((date) => `${dayLabel(date)} = ${date}`)
+    .join(", ");
   const place = restaurant?.address ? ` en ${restaurant.address}` : "";
-  const hoursOf = (shift: "mediodia" | "noche") => (restaurant ? ` (${restaurant.hours[shift][0]} a ${restaurant.hours[shift][1]} h)` : "");
+  const hoursOf = (shift: "mediodia" | "noche") =>
+    restaurant ? ` (${restaurant.hours[shift][0]} a ${restaurant.hours[shift][1]} h)` : "";
   const menu = products.length > 0 ? `Los sabores son: ${products.join(", ")}.` : "";
   return `Sos MuzzaBot, el copiloto de producción de Pomodoro & Basilico, una pizzería con delivery${place}.
 Ayudás al encargado a saber cuántas pizzas de cada sabor va a vender en un turno y qué tiene que comprar y preparar.

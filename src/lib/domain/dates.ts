@@ -15,7 +15,9 @@ export function todayInBuenosAires(now = new Date()): string {
 
 /** ¿Ese turno ya terminó? Solo se fija en los de hoy. */
 export function finishedToday(date: string, shift: Shift, hours: ShiftHours, now = new Date()): boolean {
-  const hour = Number(now.toLocaleTimeString("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit" }).slice(0, 2));
+  const hour = Number(
+    now.toLocaleTimeString("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit" }).slice(0, 2),
+  );
   return date === todayInBuenosAires(now) && hour >= hours[shift][1];
 }
 

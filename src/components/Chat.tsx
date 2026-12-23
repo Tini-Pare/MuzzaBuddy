@@ -4,7 +4,16 @@ import { useChat } from "@ai-sdk/react";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import {
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
 import { AccountMenu } from "./AccountMenu";
 import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, SummaryCard } from "./cards";
@@ -26,7 +35,16 @@ import {
   takeOutbox,
   type RecentChat,
 } from "./chatSession";
-import { checkInput, collectSources, friendlyError, inputHint, isComplete, splitWords, statusLabel, stripBold } from "./chatUi";
+import {
+  checkInput,
+  collectSources,
+  friendlyError,
+  inputHint,
+  isComplete,
+  splitWords,
+  statusLabel,
+  stripBold,
+} from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
@@ -51,7 +69,9 @@ type ChatProps = {
 
 export function Chat({ id, initialMessages, conversations, loadError, initialFeedback }: ChatProps) {
   const [notice, setNotice] = useState<string | null>(
-    loadError ? "No pude cargar el historial. Podés seguir chateando, pero esta conversación puede no guardarse." : null,
+    loadError
+      ? "No pude cargar el historial. Podés seguir chateando, pero esta conversación puede no guardarse."
+      : null,
   );
   const { messages, sendMessage, status, error, stop, regenerate } = useChat({
     id,
@@ -356,7 +376,13 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
 
       <main>
         <header>
-          <button className="round" id="menu" type="button" aria-label="Abrir conversaciones" onClick={() => setNavOpen(true)}>
+          <button
+            className="round"
+            id="menu"
+            type="button"
+            aria-label="Abrir conversaciones"
+            onClick={() => setNavOpen(true)}
+          >
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 8h16M4 16h10" />
             </svg>
@@ -367,7 +393,14 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             {statusText}
           </p>
           <LookControls />
-          <button className="pill" id="dbg" type="button" aria-label="Panel de debug" aria-pressed={debugOpen} onClick={() => setDebugOpen(!debugOpen)}>
+          <button
+            className="pill"
+            id="dbg"
+            type="button"
+            aria-label="Panel de debug"
+            aria-pressed={debugOpen}
+            onClick={() => setDebugOpen(!debugOpen)}
+          >
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
             </svg>
@@ -402,7 +435,14 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               {messages.length === 0 && <Welcome onAsk={send} />}
 
               {/* Mientras se escribe la respuesta no hay pie: todavía no se guardó. */}
-              {messages.map((m, i) => renderMessage(m, !(busy && i === messages.length - 1), initialFeedback[m.id]?.rating ?? 0, Boolean(error) && i === messages.length - 1))}
+              {messages.map((m, i) =>
+                renderMessage(
+                  m,
+                  !(busy && i === messages.length - 1),
+                  initialFeedback[m.id]?.rating ?? 0,
+                  Boolean(error) && i === messages.length - 1,
+                ),
+              )}
 
               {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
                   muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
@@ -417,7 +457,15 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               {error && (
                 <div className="err" role="alert">
                   <p>{friendlyError(error)}</p>
-                  <button type="button" className="pill" onClick={() => { setTracedId(null); void regenerate(); }} disabled={busy}>
+                  <button
+                    type="button"
+                    className="pill"
+                    onClick={() => {
+                      setTracedId(null);
+                      void regenerate();
+                    }}
+                    disabled={busy}
+                  >
                     Reintentar
                   </button>
                 </div>
@@ -551,15 +599,35 @@ function BotMessage({ message, done, failed, rating, onTrace }: BotMessageProps)
       <Mascot mood={done ? "" : "think"} />
       <div>
         {thinking && <Dots />}
-        <ToolTicks runs={tools.map((part) => ({ name: getToolName(part), state: part.state, output: part.output }))} done={done} />
+        <ToolTicks
+          runs={tools.map((part) => ({ name: getToolName(part), state: part.state, output: part.output }))}
+          done={done}
+        />
         {text && (
           <p className="say" style={{ whiteSpace: "pre-wrap" }}>
             {/* Cada palabra nueva se monta una sola vez, y ahí corre su animación (.w). */}
-            {live ? splitWords(text).map((word, i) => <span key={i} className="w">{word}</span>) : text}
+            {live
+              ? splitWords(text).map((word, i) => (
+                  <span key={i} className="w">
+                    {word}
+                  </span>
+                ))
+              : text}
           </p>
         )}
-        {tools.map((part) => <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />)}
-        {done && <MessageFoot messageId={message.id} text={text} complete={!failed && isComplete(message.metadata, text)} sources={collectSources(outputs)} initialRating={rating} onTrace={onTrace} />}
+        {tools.map((part) => (
+          <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />
+        ))}
+        {done && (
+          <MessageFoot
+            messageId={message.id}
+            text={text}
+            complete={!failed && isComplete(message.metadata, text)}
+            sources={collectSources(outputs)}
+            initialRating={rating}
+            onTrace={onTrace}
+          />
+        )}
       </div>
     </article>
   );
@@ -572,11 +640,13 @@ function ToolCard({ name, part }: { name: string; part: { state: string; output?
   if (!output?.ok) return null;
   // Sin turno, estas dos tools devuelven el día completo (con `shifts`).
   const wholeDay = "shifts" in output;
-  if (name === "predictDemand" && wholeDay) return <DayPlanCard data={output as Parameters<typeof DayPlanCard>[0]["data"]} />;
+  if (name === "predictDemand" && wholeDay)
+    return <DayPlanCard data={output as Parameters<typeof DayPlanCard>[0]["data"]} />;
   if (name === "predictDemand") return <PlanCard data={output as Parameters<typeof PlanCard>[0]["data"]} />;
   if (name === "buildShoppingList") return <ShoppingCard data={output as Parameters<typeof ShoppingCard>[0]["data"]} />;
   if (name === "getSalesHistory") return <HistoryCard data={output as Parameters<typeof HistoryCard>[0]["data"]} />;
-  if (name === "getDailySummary" && wholeDay) return <DaySummaryCard data={output as Parameters<typeof DaySummaryCard>[0]["data"]} />;
+  if (name === "getDailySummary" && wholeDay)
+    return <DaySummaryCard data={output as Parameters<typeof DaySummaryCard>[0]["data"]} />;
   if (name === "getDailySummary") return <SummaryCard data={output as Parameters<typeof SummaryCard>[0]["data"]} />;
   return null;
 }

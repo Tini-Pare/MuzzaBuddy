@@ -37,7 +37,14 @@ export function LoginForm() {
     <form className="fields" onSubmit={onSubmit}>
       <label>
         Usuario
-        <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={64} required />
+        <input
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={64}
+          required
+        />
       </label>
       <PasswordField label="Contraseña" name="password" autoComplete="current-password" />
       {error && (

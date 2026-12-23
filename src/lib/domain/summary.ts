@@ -63,7 +63,8 @@ function totalsOf(products: { predicted: number; sold: number }[]) {
 function ingredientUse(pizzas: Record<string, number>, recipes: Record<string, Record<string, number>>) {
   const use: Record<string, number> = {};
   for (const [product, units] of Object.entries(pizzas)) {
-    for (const [ingredient, q] of Object.entries(recipes[product] ?? {})) use[ingredient] = (use[ingredient] ?? 0) + units * q;
+    for (const [ingredient, q] of Object.entries(recipes[product] ?? {}))
+      use[ingredient] = (use[ingredient] ?? 0) + units * q;
   }
   return use;
 }
@@ -112,7 +113,9 @@ export function buildDaySummary(date: string, shifts: DailySummary[]) {
       ingredients.set(i.ingredient, { unit: i.unit, planned: sum.planned + i.planned, used: sum.used + i.used });
     }
   }
-  const lines = [...products].map(([product, p]) => productLine(product, p.predicted, p.sold)).sort((a, b) => b.sold - a.sold);
+  const lines = [...products]
+    .map(([product, p]) => productLine(product, p.predicted, p.sold))
+    .sort((a, b) => b.sold - a.sold);
   return DaySummary.safeParse({
     date,
     shifts,

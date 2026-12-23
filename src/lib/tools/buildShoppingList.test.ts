@@ -17,7 +17,10 @@ describe("input de buildShoppingList", () => {
 
   it("lee el formato de las conversaciones viejas como un solo día", () => {
     const old = { date: "2026-12-23", shifts: ["noche"], ingredient: "harina" };
-    expect(ShoppingInput.parse(old)).toEqual({ periods: [{ from: "2026-12-23", to: "2026-12-23", shifts: ["noche"] }], ingredient: "harina" });
+    expect(ShoppingInput.parse(old)).toEqual({
+      periods: [{ from: "2026-12-23", to: "2026-12-23", shifts: ["noche"] }],
+      ingredient: "harina",
+    });
   });
 
   it("rechaza períodos sin turnos, al revés o de más de una semana en total", () => {

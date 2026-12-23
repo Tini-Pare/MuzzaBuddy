@@ -7,7 +7,21 @@ import type { GroupedSales } from "@/lib/domain/salesHistory";
 import type { DayForecastOutcome, ForecastOutcome } from "@/lib/forecast";
 import type { ShoppingListResult } from "@/lib/shoppingList";
 import type { SalesHistoryResult } from "@/lib/tools/getSalesHistory";
-import { buyLabel, byShift, capitalize, commonShifts, CONDITION_TEXT, daysLabel, factorText, formatNumber, formatQty, listText, periodLabel, shiftLabel, shiftName } from "./cardsUi";
+import {
+  buyLabel,
+  byShift,
+  capitalize,
+  commonShifts,
+  CONDITION_TEXT,
+  daysLabel,
+  factorText,
+  formatNumber,
+  formatQty,
+  listText,
+  periodLabel,
+  shiftLabel,
+  shiftName,
+} from "./cardsUi";
 
 type Ok<T> = Extract<T, { ok: true }>;
 
@@ -30,7 +44,14 @@ const TOPPINGS: Record<string, React.ReactNode> = {
   ),
   Calabresa: (
     <g fill="currentColor" stroke="none">
-      {[[14, 15], [24, 13], [28, 22], [20, 21], [14, 26], [23, 29]].map(([x, y]) => (
+      {[
+        [14, 15],
+        [24, 13],
+        [28, 22],
+        [20, 21],
+        [14, 26],
+        [23, 29],
+      ].map(([x, y]) => (
         <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" />
       ))}
     </g>
@@ -49,7 +70,15 @@ function Pie({ product }: { product: string }) {
 }
 
 /** Total del día y cuántas pizzas van en cada turno. */
-function ShiftTotals({ total, label, shifts }: { total: number; label: string; shifts: { shift: string; pizzas: number }[] }) {
+function ShiftTotals({
+  total,
+  label,
+  shifts,
+}: {
+  total: number;
+  label: string;
+  shifts: { shift: string; pizzas: number }[];
+}) {
   return (
     <div className="big day">
       <div>
@@ -76,7 +105,9 @@ function Notes({ items }: { items: string[] }) {
 
 /** Clima, feriado, partidos y cuánto movió cada condición en un turno. */
 function Reasons({ data, title, notes }: { data: Ok<ForecastOutcome>; title: string; notes: string[] }) {
-  const active = Object.entries(data.conditions).filter(([, on]) => on).map(([k]) => k);
+  const active = Object.entries(data.conditions)
+    .filter(([, on]) => on)
+    .map(([k]) => k);
   const { weather, holiday, matches } = data.signals;
   const hypothetical = Object.keys(data.scenario ?? {}).length > 0;
   return (
@@ -90,12 +121,17 @@ function Reasons({ data, title, notes }: { data: Ok<ForecastOutcome>; title: str
         ) : (
           <li>Clima: sin datos ({weather.reason})</li>
         )}
-        {holiday.ok ? <li>{holiday.isHoliday ? `Feriado: ${holiday.name}` : "No es feriado"}</li> : <li>Feriados: sin datos ({holiday.reason})</li>}
+        {holiday.ok ? (
+          <li>{holiday.isHoliday ? `Feriado: ${holiday.name}` : "No es feriado"}</li>
+        ) : (
+          <li>Feriados: sin datos ({holiday.reason})</li>
+        )}
         {matches.ok ? (
           matches.matches.length ? (
             matches.matches.map((m) => (
               <li key={m.kickoffLocal + m.home}>
-                Partido: {m.home} vs {m.away}, {m.kickoffLocal.slice(11)} h ({m.competition}, importancia {m.importance})
+                Partido: {m.home} vs {m.away}, {m.kickoffLocal.slice(11)} h ({m.competition}, importancia {m.importance}
+                )
               </li>
             ))
           ) : (
@@ -105,7 +141,9 @@ function Reasons({ data, title, notes }: { data: Ok<ForecastOutcome>; title: str
           <li>Partidos: sin datos ({matches.reason})</li>
         )}
         {active.map((c) => {
-          const factors = data.products.map((p) => p.factors[c as keyof typeof p.factors]).filter((f): f is number => f !== undefined);
+          const factors = data.products
+            .map((p) => p.factors[c as keyof typeof p.factors])
+            .filter((f): f is number => f !== undefined);
           if (!factors.length) return null;
           const avg = factors.reduce((a, b) => a + b, 0) / factors.length;
           return (
@@ -131,7 +169,9 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
   const baseTotal = Math.round(products.reduce((a, p) => a + p.base, 0));
   // El sabor que más sube en proporción a un turno normal; si nada sube, el más pedido.
   const rising = products.filter((p) => p.predicted > p.base);
-  const star = rising.length ? rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a)) : products[0];
+  const star = rising.length
+    ? rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a))
+    : products[0];
   const hypothetical = Object.keys(data.scenario ?? {}).length > 0;
 
   return (
@@ -163,7 +203,10 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
               <span>{p.product}</span>
               <div className="tr">
                 <i
-                  style={{ width: `${(p.predicted / max) * 100}%`, ["--c" as string]: `${p.predicted ? Math.min(1, p.base / p.predicted) * 100 : 100}%` }}
+                  style={{
+                    width: `${(p.predicted / max) * 100}%`,
+                    ["--c" as string]: `${p.predicted ? Math.min(1, p.base / p.predicted) * 100 : 100}%`,
+                  }}
                 />
               </div>
               <b>{p.predicted}</b>
@@ -187,7 +230,13 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
 function ownMatches(shift: Ok<ForecastOutcome>): Ok<ForecastOutcome> {
   const { matches } = shift.signals;
   if (!matches.ok) return shift;
-  return { ...shift, signals: { ...shift.signals, matches: { ...matches, matches: matches.matches.filter((m) => m.shift === shift.shift) } } };
+  return {
+    ...shift,
+    signals: {
+      ...shift.signals,
+      matches: { ...matches, matches: matches.matches.filter((m) => m.shift === shift.shift) },
+    },
+  };
 }
 
 /** Predicción sin turno: el total del día y los dos turnos por separado. */
@@ -199,16 +248,27 @@ export function DayPlanCard({ data }: { data: Ok<DayForecastOutcome> }) {
     <section className="card plan" aria-label="Qué preparar en el día">
       <div className="top">
         <h3>{hypothetical ? "Qué preparar (escenario)" : "Qué preparar"}</h3>
-        <span>{shiftLabel(data.date, data.shifts.map((s) => s.shift))}</span>
+        <span>
+          {shiftLabel(
+            data.date,
+            data.shifts.map((s) => s.shift),
+          )}
+        </span>
       </div>
-      <ShiftTotals total={data.totalPizzas} label="pizzas en total" shifts={data.shifts.map((s) => ({ shift: s.shift, pizzas: s.totalPizzas }))} />
+      <ShiftTotals
+        total={data.totalPizzas}
+        label="pizzas en total"
+        shifts={data.shifts.map((s) => ({ shift: s.shift, pizzas: s.totalPizzas }))}
+      />
       <div className="piz day">
         {products.map((p) => (
           <div key={p.product}>
             <Pie product={p.product} />
             <span>
               {p.product}
-              <small>{byShift(data.shifts, (s) => s.products.find((x) => x.product === p.product)?.predicted ?? 0)}</small>
+              <small>
+                {byShift(data.shifts, (s) => s.products.find((x) => x.product === p.product)?.predicted ?? 0)}
+              </small>
             </span>
             <div className="tr">
               <i style={{ width: `${(p.predicted / max) * 100}%` }} />
@@ -231,7 +291,10 @@ type OldShoppingList = Omit<Ok<ShoppingListResult>, "days"> & { days?: undefined
 function withDays(data: Ok<ShoppingListResult> | OldShoppingList): Ok<ShoppingListResult> {
   if (data.days) return data;
   const { date, shifts, pizzasByFlavor, totalPizzas, prep } = data;
-  return { ...data, days: [{ date, shifts, label: "", pizzasByFlavor, totalPizzas, normalPizzas: totalPizzas, reasons: [], prep }] };
+  return {
+    ...data,
+    days: [{ date, shifts, label: "", pizzasByFlavor, totalPizzas, normalPizzas: totalPizzas, reasons: [], prep }],
+  };
 }
 
 export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | OldShoppingList }) {
@@ -244,7 +307,10 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
   const label = daysLabel(days);
 
   function copy() {
-    const text = [`Compras para el ${label.toLowerCase()}`, ...data.buy.map((i) => `- ${i.ingredient}: ${buyLabel(i)}`)].join("\n");
+    const text = [
+      `Compras para el ${label.toLowerCase()}`,
+      ...data.buy.map((i) => `- ${i.ingredient}: ${buyLabel(i)}`),
+    ].join("\n");
     navigator.clipboard.writeText(text).then(
       () => setCopied("Lista copiada"),
       () => setCopied("No se pudo copiar"),
@@ -291,7 +357,9 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
           })}
         </div>
       )}
-      {data.covered.length > 0 && <p className="note">Alcanza con el stock: {data.covered.map((i) => i.ingredient.toLowerCase()).join(", ")}.</p>}
+      {data.covered.length > 0 && (
+        <p className="note">Alcanza con el stock: {data.covered.map((i) => i.ingredient.toLowerCase()).join(", ")}.</p>
+      )}
       <div className="what">
         {several && (
           <>
@@ -299,7 +367,9 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
             <ul className="ver">
               {days.map((d) => (
                 <li key={d.date}>
-                  {capitalize(d.label)}{commonShifts(days) ? "" : `, ${d.shifts.map(shiftName).join(" y ")}`}: {d.totalPizzas} pizzas{d.reasons.length > 0 && `, por ${listText(d.reasons)} (lo normal son ${d.normalPizzas})`}. Preparar{" "}
+                  {capitalize(d.label)}
+                  {commonShifts(days) ? "" : `, ${d.shifts.map(shiftName).join(" y ")}`}: {d.totalPizzas} pizzas
+                  {d.reasons.length > 0 && `, por ${listText(d.reasons)} (lo normal son ${d.normalPizzas})`}. Preparar{" "}
                   {d.prep.doughBalls} bollos y {formatNumber(d.prep.sauceKg)} kg de salsa.
                 </li>
               ))}
@@ -308,7 +378,8 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
         )}
         <h4>{several ? "Para preparar en total" : "Para preparar antes del turno"}</h4>
         <p className="ver">
-          {data.prep.doughBalls} bollos de masa y {formatNumber(data.prep.sauceKg)} kg de salsa. Incluye un margen del {Math.round(data.margin * 100)} %.
+          {data.prep.doughBalls} bollos de masa y {formatNumber(data.prep.sauceKg)} kg de salsa. Incluye un margen del{" "}
+          {Math.round(data.margin * 100)} %.
         </p>
         {data.warnings.map((w) => (
           <p key={w} className="note">
@@ -318,7 +389,15 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
       </div>
       <div className="end">
         <p className="ver" role="status">
-          <b>{data.buy.length === 0 ? several ? "Tenés todo para esos días." : "Tenés todo para el turno." : pending ? `Falta comprar ${pending} ${pending === 1 ? "insumo" : "insumos"}.` : "Ya está todo comprado."}</b>
+          <b>
+            {data.buy.length === 0
+              ? several
+                ? "Tenés todo para esos días."
+                : "Tenés todo para el turno."
+              : pending
+                ? `Falta comprar ${pending} ${pending === 1 ? "insumo" : "insumos"}.`
+                : "Ya está todo comprado."}
+          </b>
           {copied ? ` ${copied}.` : ""}
         </p>
         {data.buy.length > 0 && (
@@ -404,7 +483,12 @@ export function DaySummaryCard({ data }: { data: Ok<DaySummaryResult> }) {
     <section className="card" aria-label="Resumen del día">
       <div className="top">
         <h3>Previsto y vendido</h3>
-        <span>{shiftLabel(data.date, data.shifts.map((s) => s.shift))}</span>
+        <span>
+          {shiftLabel(
+            data.date,
+            data.shifts.map((s) => s.shift),
+          )}
+        </span>
       </div>
       <ShiftTotals
         total={data.totals.sold}
@@ -424,7 +508,8 @@ export function DaySummaryCard({ data }: { data: Ok<DaySummaryResult> }) {
 
 /** Barras horizontales, de más a menos vendida. Un solo color: el largo ya dice todo. */
 export function HistoryCard({ data }: { data: Ok<SalesHistoryResult> }) {
-  if (data.groupBy && data.groups && data.best) return <GroupedCard data={data} groupBy={data.groupBy} groups={data.groups} best={data.best} />;
+  if (data.groupBy && data.groups && data.best)
+    return <GroupedCard data={data} groupBy={data.groupBy} groups={data.groups} best={data.best} />;
   const [best] = data.products;
   const max = Math.max(1, best?.units ?? 0);
   return (
@@ -463,7 +548,12 @@ export function HistoryCard({ data }: { data: Ok<SalesHistoryResult> }) {
 }
 
 /** Barras por día de la semana (promedio por día) o por mes (total), en orden de calendario. */
-function GroupedCard({ data, groupBy, groups, best }: { data: Ok<SalesHistoryResult> } & Omit<GroupedSales, "ranking">) {
+function GroupedCard({
+  data,
+  groupBy,
+  groups,
+  best,
+}: { data: Ok<SalesHistoryResult> } & Omit<GroupedSales, "ranking">) {
   const byDay = groupBy === "dia";
   const value = (g: GroupedSales["best"]) => (byDay ? Math.round(g.averagePerDay) : g.units);
   const max = Math.max(1, ...groups.map(value));
@@ -489,7 +579,10 @@ function GroupedCard({ data, groupBy, groups, best }: { data: Ok<SalesHistoryRes
       </div>
       <div className={byDay ? "piz grp" : "piz grp avg"}>
         {groups.map((g) => (
-          <div key={g.label} title={`${capitalize(g.label)}: ${formatNumber(g.units)} pizzas en ${formatNumber(g.days)} ${g.days === 1 ? "día" : "días"}`}>
+          <div
+            key={g.label}
+            title={`${capitalize(g.label)}: ${formatNumber(g.units)} pizzas en ${formatNumber(g.days)} ${g.days === 1 ? "día" : "días"}`}
+          >
             <span>
               {capitalize(g.label)}
               {g.incomplete && "*"}
@@ -505,7 +598,8 @@ function GroupedCard({ data, groupBy, groups, best }: { data: Ok<SalesHistoryRes
       {byDay && <p className="note">Pizzas por día, en promedio.</p>}
       {incomplete.length > 0 && (
         <p className="note">
-          * {incomplete.length === 1 ? "Mes incompleto" : "Meses incompletos"}: no hay ventas cargadas de todos los días de {listText(incomplete)}. Para comparar, mirá el promedio por día.
+          * {incomplete.length === 1 ? "Mes incompleto" : "Meses incompletos"}: no hay ventas cargadas de todos los días
+          de {listText(incomplete)}. Para comparar, mirá el promedio por día.
         </p>
       )}
     </section>

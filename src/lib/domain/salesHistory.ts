@@ -41,7 +41,20 @@ export type GroupedSales = {
   ranking: string[];
 };
 
-const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -64,7 +77,11 @@ function daysInMonth(month: string, dayOfWeek?: number): number {
 }
 
 /** Ventas por día de la semana o por mes de los turnos que cumplen los filtros; null si no hay ninguno. */
-export function groupSales(history: HistoryRow[], groupBy: "dia" | "mes", filters: SalesFilters = {}): GroupedSales | null {
+export function groupSales(
+  history: HistoryRow[],
+  groupBy: "dia" | "mes",
+  filters: SalesFilters = {},
+): GroupedSales | null {
   const rows = filterRows(history, filters);
   if (rows.length === 0) return null;
 
@@ -101,7 +118,10 @@ export function summarizeSales(history: HistoryRow[], filters: SalesFilters = {}
   const rows = filterRows(history, filters);
   if (rows.length === 0) return null;
 
-  const units = productsIn(rows).map((product) => ({ product, units: rows.reduce((sum, r) => sum + (r.sales[product] ?? 0), 0) }));
+  const units = productsIn(rows).map((product) => ({
+    product,
+    units: rows.reduce((sum, r) => sum + (r.sales[product] ?? 0), 0),
+  }));
   const total = units.reduce((sum, p) => sum + p.units, 0);
   const dates = rows.map((r) => r.date).sort();
   return {
@@ -113,6 +133,10 @@ export function summarizeSales(history: HistoryRow[], filters: SalesFilters = {}
     averagePerShift: round1(total / rows.length),
     products: units
       .sort((a, b) => b.units - a.units || a.product.localeCompare(b.product))
-      .map((p) => ({ ...p, sharePercent: total ? round1((p.units / total) * 100) : 0, averagePerShift: round1(p.units / rows.length) })),
+      .map((p) => ({
+        ...p,
+        sharePercent: total ? round1((p.units / total) * 100) : 0,
+        averagePerShift: round1(p.units / rows.length),
+      })),
   };
 }

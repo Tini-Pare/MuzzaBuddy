@@ -3,15 +3,29 @@ import { searchPlaces } from "./openMeteoPlaces";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const place = (over: object) => ({ id: 1, name: "Palermo", latitude: -34.58, longitude: -58.43, feature_code: "PPLX", admin1: "Ciudad Autónoma de Buenos Aires", admin2: "Comuna 14", ...over });
+const place = (over: object) => ({
+  id: 1,
+  name: "Palermo",
+  latitude: -34.58,
+  longitude: -58.43,
+  feature_code: "PPLX",
+  admin1: "Ciudad Autónoma de Buenos Aires",
+  admin2: "Comuna 14",
+  ...over,
+});
 
 describe("searchPlaces", () => {
   it("busca por el nombre, sin lo que sigue a la coma, y arma la dirección", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ results: [place({}), place({ id: 2, admin1: "Provincia de Corrientes" })] }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ results: [place({}), place({ id: 2, admin1: "Provincia de Corrientes" })] }));
     vi.stubGlobal("fetch", fetchMock);
     const result = await searchPlaces("Palermo, CABA");
     expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("name")).toBe("Palermo");
-    expect(result).toMatchObject({ ok: true, places: [{ address: "Palermo, CABA", detail: "Comuna 14", lat: -34.58 }, { address: "Palermo, Corrientes" }] });
+    expect(result).toMatchObject({
+      ok: true,
+      places: [{ address: "Palermo, CABA", detail: "Comuna 14", lat: -34.58 }, { address: "Palermo, Corrientes" }],
+    });
   });
 
   it("descarta lo que no es un lugar poblado", async () => {

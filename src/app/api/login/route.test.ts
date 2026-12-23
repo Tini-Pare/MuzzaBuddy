@@ -9,7 +9,9 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ set: (...a: unknown[]) 
 
 let client = 0;
 const login = (body: unknown, ip = `10.0.0.${client}`) =>
-  POST(new Request("http://localhost", { method: "POST", headers: { "x-forwarded-for": ip }, body: JSON.stringify(body) }));
+  POST(
+    new Request("http://localhost", { method: "POST", headers: { "x-forwarded-for": ip }, body: JSON.stringify(body) }),
+  );
 
 beforeEach(() => {
   client++; // cada test es otro cliente para el límite de intentos
@@ -21,7 +23,11 @@ describe("POST /api/login", () => {
   it("con datos correctos deja una cookie que JavaScript no puede leer", async () => {
     expect((await login({ username: " Test_Admin ", password: "correcta" })).status).toBe(200);
     expect(checkCredentials).toHaveBeenCalledWith("test_admin", "correcta");
-    expect(setCookie).toHaveBeenCalledWith("muzzabot_session", expect.any(String), expect.objectContaining({ httpOnly: true, sameSite: "lax" }));
+    expect(setCookie).toHaveBeenCalledWith(
+      "muzzabot_session",
+      expect.any(String),
+      expect.objectContaining({ httpOnly: true, sameSite: "lax" }),
+    );
   });
 
   it("con datos incorrectos o incompletos no crea la sesión", async () => {

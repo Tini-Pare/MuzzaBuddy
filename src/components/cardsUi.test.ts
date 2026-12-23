@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { buyLabel, byShift, daysLabel, factorText, listText, packsLabel, periodLabel, shiftLabel, sourceLabel, sourceLinks } from "./cardsUi";
+import {
+  buyLabel,
+  byShift,
+  daysLabel,
+  factorText,
+  listText,
+  packsLabel,
+  periodLabel,
+  shiftLabel,
+  sourceLabel,
+  sourceLinks,
+} from "./cardsUi";
 
 describe("formato de tarjetas", () => {
   it("arma la etiqueta del turno", () => {
@@ -9,19 +20,34 @@ describe("formato de tarjetas", () => {
 
   it("arma la etiqueta de varios días", () => {
     const day = (date: string, ...shifts: string[]) => ({ date: `2026-12-${date}`, shifts });
-    expect(daysLabel([day("23", "noche"), day("24", "noche"), day("25", "noche")])).toBe("Miércoles 23/12 al viernes 25/12, noche");
-    expect(daysLabel([day("23", "noche"), day("25", "noche"), day("27", "noche")])).toBe("Miércoles 23/12, viernes 25/12 y domingo 27/12, noche");
+    expect(daysLabel([day("23", "noche"), day("24", "noche"), day("25", "noche")])).toBe(
+      "Miércoles 23/12 al viernes 25/12, noche",
+    );
+    expect(daysLabel([day("23", "noche"), day("25", "noche"), day("27", "noche")])).toBe(
+      "Miércoles 23/12, viernes 25/12 y domingo 27/12, noche",
+    );
     expect(daysLabel([day("23", "noche"), day("24", "mediodia", "noche")])).toBe("Miércoles 23/12 y jueves 24/12");
     expect(daysLabel([day("25", "mediodia", "noche")])).toBe("Viernes 25/12, mediodía y noche");
   });
 
   it("muestra cada sitio consultado una sola vez", () => {
     const urls = ["23", "24", "25"].map((d) => `https://footballdata.io/api/v1/matches/date/2026-12-${d}`);
-    expect(sourceLinks([...urls, "recetas y stock del local"]).map((s) => s.label)).toEqual(["footballdata.io", "recetas y stock del local"]);
+    expect(sourceLinks([...urls, "recetas y stock del local"]).map((s) => s.label)).toEqual([
+      "footballdata.io",
+      "recetas y stock del local",
+    ]);
   });
 
   it("muestra un valor por turno", () => {
-    expect(byShift([{ shift: "mediodia", n: 39 }, { shift: "noche", n: 228 }], (s) => s.n)).toBe("mediodía 39 · noche 228");
+    expect(
+      byShift(
+        [
+          { shift: "mediodia", n: 39 },
+          { shift: "noche", n: 228 },
+        ],
+        (s) => s.n,
+      ),
+    ).toBe("mediodía 39 · noche 228");
   });
 
   it("pluraliza la unidad de compra", () => {
@@ -38,8 +64,14 @@ describe("formato de tarjetas", () => {
   });
 
   it("muestra la fuente por su dominio", () => {
-    expect(sourceLabel("https://api.open-meteo.com/v1/forecast")).toEqual({ label: "open-meteo.com", href: "https://api.open-meteo.com" });
-    expect(sourceLabel("historial de ventas del local (Supabase)")).toEqual({ label: "historial de ventas del local", href: null });
+    expect(sourceLabel("https://api.open-meteo.com/v1/forecast")).toEqual({
+      label: "open-meteo.com",
+      href: "https://api.open-meteo.com",
+    });
+    expect(sourceLabel("historial de ventas del local (Supabase)")).toEqual({
+      label: "historial de ventas del local",
+      href: null,
+    });
   });
 
   it("une una lista con comas e y", () => {
@@ -49,7 +81,9 @@ describe("formato de tarjetas", () => {
 
   it("arma el período del historial con sus filtros", () => {
     expect(periodLabel({ from: "2026-01-05", to: "2026-12-20" })).toBe("5/1 al 20/12/2026");
-    expect(periodLabel({ from: "2025-12-01", to: "2026-01-31" }, "viernes", "mediodia")).toBe("1/12/2025 al 31/1/2026, viernes, mediodía");
+    expect(periodLabel({ from: "2025-12-01", to: "2026-01-31" }, "viernes", "mediodia")).toBe(
+      "1/12/2025 al 31/1/2026, viernes, mediodía",
+    );
     expect(periodLabel({ from: "2026-12-20", to: "2026-12-20" }, "todos", "noche")).toBe("20/12/2026, noche");
   });
 });

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { sourceLinks } from "./cardsUi";
 import { rememberRating } from "./chatSession";
 
-const THUMB = "M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8c1.7 0 3 1.3 3 3v4h5a2 2 0 0 1 2 2.3l-1.2 6a2 2 0 0 1-2 1.7H7";
+const THUMB =
+  "M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8c1.7 0 3 1.3 3 3v4h5a2 2 0 0 1 2 2.3l-1.2 6a2 2 0 0 1-2 1.7H7";
 const REASONS = ["El número", "Faltó un dato", "No se entiende"];
 
 type Props = {
@@ -68,7 +69,12 @@ export function MessageFoot({ messageId, text, complete, sources, initialRating,
           );
         })}
         <span className="acts">
-          <button type="button" className="round" aria-label="Copiar respuesta" onClick={() => navigator.clipboard.writeText(text).catch(() => {})}>
+          <button
+            type="button"
+            className="round"
+            aria-label="Copiar respuesta"
+            onClick={() => navigator.clipboard.writeText(text).catch(() => {})}
+          >
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="9" y="9" width="11" height="11" rx="3" />
               <path d="M5 15a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1" />
@@ -79,12 +85,24 @@ export function MessageFoot({ messageId, text, complete, sources, initialRating,
               <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
             </svg>
           </button>
-          <button type="button" className="round vote" aria-label="Me sirvió" aria-pressed={rating === 1} onClick={() => rate(rating === 1 ? 0 : 1)}>
+          <button
+            type="button"
+            className="round vote"
+            aria-label="Me sirvió"
+            aria-pressed={rating === 1}
+            onClick={() => rate(rating === 1 ? 0 : 1)}
+          >
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d={THUMB} />
             </svg>
           </button>
-          <button type="button" className="round vote" aria-label="No me sirvió" aria-pressed={rating === -1} onClick={() => rate(rating === -1 ? 0 : -1)}>
+          <button
+            type="button"
+            className="round vote"
+            aria-label="No me sirvió"
+            aria-pressed={rating === -1}
+            onClick={() => rate(rating === -1 ? 0 : -1)}
+          >
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <g transform="rotate(180 12 12)">
                 <path d={THUMB} />

@@ -5,7 +5,12 @@ const loadRestaurant = vi.fn();
 vi.mock("@/lib/data/restaurant", () => ({ loadRestaurant: () => loadRestaurant() }));
 
 beforeEach(() => {
-  loadRestaurant.mockReset().mockResolvedValue({ address: "Palermo, CABA", lat: -34.5885, lon: -58.4306, hours: { mediodia: [11, 16], noche: [19, 24] } });
+  loadRestaurant.mockReset().mockResolvedValue({
+    address: "Palermo, CABA",
+    lat: -34.5885,
+    lon: -58.4306,
+    hours: { mediodia: [11, 16], noche: [19, 24] },
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,17 +35,32 @@ describe("forecastForShift", () => {
   it("los dos turnos de un día comparten un solo pedido a la API", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ hourly }));
     vi.stubGlobal("fetch", fetchMock);
-    const results = await Promise.all([forecastForShift("2026-12-25", "mediodia", "2026-12-21"), forecastForShift("2026-12-25", "noche", "2026-12-21")]);
-    expect(results).toMatchObject([{ ok: true, precipitationMm: 0 }, { ok: true, precipitationMm: 4 }]);
+    const results = await Promise.all([
+      forecastForShift("2026-12-25", "mediodia", "2026-12-21"),
+      forecastForShift("2026-12-25", "noche", "2026-12-21"),
+    ]);
+    expect(results).toMatchObject([
+      { ok: true, precipitationMm: 0 },
+      { ok: true, precipitationMm: 4 },
+    ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("usa la ubicación y el horario que configuró el local", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ hourly }));
     vi.stubGlobal("fetch", fetchMock);
-    loadRestaurant.mockResolvedValue({ address: "Rosario, Santa Fe", lat: -32.95, lon: -60.64, hours: { mediodia: [11, 16], noche: [21, 24] } });
+    loadRestaurant.mockResolvedValue({
+      address: "Rosario, Santa Fe",
+      lat: -32.95,
+      lon: -60.64,
+      hours: { mediodia: [11, 16], noche: [21, 24] },
+    });
     // La lluvia de las 20 queda afuera de un turno que arranca a las 21.
-    expect(await forecastForShift("2026-12-25", "noche", "2026-12-21")).toMatchObject({ ok: true, precipitationMm: 0, rains: false });
+    expect(await forecastForShift("2026-12-25", "noche", "2026-12-21")).toMatchObject({
+      ok: true,
+      precipitationMm: 0,
+      rains: false,
+    });
     const url = new URL(fetchMock.mock.calls[0][0]);
     expect([url.searchParams.get("latitude"), url.searchParams.get("longitude")]).toEqual(["-32.95", "-60.64"]);
   });
@@ -49,7 +69,10 @@ describe("forecastForShift", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     loadRestaurant.mockRejectedValue(new Error("connection refused"));
-    expect(await forecastForShift("2026-12-25", "noche", "2026-12-21")).toMatchObject({ ok: false, reason: "no pude leer la ubicación del local" });
+    expect(await forecastForShift("2026-12-25", "noche", "2026-12-21")).toMatchObject({
+      ok: false,
+      reason: "no pude leer la ubicación del local",
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

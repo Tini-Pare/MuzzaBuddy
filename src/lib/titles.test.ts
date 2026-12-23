@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { giveFormalTitle } from "./titles";
 
 const replaceTitle = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/chatStore", async (original) => ({ ...(await original<typeof import("@/lib/chatStore")>()), replaceTitle }));
+vi.mock("@/lib/chatStore", async (original) => ({
+  ...(await original<typeof import("@/lib/chatStore")>()),
+  replaceTitle,
+}));
 
 const ASK = "che cómo viene el viernes?";
 const messages: UIMessage[] = [{ id: "1", role: "user", parts: [{ type: "text", text: ASK }] }];

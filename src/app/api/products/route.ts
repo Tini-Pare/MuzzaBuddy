@@ -11,7 +11,10 @@ export async function GET(req: Request) {
   try {
     const [products, ingredients] = await Promise.all([loadProducts(), loadIngredients()]);
     return Response.json(
-      { products: products.map((p) => p.name), ingredients: ingredients.map(({ id, name, unit }) => ({ id, name, unit })) },
+      {
+        products: products.map((p) => p.name),
+        ingredients: ingredients.map(({ id, name, unit }) => ({ id, name, unit })),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
@@ -24,7 +27,11 @@ export async function POST(req: Request) {
   const denied = denyWithoutSession(req);
   if (denied) return denied;
   const body = NewProduct.safeParse(await req.json().catch(() => null));
-  if (!body.success) return Response.json({ error: "Revisá el nombre y la receta: hace falta al menos un insumo con su cantidad." }, { status: 400 });
+  if (!body.success)
+    return Response.json(
+      { error: "Revisá el nombre y la receta: hace falta al menos un insumo con su cantidad." },
+      { status: 400 },
+    );
   try {
     const result = await createProduct(body.data);
     if (!result.ok) return Response.json({ error: result.reason }, { status: 409 });

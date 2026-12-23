@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { checkInput, collectSources, friendlyError, inputHint, isComplete, readMetadata, splitWords, statusLabel, stripBold } from "./chatUi";
+import {
+  checkInput,
+  collectSources,
+  friendlyError,
+  inputHint,
+  isComplete,
+  readMetadata,
+  splitWords,
+  statusLabel,
+  stripBold,
+} from "./chatUi";
 
 describe("checkInput", () => {
   it("rechaza un mensaje vacío o solo con espacios", () => {
@@ -48,7 +58,9 @@ describe("statusLabel", () => {
 
 describe("friendlyError", () => {
   it("muestra el mensaje del 400 de /api/chat", () => {
-    expect(friendlyError(new Error(JSON.stringify({ error: "El mensaje está vacío." })))).toBe("El mensaje está vacío.");
+    expect(friendlyError(new Error(JSON.stringify({ error: "El mensaje está vacío." })))).toBe(
+      "El mensaje está vacío.",
+    );
   });
 
   it("no muestra HTML ni mensajes en inglés del SDK", () => {

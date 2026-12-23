@@ -20,12 +20,17 @@ async function askPassword(): Promise<string> {
 async function main() {
   const username = process.argv[2] ?? "";
   const email = usernameToEmail(username);
-  if (!email) throw new Error("Pasá un usuario de 3 a 32 letras, números, puntos o guiones. Ejemplo: npm run create-user -- test_admin");
+  if (!email)
+    throw new Error(
+      "Pasá un usuario de 3 a 32 letras, números, puntos o guiones. Ejemplo: npm run create-user -- test_admin",
+    );
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error("Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en .env o .env.local.");
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY)
+    throw new Error("Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en .env o .env.local.");
 
   const password = await askPassword();
-  if (password.length < MIN_PASSWORD) throw new Error(`La contraseña tiene que tener al menos ${MIN_PASSWORD} caracteres.`);
+  if (password.length < MIN_PASSWORD)
+    throw new Error(`La contraseña tiene que tener al menos ${MIN_PASSWORD} caracteres.`);
 
   const { admin } = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }).auth;
   // email_confirm: es un email interno que no recibe correo, así que se da por confirmado.

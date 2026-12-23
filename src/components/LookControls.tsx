@@ -36,7 +36,11 @@ function reveal(from: Element, change: Partial<Look>) {
 /** Botón "Colores" con el menú de paletas, y botón de sol o luna. */
 export function LookControls() {
   const look = useSyncExternalStore(subscribeLook, getLook, () => DEFAULT_LOOK);
-  const systemDark = useSyncExternalStore(subscribeSystem, () => matchMedia(DARK).matches, () => false);
+  const systemDark = useSyncExternalStore(
+    subscribeSystem,
+    () => matchMedia(DARK).matches,
+    () => false,
+  );
   const dark = look.theme ? look.theme === "dark" : systemDark;
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -58,7 +62,15 @@ export function LookControls() {
   const themeLabel = `Cambiar a tema ${dark ? "claro" : "oscuro"}`;
   return (
     <>
-      <button ref={buttonRef} className="pill" id="pal" type="button" aria-label="Colores: elegir paleta" aria-expanded={open} popoverTarget={menuId}>
+      <button
+        ref={buttonRef}
+        className="pill"
+        id="pal"
+        type="button"
+        aria-label="Colores: elegir paleta"
+        aria-expanded={open}
+        popoverTarget={menuId}
+      >
         <i className="sws" aria-hidden="true">
           <i />
           <i />
@@ -101,7 +113,14 @@ export function LookControls() {
           ))}
         </div>
       </fieldset>
-      <button className="pill" id="mode" type="button" aria-label={themeLabel} title={themeLabel} onClick={(e) => reveal(e.currentTarget, { theme: dark ? "light" : "dark" })}>
+      <button
+        className="pill"
+        id="mode"
+        type="button"
+        aria-label={themeLabel}
+        title={themeLabel}
+        onClick={(e) => reveal(e.currentTarget, { theme: dark ? "light" : "dark" })}
+      >
         <svg className="i moon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
         </svg>

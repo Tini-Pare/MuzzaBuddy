@@ -77,14 +77,70 @@ export interface Match {
  * partidos importantes típicos con fechas simuladas.
  */
 export const MATCHES: Match[] = [
-  { id: "00000000-0000-4000-8000-0000000000c1", kickoffLocal: "2026-03-15T17:00", home: "Boca Juniors", away: "River Plate", competition: "Liga Profesional", source: "simulado" },
-  { id: "00000000-0000-4000-8000-0000000000c2", kickoffLocal: "2026-06-16T22:00", home: "Argentina", away: "Argelia", competition: "Mundial 2026", source: "fixture_oficial" },
-  { id: "00000000-0000-4000-8000-0000000000c3", kickoffLocal: "2026-06-22T14:00", home: "Argentina", away: "Austria", competition: "Mundial 2026", source: "fixture_oficial" },
-  { id: "00000000-0000-4000-8000-0000000000c4", kickoffLocal: "2026-06-27T23:00", home: "Jordania", away: "Argentina", competition: "Mundial 2026", source: "fixture_oficial" },
-  { id: "00000000-0000-4000-8000-0000000000c5", kickoffLocal: "2026-09-20T17:30", home: "River Plate", away: "Boca Juniors", competition: "Liga Profesional", source: "simulado" },
-  { id: "00000000-0000-4000-8000-0000000000c6", kickoffLocal: "2026-10-15T21:00", home: "Argentina", away: "Uruguay", competition: "Amistoso internacional", source: "simulado" },
-  { id: "00000000-0000-4000-8000-0000000000c7", kickoffLocal: "2026-11-28T17:00", home: "A definir", away: "A definir", competition: "Final de la Copa Libertadores", source: "simulado" },
-  { id: "00000000-0000-4000-8000-0000000000c8", kickoffLocal: "2026-12-13T19:00", home: "A definir", away: "A definir", competition: "Final de la Liga Profesional", source: "simulado" },
+  {
+    id: "00000000-0000-4000-8000-0000000000c1",
+    kickoffLocal: "2026-03-15T17:00",
+    home: "Boca Juniors",
+    away: "River Plate",
+    competition: "Liga Profesional",
+    source: "simulado",
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000c2",
+    kickoffLocal: "2026-06-16T22:00",
+    home: "Argentina",
+    away: "Argelia",
+    competition: "Mundial 2026",
+    source: "fixture_oficial",
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000c3",
+    kickoffLocal: "2026-06-22T14:00",
+    home: "Argentina",
+    away: "Austria",
+    competition: "Mundial 2026",
+    source: "fixture_oficial",
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000c4",
+    kickoffLocal: "2026-06-27T23:00",
+    home: "Jordania",
+    away: "Argentina",
+    competition: "Mundial 2026",
+    source: "fixture_oficial",
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000c5",
+    kickoffLocal: "2026-09-20T17:30",
+    home: "River Plate",
+    away: "Boca Juniors",
+    competition: "Liga Profesional",
+    source: "simulado",
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000c6",
+    kickoffLocal: "2026-10-15T21:00",
+    home: "Argentina",
+    away: "Uruguay",
+    competition: "Amistoso internacional",
+    source: "simulado",
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000c7",
+    kickoffLocal: "2026-11-28T17:00",
+    home: "A definir",
+    away: "A definir",
+    competition: "Final de la Copa Libertadores",
+    source: "simulado",
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000c8",
+    kickoffLocal: "2026-12-13T19:00",
+    home: "A definir",
+    away: "A definir",
+    competition: "Final de la Liga Profesional",
+    source: "simulado",
+  },
 ];
 
 /** Un partido cae en el turno mediodía si empieza antes de las 16, si no en la noche. */
@@ -107,16 +163,96 @@ export const PRODUCTS = [
 export type ProductKey = (typeof PRODUCTS)[number]["key"];
 
 export const INGREDIENTS = [
-  { id: "00000000-0000-4000-8000-0000000000d1", key: "harina", name: "Harina", unit: "kg", packSize: 25, packLabel: "bolsa de 25 kg", stock: 40 },
-  { id: "00000000-0000-4000-8000-0000000000d2", key: "muzzarella", name: "Muzzarella", unit: "kg", packSize: 3, packLabel: "barra de 3 kg", stock: 18 },
-  { id: "00000000-0000-4000-8000-0000000000d3", key: "salsa", name: "Salsa de tomate", unit: "kg", packSize: 3, packLabel: "lata de 3 kg", stock: 9 },
-  { id: "00000000-0000-4000-8000-0000000000d4", key: "tomate", name: "Tomate", unit: "kg", packSize: null, packLabel: null, stock: 4 },
-  { id: "00000000-0000-4000-8000-0000000000d5", key: "jamon", name: "Jamón", unit: "kg", packSize: null, packLabel: null, stock: 2.5 },
-  { id: "00000000-0000-4000-8000-0000000000d6", key: "morron", name: "Morrón", unit: "kg", packSize: null, packLabel: null, stock: 1.5 },
-  { id: "00000000-0000-4000-8000-0000000000d7", key: "cebolla", name: "Cebolla", unit: "kg", packSize: 10, packLabel: "bolsa de 10 kg", stock: 6 },
-  { id: "00000000-0000-4000-8000-0000000000d8", key: "longaniza", name: "Longaniza", unit: "kg", packSize: null, packLabel: null, stock: 2 },
-  { id: "00000000-0000-4000-8000-0000000000d9", key: "otros_quesos", name: "Otros quesos", unit: "kg", packSize: null, packLabel: null, stock: 1.5 },
-  { id: "00000000-0000-4000-8000-0000000000da", key: "cajas", name: "Cajas", unit: "unidad", packSize: 100, packLabel: "paquete de 100", stock: 120 },
+  {
+    id: "00000000-0000-4000-8000-0000000000d1",
+    key: "harina",
+    name: "Harina",
+    unit: "kg",
+    packSize: 25,
+    packLabel: "bolsa de 25 kg",
+    stock: 40,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d2",
+    key: "muzzarella",
+    name: "Muzzarella",
+    unit: "kg",
+    packSize: 3,
+    packLabel: "barra de 3 kg",
+    stock: 18,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d3",
+    key: "salsa",
+    name: "Salsa de tomate",
+    unit: "kg",
+    packSize: 3,
+    packLabel: "lata de 3 kg",
+    stock: 9,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d4",
+    key: "tomate",
+    name: "Tomate",
+    unit: "kg",
+    packSize: null,
+    packLabel: null,
+    stock: 4,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d5",
+    key: "jamon",
+    name: "Jamón",
+    unit: "kg",
+    packSize: null,
+    packLabel: null,
+    stock: 2.5,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d6",
+    key: "morron",
+    name: "Morrón",
+    unit: "kg",
+    packSize: null,
+    packLabel: null,
+    stock: 1.5,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d7",
+    key: "cebolla",
+    name: "Cebolla",
+    unit: "kg",
+    packSize: 10,
+    packLabel: "bolsa de 10 kg",
+    stock: 6,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d8",
+    key: "longaniza",
+    name: "Longaniza",
+    unit: "kg",
+    packSize: null,
+    packLabel: null,
+    stock: 2,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000d9",
+    key: "otros_quesos",
+    name: "Otros quesos",
+    unit: "kg",
+    packSize: null,
+    packLabel: null,
+    stock: 1.5,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000da",
+    key: "cajas",
+    name: "Cajas",
+    unit: "unidad",
+    packSize: 100,
+    packLabel: "paquete de 100",
+    stock: 120,
+  },
 ] as const;
 export type IngredientKey = (typeof INGREDIENTS)[number]["key"];
 
@@ -273,7 +409,11 @@ export function flavorWeights(i: DemandInput): Record<ProductKey, number> {
 }
 
 /** Reparte `total` pizzas entre sabores sorteando cada una según los pesos. */
-export function splitByFlavor(total: number, weights: Record<ProductKey, number>, rand: () => number): Record<ProductKey, number> {
+export function splitByFlavor(
+  total: number,
+  weights: Record<ProductKey, number>,
+  rand: () => number,
+): Record<ProductKey, number> {
   const keys = PRODUCTS.map((p) => p.key);
   const sum = keys.reduce((a, k) => a + weights[k], 0);
   const out = Object.fromEntries(keys.map((k) => [k, 0])) as Record<ProductKey, number>;
@@ -378,17 +518,21 @@ export function buildSeedSql(): string {
     "",
     "insert into public.ingredients (id, restaurant_id, name, unit, pack_size, pack_label, stock_on_hand, stock_counted_at) values",
     INGREDIENTS.map(
-      (i) => `  (${q(i.id)}, ${R}, ${q(i.name)}, ${q(i.unit)}, ${i.packSize ?? "null"}, ${q(i.packLabel)}, ${i.stock}, now())`,
+      (i) =>
+        `  (${q(i.id)}, ${R}, ${q(i.name)}, ${q(i.unit)}, ${i.packSize ?? "null"}, ${q(i.packLabel)}, ${i.stock}, now())`,
     ).join(",\n") + ";",
     "",
     "insert into public.recipe_items (product_id, ingredient_id, quantity) values",
     PRODUCTS.flatMap((p) =>
-      Object.entries(RECIPES[p.key]).map(([ing, qty]) => `  (${q(p.id)}, ${q(ingredientId[ing as IngredientKey])}, ${qty})`),
+      Object.entries(RECIPES[p.key]).map(
+        ([ing, qty]) => `  (${q(p.id)}, ${q(ingredientId[ing as IngredientKey])}, ${qty})`,
+      ),
     ).join(",\n") + ";",
     "",
     "insert into public.football_matches (id, kickoff_at, home_team, away_team, competition, importance, source) values",
     MATCHES.map(
-      (m) => `  (${q(m.id)}, '${m.kickoffLocal}:00-03:00', ${q(m.home)}, ${q(m.away)}, ${q(m.competition)}, 'alta', ${q(m.source)})`,
+      (m) =>
+        `  (${q(m.id)}, '${m.kickoffLocal}:00-03:00', ${q(m.home)}, ${q(m.away)}, ${q(m.competition)}, 'alta', ${q(m.source)})`,
     ).join(",\n") + ";",
     "",
     "insert into public.shift_history",

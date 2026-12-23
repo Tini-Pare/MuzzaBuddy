@@ -66,7 +66,10 @@ export async function POST(req: Request) {
 
   // z.custom no revisa la forma de cada mensaje: lo valida el SDK, incluidos
   // los inputs y outputs de las tools contra sus schemas.
-  const validated = await safeValidateUIMessages({ messages: parsed.data.messages, tools: createTools({ conversationId: null }) });
+  const validated = await safeValidateUIMessages({
+    messages: parsed.data.messages,
+    tools: createTools({ conversationId: null }),
+  });
   if (!validated.success) {
     return Response.json({ error: "Los mensajes no tienen el formato esperado." }, { status: 400 });
   }
@@ -87,7 +90,10 @@ export async function POST(req: Request) {
   } catch (err) {
     // Falta una variable de entorno: el detalle va al log, no al usuario.
     console.error("[chat] configuración inválida", err);
-    return Response.json({ error: "El servidor no está bien configurado. Avisale a quien administra MuzzaBot." }, { status: 500 });
+    return Response.json(
+      { error: "El servidor no está bien configurado. Avisale a quien administra MuzzaBot." },
+      { status: 500 },
+    );
   }
 
   const ctx: ToolContext = { conversationId: id, runs: [] };
@@ -111,7 +117,9 @@ export async function POST(req: Request) {
         console.error("[chat] no se pudo guardar el mensaje del usuario", err);
         writer.write({
           type: "data-notice",
-          data: { message: "No pude guardar esta conversación. La respuesta se muestra, pero puede no estar al recargar." },
+          data: {
+            message: "No pude guardar esta conversación. La respuesta se muestra, pero puede no estar al recargar.",
+          },
           transient: true,
         });
       }
@@ -131,7 +139,11 @@ export async function POST(req: Request) {
 
       const result = streamText({
         model,
-        instructions: buildInstructions(new Date(), products.map((p) => p.name), restaurant),
+        instructions: buildInstructions(
+          new Date(),
+          products.map((p) => p.name),
+          restaurant,
+        ),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
         tools: createTools(ctx),
         stopWhen: stepCountIs(6),
@@ -151,7 +163,15 @@ export async function POST(req: Request) {
               durationMs: Date.now() - startedAt,
               toolRuns: ctx.runs ?? [],
             };
-            console.log(JSON.stringify({ event: "chat_response", conversationId: id, ...metadata, toolRuns: undefined, tools: metadata.toolRuns.map((r) => r.toolName) }));
+            console.log(
+              JSON.stringify({
+                event: "chat_response",
+                conversationId: id,
+                ...metadata,
+                toolRuns: undefined,
+                tools: metadata.toolRuns.map((r) => r.toolName),
+              }),
+            );
             return metadata;
           },
         }),

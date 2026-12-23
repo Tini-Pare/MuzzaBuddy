@@ -6,7 +6,12 @@ const saveRestaurant = vi.fn();
 vi.mock("@/lib/data/restaurant", () => ({ saveRestaurant: (...a: unknown[]) => saveRestaurant(...a) }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ SESSION_SECRET: "a".repeat(32) }) }));
 
-const settings = { address: "Caballito, CABA", lat: -34.62, lon: -58.44, hours: { mediodia: [12, 15], noche: [20, 23] } };
+const settings = {
+  address: "Caballito, CABA",
+  lat: -34.62,
+  lon: -58.44,
+  hours: { mediodia: [12, 15], noche: [20, 23] },
+};
 const save = (body: unknown, cookie = `${SESSION_COOKIE}=${createSessionToken("test_admin")}`) =>
   POST(new Request("http://localhost", { method: "POST", headers: { cookie }, body: JSON.stringify(body) }));
 

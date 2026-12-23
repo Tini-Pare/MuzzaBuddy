@@ -5,12 +5,19 @@ const base = {
   date: "2026-12-18",
   shift: "noche" as const,
   predictedFrom: "lista guardada" as const,
-  recipes: { Muzzarella: { Muzzarella: 0.35, Harina: 0.25 }, Napolitana: { Muzzarella: 0.3, Tomate: 0.15, Harina: 0.25 } },
+  recipes: {
+    Muzzarella: { Muzzarella: 0.35, Harina: 0.25 },
+    Napolitana: { Muzzarella: 0.3, Tomate: 0.15, Harina: 0.25 },
+  },
   units: { Muzzarella: "kg" as const, Harina: "kg" as const, Tomate: "kg" as const },
 };
 
 describe("buildDailySummary", () => {
-  const result = buildDailySummary({ ...base, predicted: { Muzzarella: 40, Napolitana: 20 }, sold: { Muzzarella: 40, Napolitana: 30 } });
+  const result = buildDailySummary({
+    ...base,
+    predicted: { Muzzarella: 40, Napolitana: 20 },
+    sold: { Muzzarella: 40, Napolitana: 30 },
+  });
 
   it("compara vendido contra previsto por sabor y en total", () => {
     expect(result.success).toBe(true);
@@ -39,14 +46,27 @@ describe("buildDailySummary", () => {
 
 describe("buildDaySummary", () => {
   it("suma sabores e insumos de los turnos", () => {
-    const noon = buildDailySummary({ ...base, shift: "mediodia", predicted: { Napolitana: 10 }, sold: { Napolitana: 5 } });
-    const night = buildDailySummary({ ...base, predicted: { Muzzarella: 40, Napolitana: 20 }, sold: { Muzzarella: 40, Napolitana: 30 } });
+    const noon = buildDailySummary({
+      ...base,
+      shift: "mediodia",
+      predicted: { Napolitana: 10 },
+      sold: { Napolitana: 5 },
+    });
+    const night = buildDailySummary({
+      ...base,
+      predicted: { Muzzarella: 40, Napolitana: 20 },
+      sold: { Muzzarella: 40, Napolitana: 30 },
+    });
     if (!noon.success || !night.success) throw new Error("los turnos no validaron");
     const day = buildDaySummary(base.date, [noon.data, night.data]);
     expect(day.success).toBe(true);
     if (!day.success) return;
     expect(day.data.totals).toEqual({ predicted: 70, sold: 75, diffPct: 7.1 });
     expect(day.data.products[1]).toEqual({ product: "Napolitana", predicted: 30, sold: 35, diff: 5, diffPct: 16.7 });
-    expect(day.data.ingredients.find((i) => i.ingredient === "Tomate")).toMatchObject({ planned: 4.5, used: 5.25, status: "faltó" });
+    expect(day.data.ingredients.find((i) => i.ingredient === "Tomate")).toMatchObject({
+      planned: 4.5,
+      used: 5.25,
+      status: "faltó",
+    });
   });
 });

@@ -83,7 +83,9 @@ function sameSlot(history: HistoryRow[], date: string, shift: Shift) {
 
 /** Turnos normales recientes del mismo día y turno, anteriores a `date`. */
 function baseRows(history: HistoryRow[], date: string, shift: Shift, window: number) {
-  return sameSlot(history, date, shift).filter((r) => isNormal(r.conditions)).slice(-window);
+  return sameSlot(history, date, shift)
+    .filter((r) => isNormal(r.conditions))
+    .slice(-window);
 }
 
 export function productsIn(history: HistoryRow[]): string[] {
@@ -126,7 +128,9 @@ function conditionFactor(
     }
   }
   // Un sabor nuevo con pocos turnos en esa condición no se ajusta.
-  const factors = Object.fromEntries(products.map((p) => [p, expected[p] && productSamples[p] >= minSamples ? sold[p] / expected[p] : 1]));
+  const factors = Object.fromEntries(
+    products.map((p) => [p, expected[p] && productSamples[p] >= minSamples ? sold[p] / expected[p] : 1]),
+  );
   return { samples, factors };
 }
 
@@ -144,7 +148,8 @@ export function predictDemand(
   let base = baseRows(history, date, shift, window);
   if (base.length < minSamples) {
     base = sameSlot(history, date, shift).slice(-window);
-    if (base.length > 0) notes.push(`Hay pocos turnos normales de ese día; la base usa ${base.length} turnos con cualquier condición.`);
+    if (base.length > 0)
+      notes.push(`Hay pocos turnos normales de ese día; la base usa ${base.length} turnos con cualquier condición.`);
   }
   if (base.length === 0) return null;
 
@@ -155,7 +160,9 @@ export function predictDemand(
     const { samples, factors } = conditionFactor(history, c, shift, date, since, window, minSamples);
     factorSamples[c] = samples;
     if (samples < minSamples) {
-      notes.push(`Solo hay ${samples} turno${samples === 1 ? "" : "s"} con ${CONDITION_LABELS[c]} en el historial; no ajusté por ${CONDITION_LABELS[c]}.`);
+      notes.push(
+        `Solo hay ${samples} turno${samples === 1 ? "" : "s"} con ${CONDITION_LABELS[c]} en el historial; no ajusté por ${CONDITION_LABELS[c]}.`,
+      );
       continue;
     }
     factorsByCondition[c] = factors;
@@ -165,9 +172,12 @@ export function predictDemand(
     // Un sabor nuevo se promedia solo desde que está en la carta; contar los turnos
     // anteriores como cero lo haría parecer mucho menos vendido.
     const productBase = base.filter((r) => r.date >= since[product]);
-    if (productBase.length === 0) notes.push(`${product} es nuevo y todavía no tiene ventas de ese día y turno: no lo pude estimar.`);
+    if (productBase.length === 0)
+      notes.push(`${product} es nuevo y todavía no tiene ventas de ese día y turno: no lo pude estimar.`);
     else if (productBase.length < Math.min(minSamples, base.length)) {
-      notes.push(`${product} es nuevo: su número sale de ${productBase.length} turno${productBase.length === 1 ? "" : "s"}.`);
+      notes.push(
+        `${product} es nuevo: su número sale de ${productBase.length} turno${productBase.length === 1 ? "" : "s"}.`,
+      );
     }
     const b = mean(productBase, product);
     const factors: Partial<Record<Condition, number>> = {};

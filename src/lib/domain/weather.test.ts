@@ -19,7 +19,9 @@ describe("summarizeShiftWeather", () => {
   it("usa el horario que configuró el local", () => {
     const temperature_2m = time.map((_, h) => h);
     const precipitation = time.map((_, h) => (h === 18 ? 3 : 0));
-    expect(summarizeShiftWeather({ time, temperature_2m, precipitation }, "noche", { mediodia: [11, 15], noche: [18, 21] })).toEqual({
+    expect(
+      summarizeShiftWeather({ time, temperature_2m, precipitation }, "noche", { mediodia: [11, 15], noche: [18, 21] }),
+    ).toEqual({
       temperatureC: 19,
       precipitationMm: 3,
       rains: true,

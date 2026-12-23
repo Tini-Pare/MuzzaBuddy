@@ -4,7 +4,8 @@ import { forecastDay, forecastShift } from "./forecast";
 
 const friday = (w: number) => new Date(Date.UTC(2026, 0, 2 + 7 * w)).toISOString().slice(0, 10);
 const RAIN = { ...NO_CONDITIONS, rain: true };
-const history = [0, 1, 2].map((w) => ({ date: friday(w), shift: "noche", conditions: NO_CONDITIONS, sales: { Muzzarella: 20 } }))
+const history = [0, 1, 2]
+  .map((w) => ({ date: friday(w), shift: "noche", conditions: NO_CONDITIONS, sales: { Muzzarella: 20 } }))
   .concat([3, 4, 5].map((w) => ({ date: friday(w), shift: "noche", conditions: RAIN, sales: { Muzzarella: 30 } })));
 
 const loadHistory = vi.fn();
@@ -13,7 +14,8 @@ vi.mock("@/lib/signals/gather", () => ({
   gatherSignals: async () => ({
     conditions: { ...NO_CONDITIONS, rain: true },
     weather: { ok: true, source: "https://api.open-meteo.com/v1/forecast" },
-    holiday: { ok: true }, matches: { ok: true },
+    holiday: { ok: true },
+    matches: { ok: true },
     sources: ["https://api.open-meteo.com/v1/forecast"],
     warnings: [],
   }),
@@ -34,7 +36,10 @@ describe("forecastShift", () => {
 
   it("si la base falla devuelve ok: false", async () => {
     loadHistory.mockRejectedValue(new Error("sin base"));
-    expect(await forecastShift(friday(6), "noche")).toEqual({ ok: false, reason: "no pude leer el historial de ventas de la base" });
+    expect(await forecastShift(friday(6), "noche")).toEqual({
+      ok: false,
+      reason: "no pude leer el historial de ventas de la base",
+    });
   });
 });
 
@@ -44,9 +49,18 @@ describe("forecastDay", () => {
   it("devuelve los dos turnos y suma el total, sin promediar", async () => {
     loadHistory.mockResolvedValue([...history, ...midday]);
     const r = await forecastDay(friday(6));
-    expect(r).toMatchObject({ ok: true, dayName: "viernes", totalPizzas: 33, products: [{ product: "Muzzarella", predicted: 33 }], warnings: [] });
+    expect(r).toMatchObject({
+      ok: true,
+      dayName: "viernes",
+      totalPizzas: 33,
+      products: [{ product: "Muzzarella", predicted: 33 }],
+      warnings: [],
+    });
     if (r.ok) {
-      expect(r.shifts.map((s) => [s.shift, s.totalPizzas])).toEqual([["mediodia", 3], ["noche", 30]]);
+      expect(r.shifts.map((s) => [s.shift, s.totalPizzas])).toEqual([
+        ["mediodia", 3],
+        ["noche", 30],
+      ]);
       expect(r.sources).toHaveLength(2);
     }
   });
@@ -65,6 +79,9 @@ describe("forecastDay", () => {
 
   it("si fallan los dos turnos devuelve un solo motivo", async () => {
     loadHistory.mockRejectedValue(new Error("sin base"));
-    expect(await forecastDay(friday(6))).toEqual({ ok: false, reason: "no pude leer el historial de ventas de la base" });
+    expect(await forecastDay(friday(6))).toEqual({
+      ok: false,
+      reason: "no pude leer el historial de ventas de la base",
+    });
   });
 });

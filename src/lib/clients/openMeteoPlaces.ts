@@ -24,12 +24,21 @@ const PlacesResponse = z.object({
 /** `address` es lo que se guarda; `detail` distingue dos lugares con el mismo nombre. */
 export type Place = { id: number; address: string; detail: string; lat: number; lon: number };
 
-const shortProvince = (name: string) => (name === "Ciudad Autónoma de Buenos Aires" ? "CABA" : name.replace(/^Provincia del? /, ""));
+const shortProvince = (name: string) =>
+  name === "Ciudad Autónoma de Buenos Aires" ? "CABA" : name.replace(/^Provincia del? /, "");
 
 /** Barrios y localidades de Argentina con ese nombre. La API busca solo por nombre: de "Palermo, CABA" se usa "Palermo". */
 export async function searchPlaces(text: string): Promise<{ ok: true; places: Place[] } | FetchFailure> {
-  const params = new URLSearchParams({ name: text.split(",")[0].trim(), count: "10", language: "es", countryCode: "AR" });
-  const result = await fetchJson(`${PLACES_URL}?${params}`, PlacesResponse as z.ZodType<z.output<typeof PlacesResponse>>);
+  const params = new URLSearchParams({
+    name: text.split(",")[0].trim(),
+    count: "10",
+    language: "es",
+    countryCode: "AR",
+  });
+  const result = await fetchJson(
+    `${PLACES_URL}?${params}`,
+    PlacesResponse as z.ZodType<z.output<typeof PlacesResponse>>,
+  );
   if (!result.ok) return result;
   const places = result.data.results
     // PPL* son lugares poblados: deja afuera aeropuertos, estaciones y ríos.

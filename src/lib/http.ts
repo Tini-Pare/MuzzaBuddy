@@ -78,7 +78,9 @@ export function describeFailure(f: FetchFailure): string {
     case "timeout":
       return "la API no respondió a tiempo";
     case "rate_limited":
-      return f.retryAfterSeconds ? `la API pidió esperar ${f.retryAfterSeconds} s (límite de uso)` : "se alcanzó el límite de uso de la API";
+      return f.retryAfterSeconds
+        ? `la API pidió esperar ${f.retryAfterSeconds} s (límite de uso)`
+        : "se alcanzó el límite de uso de la API";
     case "invalid_response":
       return "la API respondió con datos que no tienen el formato esperado";
     case "http_error":

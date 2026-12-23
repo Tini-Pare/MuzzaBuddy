@@ -12,14 +12,30 @@ export const MAX_FORECAST_DAYS = 16;
 export const MAX_PAST_DAYS = 90;
 
 export type ForecastResult =
-  | { ok: true; date: string; shift: Shift; temperatureC: number; precipitationMm: number; rains: boolean; source: string }
+  | {
+      ok: true;
+      date: string;
+      shift: Shift;
+      temperatureC: number;
+      precipitationMm: number;
+      rains: boolean;
+      source: string;
+    }
   | { ok: false; reason: string; source: string };
 
 /** Lógica de la tool, separada para usarla desde otras tools y tests. */
-export async function forecastForShift(date: string, shift: Shift, today = todayInBuenosAires()): Promise<ForecastResult> {
+export async function forecastForShift(
+  date: string,
+  shift: Shift,
+  today = todayInBuenosAires(),
+): Promise<ForecastResult> {
   const ahead = daysBetween(today, date);
   if (ahead > MAX_FORECAST_DAYS) {
-    return { ok: false, reason: `la fecha está a ${ahead} días y el pronóstico llega hasta ${MAX_FORECAST_DAYS}`, source: OPEN_METEO_URL };
+    return {
+      ok: false,
+      reason: `la fecha está a ${ahead} días y el pronóstico llega hasta ${MAX_FORECAST_DAYS}`,
+      source: OPEN_METEO_URL,
+    };
   }
   if (ahead < -MAX_PAST_DAYS) {
     return { ok: false, reason: `no hay datos de clima de hace más de ${MAX_PAST_DAYS} días`, source: OPEN_METEO_URL };
@@ -36,7 +52,8 @@ export async function forecastForShift(date: string, shift: Shift, today = today
   if (!result.ok) return { ok: false, reason: describeFailure(result), source: OPEN_METEO_URL };
 
   const weather = summarizeShiftWeather(result.data.hourly, shift, restaurant.hours);
-  if (!weather) return { ok: false, reason: "Open-Meteo no trajo datos para las horas del turno", source: OPEN_METEO_URL };
+  if (!weather)
+    return { ok: false, reason: "Open-Meteo no trajo datos para las horas del turno", source: OPEN_METEO_URL };
 
   return {
     ok: true,

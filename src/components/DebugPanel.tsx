@@ -28,7 +28,9 @@ export function DebugPanel({ message, onClose }: { message: UIMessage | null; on
         </div>
         <div id="tr">
           {!message || !meta ? (
-            <p className="note">Hacé una pregunta y acá vas a ver qué tools eligió el modelo, con qué datos y cuánto tardaron.</p>
+            <p className="note">
+              Hacé una pregunta y acá vas a ver qué tools eligió el modelo, con qué datos y cuánto tardaron.
+            </p>
           ) : (
             <>
               <div className="nums">
@@ -39,14 +41,20 @@ export function DebugPanel({ message, onClose }: { message: UIMessage | null; on
                   <b>{meta.outputTokens === null ? "–" : formatNumber(meta.outputTokens)}</b>tokens de salida
                 </div>
                 <div>
-                  <b>{meta.durationMs === null ? "–" : formatNumber(Math.round(meta.durationMs / 100) / 10)}</b>segundos en total
+                  <b>{meta.durationMs === null ? "–" : formatNumber(Math.round(meta.durationMs / 100) / 10)}</b>segundos
+                  en total
                 </div>
               </div>
               <div>
                 <h3>{tools.length ? "Tools que eligió, en orden" : "No llamó ninguna tool"}</h3>
                 {tools.map((part) => {
                   const ms = latency.get(part.toolCallId);
-                  const output = part.state === "output-available" ? part.output : part.state === "output-error" ? { error: part.errorText } : null;
+                  const output =
+                    part.state === "output-available"
+                      ? part.output
+                      : part.state === "output-error"
+                        ? { error: part.errorText }
+                        : null;
                   const bad = part.state === "output-error" || (output as { ok?: boolean } | null)?.ok === false;
                   return (
                     <details key={part.toolCallId} className={bad ? "bad" : undefined}>

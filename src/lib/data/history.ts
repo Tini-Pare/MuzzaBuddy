@@ -38,7 +38,9 @@ export async function loadHistory(): Promise<HistoryRow[]> {
   if (cached) return cached;
   const { data, error } = await getSupabase()
     .from("shift_history")
-    .select("shift_date, shift, temperature_c, precipitation_mm, is_holiday, is_big_match, shift_product_sales(units_sold, products(name))")
+    .select(
+      "shift_date, shift, temperature_c, precipitation_mm, is_holiday, is_big_match, shift_product_sales(units_sold, products(name))",
+    )
     .eq("restaurant_id", DEMO_RESTAURANT_ID)
     // Supabase devuelve hasta 1000 filas (un año son ~730): se piden las más
     // nuevas, para que importar ventas viejas no deje afuera las recientes.

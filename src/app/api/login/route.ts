@@ -29,7 +29,10 @@ export async function POST(req: Request) {
     if (!(await checkCredentials(username, password))) {
       return Response.json({ error: "El usuario o la contraseña no son correctos." }, { status: 401 });
     }
-    (await cookies()).set(SESSION_COOKIE, createSessionToken(username), { ...sessionCookieOptions, maxAge: SESSION_SECONDS });
+    (await cookies()).set(SESSION_COOKIE, createSessionToken(username), {
+      ...sessionCookieOptions,
+      maxAge: SESSION_SECONDS,
+    });
   } catch (err) {
     console.error("[login] no se pudo iniciar sesión", err);
     return Response.json({ error: "No pude comprobar tu cuenta. Probá de nuevo en un momento." }, { status: 500 });

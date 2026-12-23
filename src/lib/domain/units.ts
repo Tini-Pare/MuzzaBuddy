@@ -6,10 +6,38 @@ export type IngredientUnitInfo = { unit: BaseUnit; packSize: number | null; pack
 
 export type Conversion = { ok: true; quantity: number } | { ok: false; reason: string };
 
-const WEIGHT: Record<string, number> = { kg: 1, kilo: 1, kilos: 1, kilogramo: 1, kilogramos: 1, g: 0.001, gr: 0.001, grs: 0.001, gramo: 0.001, gramos: 0.001 };
+const WEIGHT: Record<string, number> = {
+  kg: 1,
+  kilo: 1,
+  kilos: 1,
+  kilogramo: 1,
+  kilogramos: 1,
+  g: 0.001,
+  gr: 0.001,
+  grs: 0.001,
+  gramo: 0.001,
+  gramos: 0.001,
+};
 const VOLUME: Record<string, number> = { l: 1, lt: 1, litro: 1, litros: 1, ml: 0.001, cc: 0.001 };
 const UNITS = ["unidad", "unidades", "u", "un", "caja", "cajas"];
-const PACKS = ["bolsa", "bolsas", "barra", "barras", "horma", "hormas", "lata", "latas", "paquete", "paquetes", "pack", "packs", "cajon", "cajones", "bulto", "bultos"];
+const PACKS = [
+  "bolsa",
+  "bolsas",
+  "barra",
+  "barras",
+  "horma",
+  "hormas",
+  "lata",
+  "latas",
+  "paquete",
+  "paquetes",
+  "pack",
+  "packs",
+  "cajon",
+  "cajones",
+  "bulto",
+  "bultos",
+];
 
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
@@ -20,10 +48,15 @@ const round3 = (x: number) => Math.round(x * 1000) / 1000;
  */
 export function toBaseUnit(quantity: number, unitInput: string, info: IngredientUnitInfo): Conversion {
   const unit = normalize(unitInput);
-  if (!Number.isFinite(quantity) || quantity < 0) return { ok: false, reason: "la cantidad tiene que ser un número positivo" };
+  if (!Number.isFinite(quantity) || quantity < 0)
+    return { ok: false, reason: "la cantidad tiene que ser un número positivo" };
 
   if (PACKS.includes(unit)) {
-    if (!info.packSize) return { ok: false, reason: "ese insumo no se compra por bolsa, barra ni lata; decime la cantidad en kg o unidades" };
+    if (!info.packSize)
+      return {
+        ok: false,
+        reason: "ese insumo no se compra por bolsa, barra ni lata; decime la cantidad en kg o unidades",
+      };
     return { ok: true, quantity: round3(quantity * info.packSize) };
   }
   if (info.unit === "kg" && unit in WEIGHT) return { ok: true, quantity: round3(quantity * WEIGHT[unit]) };

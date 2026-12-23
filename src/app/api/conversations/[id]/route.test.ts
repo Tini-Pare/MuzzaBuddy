@@ -13,7 +13,8 @@ vi.mock("@/lib/chatStore", () => ({
 vi.mock("@/lib/session", () => ({ denyWithoutSession: () => null }));
 
 const ID = "3f0c1f8e-6f5b-4c1e-9a52-0d9a3c1b7e11";
-const call = (id: string) => DELETE(new Request("http://localhost", { method: "DELETE" }), { params: Promise.resolve({ id }) });
+const call = (id: string) =>
+  DELETE(new Request("http://localhost", { method: "DELETE" }), { params: Promise.resolve({ id }) });
 
 describe("DELETE /api/conversations/[id]", () => {
   beforeEach(() => {
@@ -69,7 +70,9 @@ describe("GET /api/conversations/[id]", () => {
 
 describe("PATCH /api/conversations/[id]", () => {
   const rename = (id: string, body: unknown) =>
-    PATCH(new Request("http://localhost", { method: "PATCH", body: JSON.stringify(body) }), { params: Promise.resolve({ id }) });
+    PATCH(new Request("http://localhost", { method: "PATCH", body: JSON.stringify(body) }), {
+      params: Promise.resolve({ id }),
+    });
 
   beforeEach(() => {
     renameConversation.mockReset().mockResolvedValue(true);

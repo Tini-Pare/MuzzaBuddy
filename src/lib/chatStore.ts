@@ -125,6 +125,9 @@ export async function saveFeedback(messageId: string, rating: 1 | -1 | 0, commen
   }
   const { error } = await supabase
     .from("message_feedback")
-    .upsert({ message_id: messageId, rating, comment, updated_at: new Date().toISOString() }, { onConflict: "message_id" });
+    .upsert(
+      { message_id: messageId, rating, comment, updated_at: new Date().toISOString() },
+      { onConflict: "message_id" },
+    );
   if (error) throw error;
 }

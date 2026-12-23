@@ -21,6 +21,12 @@ export async function POST(req: Request) {
     return Response.json(result, { status: result.ok ? 200 : 422 });
   } catch (err) {
     console.error("[sales/import] no se pudo importar", err);
-    return Response.json({ error: "No pude leer o guardar las ventas. Probá de nuevo: importar dos veces el mismo archivo no duplica nada." }, { status: 500 });
+    return Response.json(
+      {
+        error:
+          "No pude leer o guardar las ventas. Probá de nuevo: importar dos veces el mismo archivo no duplica nada.",
+      },
+      { status: 500 },
+    );
   }
 }

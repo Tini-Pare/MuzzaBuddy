@@ -12,7 +12,9 @@ export type Session = { username: string };
 const sign = (payload: string, secret: string) => createHmac("sha256", secret).update(payload).digest();
 
 export function createSessionToken(username: string, now = Date.now()): string {
-  const payload = Buffer.from(JSON.stringify({ username, expiresAt: now + SESSION_SECONDS * 1000 })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ username, expiresAt: now + SESSION_SECONDS * 1000 })).toString(
+    "base64url",
+  );
   return `${payload}.${sign(payload, getEnv().SESSION_SECRET).toString("base64url")}`;
 }
 
@@ -25,7 +27,10 @@ export function readSessionToken(token: string | undefined, now = Date.now()): S
   // timingSafeEqual tarda lo mismo coincida o no, así no da pistas de la firma.
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
   // Con la firma verificada, el contenido lo escribió este servidor.
-  const { username, expiresAt } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { username: string; expiresAt: number };
+  const { username, expiresAt } = JSON.parse(Buffer.from(payload, "base64url").toString()) as {
+    username: string;
+    expiresAt: number;
+  };
   return expiresAt > now ? { username } : null;
 }
 
@@ -37,7 +42,10 @@ export const sessionCookieOptions = {
 } as const;
 
 function cookieFrom(req: Request, name: string): string | undefined {
-  const pair = req.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${name}=`));
+  const pair = req.headers
+    .get("cookie")
+    ?.split(/;\s*/)
+    .find((c) => c.startsWith(`${name}=`));
   return pair?.slice(name.length + 1);
 }
 

@@ -5,7 +5,9 @@ describe("classifyMatch", () => {
   it("la Selección, el Superclásico y las finales son de importancia alta", () => {
     expect(classifyMatch({ home: "Argentina", away: "Uruguay", competition: "Amistoso" })).toBe("alta");
     expect(classifyMatch({ home: "River Plate", away: "Boca Juniors", competition: "Liga Profesional" })).toBe("alta");
-    expect(classifyMatch({ home: "A definir", away: "A definir", competition: "Final de la Copa Libertadores" })).toBe("alta");
+    expect(classifyMatch({ home: "A definir", away: "A definir", competition: "Final de la Copa Libertadores" })).toBe(
+      "alta",
+    );
   });
 
   it("otro partido de Boca o River es media, el resto no cuenta", () => {
@@ -16,7 +18,10 @@ describe("classifyMatch", () => {
 
 describe("buildMatch", () => {
   it("asigna el turno por la hora de inicio", () => {
-    const m = buildMatch({ kickoffLocal: "2026-06-22T14:00", home: "Argentina", away: "Austria", competition: "Mundial", source: "x" }, { mediodia: [11, 16], noche: [19, 24] });
+    const m = buildMatch(
+      { kickoffLocal: "2026-06-22T14:00", home: "Argentina", away: "Austria", competition: "Mundial", source: "x" },
+      { mediodia: [11, 16], noche: [19, 24] },
+    );
     expect(m?.shift).toBe("mediodia");
   });
 });

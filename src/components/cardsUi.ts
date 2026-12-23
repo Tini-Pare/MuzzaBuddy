@@ -74,7 +74,12 @@ export function packsLabel(packs: number, packLabel: string): string {
   return [String(packs), plural, ...rest].join(" ");
 }
 
-export function buyLabel(item: { toBuy: number; unit: string; packs: number | null; packLabel: string | null }): string {
+export function buyLabel(item: {
+  toBuy: number;
+  unit: string;
+  packs: number | null;
+  packLabel: string | null;
+}): string {
   return item.packs && item.packLabel ? packsLabel(item.packs, item.packLabel) : formatQty(item.toBuy, item.unit);
 }
 

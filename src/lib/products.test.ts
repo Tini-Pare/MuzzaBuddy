@@ -4,9 +4,17 @@ import { createProduct } from "./products";
 
 const FLOUR = "00000000-0000-4000-8000-0000000000d1";
 const insertProduct = vi.fn();
-vi.mock("@/lib/data/sales", () => ({ loadProducts: async () => [{ id: "p1", name: "Muzzarella" }, { id: "p2", name: "Jamón y morrones" }] }));
+vi.mock("@/lib/data/sales", () => ({
+  loadProducts: async () => [
+    { id: "p1", name: "Muzzarella" },
+    { id: "p2", name: "Jamón y morrones" },
+  ],
+}));
 vi.mock("@/lib/data/inventory", () => ({
-  loadIngredients: async () => [{ id: FLOUR, name: "Harina", unit: "kg" }, { id: "i2", name: "Muzzarella", unit: "kg" }],
+  loadIngredients: async () => [
+    { id: FLOUR, name: "Harina", unit: "kg" },
+    { id: "i2", name: "Muzzarella", unit: "kg" },
+  ],
   insertProduct: (...a: unknown[]) => insertProduct(...a),
 }));
 
@@ -25,7 +33,11 @@ describe("createProduct", () => {
   it.each([
     ["un nombre que ya se entiende como otro producto", { name: "Muzza", recipe: [flour] }, "Muzzarella"],
     ["un insumo que no existe", { name: "Rúcula", recipe: [{ ...flour, ingredientId: "otro" }] }, "ya no existe"],
-    ["un insumo nuevo que ya estaba con otro nombre", { name: "Rúcula", recipe: [{ ...arugula, newIngredient: { name: "muzza", unit: "kg" as const } }] }, "elegilo de la lista"],
+    [
+      "un insumo nuevo que ya estaba con otro nombre",
+      { name: "Rúcula", recipe: [{ ...arugula, newIngredient: { name: "muzza", unit: "kg" as const } }] },
+      "elegilo de la lista",
+    ],
     ["un insumo repetido", { name: "Rúcula", recipe: [arugula, arugula] }, "dos veces"],
     ["250 kg de harina por pizza", { name: "Rúcula", recipe: [{ ...flour, quantity: 25 }] }, "Revisá la unidad"],
   ])("rechaza %s", async (_, product, reason) => {

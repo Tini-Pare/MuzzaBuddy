@@ -19,6 +19,8 @@ describe("RestaurantSettings", () => {
   it("rechaza coordenadas imposibles y horas que no son enteras", () => {
     expect(RestaurantSettings.safeParse(ok).success).toBe(true);
     expect(RestaurantSettings.safeParse({ ...ok, lat: 120 }).success).toBe(false);
-    expect(RestaurantSettings.safeParse({ ...ok, hours: { mediodia: [11.5, 16], noche: [19, 24] } }).success).toBe(false);
+    expect(RestaurantSettings.safeParse({ ...ok, hours: { mediodia: [11.5, 16], noche: [19, 24] } }).success).toBe(
+      false,
+    );
   });
 });

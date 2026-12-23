@@ -48,5 +48,14 @@ async function ConversationLoader({ searchParams }: { searchParams: SearchParams
     loadError = true;
   }
 
-  return <Chat key={c} id={c} initialMessages={initialMessages} conversations={conversations} loadError={loadError} initialFeedback={feedback} />;
+  return (
+    <Chat
+      key={c}
+      id={c}
+      initialMessages={initialMessages}
+      conversations={conversations}
+      loadError={loadError}
+      initialFeedback={feedback}
+    />
+  );
 }

@@ -8,7 +8,7 @@ export const predictDemand = tool({
     "No sabe de otros días ni de cierres que se hayan hablado: para el total o los sabores de varios días usá buildShoppingList (pizzasByFlavor), o su resultado si ya está en la charla. Consulta sola el clima, los feriados y los partidos, " +
     "y calcula con el historial de ventas del local: base = promedio de los últimos turnos normales del mismo día y turno, " +
     "por un factor de cada condición (lluvia, frío, feriado, partido importante). " +
-    "Usá scenario solo si el usuario pregunta por un caso hipotético (\"¿y si llueve?\"); si no, dejalo vacío.",
+    'Usá scenario solo si el usuario pregunta por un caso hipotético ("¿y si llueve?"); si no, dejalo vacío.',
   inputSchema: z.object({
     date: z.iso.date().describe("Fecha, formato YYYY-MM-DD"),
     shift: z
@@ -25,5 +25,6 @@ export const predictDemand = tool({
       .optional()
       .describe("Condiciones forzadas para un escenario hipotético"),
   }),
-  execute: async ({ date, shift, scenario }) => (shift ? forecastShift(date, shift, scenario) : forecastDay(date, scenario)),
+  execute: async ({ date, shift, scenario }) =>
+    shift ? forecastShift(date, shift, scenario) : forecastDay(date, scenario),
 });

@@ -50,8 +50,16 @@ export function resolveSales(sales: SaleInput[], products: Product[]) {
   return { lines: [...byProduct.values()], notRecognized };
 }
 
-export async function saveShiftSales(date: string, shift: Shift, sales: SaleInput[], orders: number | undefined, confirm: boolean, today = todayInBuenosAires()): Promise<SaveSalesResult> {
-  if (daysBetween(today, date) > 0) return { ok: false, reason: "no se pueden cargar ventas de un turno que todavía no pasó" };
+export async function saveShiftSales(
+  date: string,
+  shift: Shift,
+  sales: SaleInput[],
+  orders: number | undefined,
+  confirm: boolean,
+  today = todayInBuenosAires(),
+): Promise<SaveSalesResult> {
+  if (daysBetween(today, date) > 0)
+    return { ok: false, reason: "no se pueden cargar ventas de un turno que todavía no pasó" };
 
   let products: Product[];
   try {
@@ -71,8 +79,13 @@ export async function saveShiftSales(date: string, shift: Shift, sales: SaleInpu
       ok: true,
       saved: false,
       ...base,
-      warnings: ordersEstimated ? [`No me dijiste los pedidos: estimo ${ordersCount} (${PIZZAS_PER_ORDER} pizzas por pedido).`] : [],
-      nextStep: lines.length === 0 ? "No entendí ningún sabor: pedí que lo diga de otra forma." : "Repetí lo que entendiste y pedí confirmación antes de guardar.",
+      warnings: ordersEstimated
+        ? [`No me dijiste los pedidos: estimo ${ordersCount} (${PIZZAS_PER_ORDER} pizzas por pedido).`]
+        : [],
+      nextStep:
+        lines.length === 0
+          ? "No entendí ningún sabor: pedí que lo diga de otra forma."
+          : "Repetí lo que entendiste y pedí confirmación antes de guardar.",
     };
   }
 
@@ -102,14 +115,21 @@ export async function saveShiftSales(date: string, shift: Shift, sales: SaleInpu
   return { ok: true, saved: true, ...base, warnings, nextStep: "Ventas guardadas. Ofrecé el resumen del turno." };
 }
 
-export type SummaryResult = ({ ok: true; listId: string | null; sources: string[] } & DailySummary) | { ok: false; reason: string };
+export type SummaryResult =
+  ({ ok: true; listId: string | null; sources: string[] } & DailySummary) | { ok: false; reason: string };
 
-export type DaySummaryResult = ({ ok: true; sources: string[]; warnings: string[] } & DaySummary) | { ok: false; reason: string };
+export type DaySummaryResult =
+  ({ ok: true; sources: string[]; warnings: string[] } & DaySummary) | { ok: false; reason: string };
 
 export async function dailySummary(date: string, shift: Shift): Promise<SummaryResult> {
   let sold, list, recipes, ingredients;
   try {
-    [sold, list, recipes, ingredients] = await Promise.all([loadShiftSales(date, shift), loadLatestShoppingList(date, shift), loadRecipes(), loadIngredients()]);
+    [sold, list, recipes, ingredients] = await Promise.all([
+      loadShiftSales(date, shift),
+      loadLatestShoppingList(date, shift),
+      loadRecipes(),
+      loadIngredients(),
+    ]);
   } catch {
     return { ok: false, reason: "no pude leer los datos del turno de la base" };
   }
@@ -117,7 +137,9 @@ export async function dailySummary(date: string, shift: Shift): Promise<SummaryR
 
   let predicted: Record<string, number>;
   let predictedFrom: "lista guardada" | "calculado ahora";
-  const saved = (list?.forecast as Record<string, { products?: { product: string; predicted: number }[] }> | undefined)?.[shift];
+  const saved = (
+    list?.forecast as Record<string, { products?: { product: string; predicted: number }[] }> | undefined
+  )?.[shift];
   if (saved?.products) {
     predicted = Object.fromEntries(saved.products.map((p) => [p.product, p.predicted]));
     predictedFrom = "lista guardada";

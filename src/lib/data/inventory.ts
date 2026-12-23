@@ -41,7 +41,11 @@ export async function loadRecipes(): Promise<Recipes> {
     .eq("products.active", true);
   if (error) throw error;
   const recipes: Recipes = {};
-  for (const row of (data ?? []) as unknown as { quantity: number; products: { name: string }; ingredients: { name: string } }[]) {
+  for (const row of (data ?? []) as unknown as {
+    quantity: number;
+    products: { name: string };
+    ingredients: { name: string };
+  }[]) {
     (recipes[row.products.name] ??= {})[row.ingredients.name] = Number(row.quantity);
   }
   return recipes;

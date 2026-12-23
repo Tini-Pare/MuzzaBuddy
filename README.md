@@ -164,6 +164,7 @@ Base de datos (en el SQL Editor de Supabase, en este orden):
 npm run create-user -- test_admin   # crea la cuenta y pide la contraseña
 npm run dev    # http://localhost:3000
 npm test       # Vitest, sin red
+npm run format # ordena el formato del código con Prettier
 npx tsx scripts/evaluate-demand.ts            # error de la predicción
 npx tsx scripts/generate-seed.ts > supabase/seed.sql   # regenerar los datos
 ```

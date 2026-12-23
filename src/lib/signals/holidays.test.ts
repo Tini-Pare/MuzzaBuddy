@@ -35,4 +35,3 @@ describe("holidayOn", () => {
     expect(await holidayOn("2026-12-25")).toMatchObject({ ok: false, reason: expect.stringContaining("formato") });
   });
 });
-

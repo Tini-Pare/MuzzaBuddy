@@ -20,7 +20,9 @@ export function getEnv(): Env {
   const parsed = EnvSchema.safeParse(process.env);
   if (!parsed.success) {
     const missing = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
-    throw new Error(`Faltan o son inválidas estas variables de entorno: ${missing}. Revisá .env.local (ver .env.example).`);
+    throw new Error(
+      `Faltan o son inválidas estas variables de entorno: ${missing}. Revisá .env.local (ver .env.example).`,
+    );
   }
   cached = parsed.data;
   return cached;

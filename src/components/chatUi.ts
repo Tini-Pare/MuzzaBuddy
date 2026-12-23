@@ -8,7 +8,8 @@ export type InputCheck = { ok: true; text: string } | { ok: false; reason: "empt
 export function checkInput(raw: string): InputCheck {
   const text = raw.trim();
   if (text.length === 0) return { ok: false, reason: "empty" };
-  if (text.length > MAX_MESSAGE_CHARS) return { ok: false, reason: "too_long", excess: text.length - MAX_MESSAGE_CHARS };
+  if (text.length > MAX_MESSAGE_CHARS)
+    return { ok: false, reason: "too_long", excess: text.length - MAX_MESSAGE_CHARS };
   return { ok: true, text };
 }
 
@@ -19,11 +20,15 @@ const nf = new Intl.NumberFormat("es-AR");
 export function inputHint(raw: string, triedEmpty: boolean): { text: string; bad: boolean } {
   const check = checkInput(raw);
   if (!check.ok && check.reason === "too_long") {
-    return { text: `Te pasaste por ${nf.format(check.excess ?? 0)} caracteres. El máximo es ${nf.format(MAX_MESSAGE_CHARS)}.`, bad: true };
+    return {
+      text: `Te pasaste por ${nf.format(check.excess ?? 0)} caracteres. El máximo es ${nf.format(MAX_MESSAGE_CHARS)}.`,
+      bad: true,
+    };
   }
   if (!check.ok && triedEmpty) return { text: "Escribí un mensaje antes de enviar.", bad: true };
   const len = raw.trim().length;
-  if (len > MAX_MESSAGE_CHARS * 0.8) return { text: `${nf.format(len)} de ${nf.format(MAX_MESSAGE_CHARS)} caracteres`, bad: false };
+  if (len > MAX_MESSAGE_CHARS * 0.8)
+    return { text: `${nf.format(len)} de ${nf.format(MAX_MESSAGE_CHARS)} caracteres`, bad: false };
   return { text: "Enter envía. Shift + Enter hace un salto de línea.", bad: false };
 }
 

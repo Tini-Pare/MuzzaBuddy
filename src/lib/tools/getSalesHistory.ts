@@ -2,13 +2,26 @@ import { tool } from "ai";
 import { z } from "zod";
 import { loadHistory } from "@/lib/data/history";
 import type { Shift } from "@/lib/domain/dates";
-import { groupSales, summarizeSales, type GroupedSales, type SalesFilters, type SalesSummary } from "@/lib/domain/salesHistory";
+import {
+  groupSales,
+  summarizeSales,
+  type GroupedSales,
+  type SalesFilters,
+  type SalesSummary,
+} from "@/lib/domain/salesHistory";
 
 const DAYS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"] as const;
 
-export type SalesHistoryResult = ({ ok: true; source: string } & SalesSummary & Partial<GroupedSales>) | { ok: false; reason: string };
+export type SalesHistoryResult =
+  ({ ok: true; source: string } & SalesSummary & Partial<GroupedSales>) | { ok: false; reason: string };
 
-export async function salesHistory(input: { from?: string; to?: string; shift?: Shift; day?: (typeof DAYS)[number]; groupBy?: "sabor" | "dia" | "mes" }): Promise<SalesHistoryResult> {
+export async function salesHistory(input: {
+  from?: string;
+  to?: string;
+  shift?: Shift;
+  day?: (typeof DAYS)[number];
+  groupBy?: "sabor" | "dia" | "mes";
+}): Promise<SalesHistoryResult> {
   const { from, to, shift, day, groupBy } = input;
   if (from && to && from > to) return { ok: false, reason: "la fecha de inicio es posterior a la de fin" };
   const filters: SalesFilters = { from, to, shift, dayOfWeek: day ? DAYS.indexOf(day) + 1 : undefined };
@@ -36,7 +49,10 @@ export const getSalesHistory = tool({
     to: z.iso.date().optional().describe("Hasta esta fecha inclusive, formato YYYY-MM-DD"),
     shift: z.enum(["mediodia", "noche"]).optional().describe("Solo este turno"),
     day: z.enum(DAYS).optional().describe("Solo este día de la semana"),
-    groupBy: z.enum(["sabor", "dia", "mes"]).optional().describe("Qué comparar: sabores (por defecto), días de la semana o meses"),
+    groupBy: z
+      .enum(["sabor", "dia", "mes"])
+      .optional()
+      .describe("Qué comparar: sabores (por defecto), días de la semana o meses"),
   }),
   execute: async (input) => salesHistory(input),
 });

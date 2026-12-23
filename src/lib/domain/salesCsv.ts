@@ -45,7 +45,13 @@ export function decodeCsv(bytes: ArrayBuffer): string {
   }
 }
 
-const cellsOf = (line: string, separator: string) => line.split(separator).map((c) => c.trim().replace(/^"(.*)"$/, "$1").trim());
+const cellsOf = (line: string, separator: string) =>
+  line.split(separator).map((c) =>
+    c
+      .trim()
+      .replace(/^"(.*)"$/, "$1")
+      .trim(),
+  );
 
 export function parseSalesCsv(text: string, products: string[], today: string): ParsedCsv {
   const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
@@ -54,7 +60,15 @@ export function parseSalesCsv(text: string, products: string[], today: string): 
   const columns = cellsOf(header, separator).map(normalize);
   const missing = CSV_COLUMNS.filter((c) => !columns.includes(c));
   if (missing.length > 0) {
-    return { shifts: [], errors: [{ message: `En la primera fila falta${missing.length > 1 ? "n las columnas" : " la columna"} ${missing.join(", ")}`, lines: [1] }] };
+    return {
+      shifts: [],
+      errors: [
+        {
+          message: `En la primera fila falta${missing.length > 1 ? "n las columnas" : " la columna"} ${missing.join(", ")}`,
+          lines: [1],
+        },
+      ],
+    };
   }
 
   // Los errores iguales se juntan: un producto mal escrito puede estar en 300 filas.
@@ -80,9 +94,13 @@ export function parseSalesCsv(text: string, products: string[], today: string): 
     if (shift !== "mediodia" && shift !== "noche") return fail("El turno tiene que ser mediodia o noche");
 
     if (!productText) return fail("Falta el producto");
-    if (!productNames.has(productText)) productNames.set(productText, matchName(productText, products, PRODUCT_ALIASES));
+    if (!productNames.has(productText))
+      productNames.set(productText, matchName(productText, products, PRODUCT_ALIASES));
     const product = productNames.get(productText);
-    if (!product) return fail(`No hay un producto llamado "${productText.slice(0, 60)}": revisá el nombre o agregalo con "Nuevo producto"`);
+    if (!product)
+      return fail(
+        `No hay un producto llamado "${productText.slice(0, 60)}": revisá el nombre o agregalo con "Nuevo producto"`,
+      );
 
     const units = /^\d+$/.test(unitsText) ? Number(unitsText) : NaN;
     if (!(units <= MAX_UNITS)) return fail(`Las unidades tienen que ser un número entero entre 0 y ${MAX_UNITS}`);
@@ -95,7 +113,8 @@ export function parseSalesCsv(text: string, products: string[], today: string): 
   });
 
   if (rows === 0) errors.set("El archivo no tiene ventas: agregá una fila por producto y turno", []);
-  if (rows > MAX_CSV_ROWS) errors.set(`El archivo tiene ${rows} filas y el máximo es ${MAX_CSV_ROWS}: partilo en dos`, []);
+  if (rows > MAX_CSV_ROWS)
+    errors.set(`El archivo tiene ${rows} filas y el máximo es ${MAX_CSV_ROWS}: partilo en dos`, []);
   return {
     shifts: [...shifts.values()].sort((a, b) => a.date.localeCompare(b.date) || a.shift.localeCompare(b.shift)),
     errors: [...errors].map(([message, lines]) => ({ message, lines })),

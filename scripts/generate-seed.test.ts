@@ -63,7 +63,15 @@ describe("generateShiftHistory", () => {
 
 describe("splitByFlavor", () => {
   it("reparte exactamente el total", () => {
-    const w = flavorWeights({ shift: "noche", dayOfWeek: 5, weekIndex: 0, temperatureC: 10, precipitationMm: 0, isHoliday: false, isBigMatch: true });
+    const w = flavorWeights({
+      shift: "noche",
+      dayOfWeek: 5,
+      weekIndex: 0,
+      temperatureC: 10,
+      precipitationMm: 0,
+      isHoliday: false,
+      isBigMatch: true,
+    });
     const out = splitByFlavor(137, w, mulberry32(1));
     expect(Object.values(out).reduce((a, b) => a + b, 0)).toBe(137);
   });

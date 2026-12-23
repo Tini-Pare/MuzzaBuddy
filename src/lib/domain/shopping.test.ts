@@ -48,7 +48,10 @@ describe("buildShoppingPlan", () => {
 describe("stockAnswer", () => {
   // harina: 80 pizzas × 0,25 = 20 kg, 22 con margen
   const answer = (stock: number, input = "harina") =>
-    stockAnswer(buildShoppingPlan({ Muzzarella: 60, Fugazzeta: 20 }, recipes, [{ ...ingredients[0], stock }], 0.1), input);
+    stockAnswer(
+      buildShoppingPlan({ Muzzarella: 60, Fugazzeta: 20 }, recipes, [{ ...ingredients[0], stock }], 0.1),
+      input,
+    );
 
   it("dice si alcanza, si alcanza sin el margen o si no alcanza", () => {
     expect(answer(22)).toBe("Alcanza. Harina: se estima usar 22 kg (con 10 % de margen) y hay 22 kg.");
@@ -57,7 +60,9 @@ describe("stockAnswer", () => {
   });
 
   it("entiende el insumo aunque esté mal escrito", () => {
-    expect(stockAnswer(buildShoppingPlan({ Muzzarella: 60 }, recipes, ingredients), "muzzarela")).toMatch(/^Alcanza\. Muzzarella:/);
+    expect(stockAnswer(buildShoppingPlan({ Muzzarella: 60 }, recipes, ingredients), "muzzarela")).toMatch(
+      /^Alcanza\. Muzzarella:/,
+    );
   });
 
   it("si el insumo no está en las recetas, no dice si alcanza", () => {
@@ -67,9 +72,16 @@ describe("stockAnswer", () => {
 
 describe("sumPizzas", () => {
   it("suma los sabores de varios turnos", () => {
-    expect(sumPizzas([
-      { products: [{ product: "Muzzarella", predicted: 10 }] },
-      { products: [{ product: "Muzzarella", predicted: 5 }, { product: "Napolitana", predicted: 3 }] },
-    ])).toEqual({ Muzzarella: 15, Napolitana: 3 });
+    expect(
+      sumPizzas([
+        { products: [{ product: "Muzzarella", predicted: 10 }] },
+        {
+          products: [
+            { product: "Muzzarella", predicted: 5 },
+            { product: "Napolitana", predicted: 3 },
+          ],
+        },
+      ]),
+    ).toEqual({ Muzzarella: 15, Napolitana: 3 });
   });
 });

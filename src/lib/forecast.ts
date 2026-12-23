@@ -7,7 +7,14 @@ import { gatherSignals, type Signals } from "@/lib/signals/gather";
 export type Scenario = Partial<Record<Condition, boolean>>;
 
 export type ForecastOutcome =
-  | ({ ok: true; dayName: string; signals: Pick<Signals, "weather" | "holiday" | "matches">; scenario: Scenario; sources: string[]; warnings: string[] } & DemandForecast)
+  | ({
+      ok: true;
+      dayName: string;
+      signals: Pick<Signals, "weather" | "holiday" | "matches">;
+      scenario: Scenario;
+      sources: string[];
+      warnings: string[];
+    } & DemandForecast)
   | { ok: false; reason: string };
 
 /** Los dos turnos de un día y su suma. Si un turno no se pudo predecir, no está en `shifts` y se avisa. */
@@ -44,7 +51,8 @@ export async function forecastShift(date: string, shift: Shift, scenario: Scenar
   }
 
   const forecast = predictDemand(history, { date, shift, conditions });
-  if (!forecast) return { ok: false, reason: `no hay ventas registradas de un ${dayName(isoDayOfWeek(date))} ${shift}` };
+  if (!forecast)
+    return { ok: false, reason: `no hay ventas registradas de un ${dayName(isoDayOfWeek(date))} ${shift}` };
 
   const { weather, holiday, matches, sources, warnings } = signals;
   return {
@@ -64,7 +72,9 @@ export async function forecastShift(date: string, shift: Shift, scenario: Scenar
  * distinto y la media no sirve para preparar ninguno de los dos.
  */
 export async function forecastDay(date: string, scenario: Scenario = {}): Promise<DayForecastOutcome> {
-  const results = await Promise.all(SHIFTS.map(async (shift) => ({ shift, outcome: await forecastShift(date, shift, scenario) })));
+  const results = await Promise.all(
+    SHIFTS.map(async (shift) => ({ shift, outcome: await forecastShift(date, shift, scenario) })),
+  );
   const shifts = results.flatMap(({ outcome }) => (outcome.ok ? [outcome] : []));
   const failed = results.flatMap(({ shift, outcome }) => (outcome.ok ? [] : [{ shift, reason: outcome.reason }]));
   if (shifts.length === 0) return { ok: false, reason: [...new Set(failed.map((f) => f.reason))].join("; ") };

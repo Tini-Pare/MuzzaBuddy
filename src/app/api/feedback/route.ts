@@ -12,7 +12,8 @@ export async function POST(req: Request) {
   const denied = denyWithoutSession(req);
   if (denied) return denied;
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "La calificación no tiene el formato esperado." }, { status: 400 });
+  if (!parsed.success)
+    return Response.json({ error: "La calificación no tiene el formato esperado." }, { status: 400 });
   const { messageId, rating, comment } = parsed.data;
   try {
     await saveFeedback(messageId, rating, comment || null);

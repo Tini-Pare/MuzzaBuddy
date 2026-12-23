@@ -33,7 +33,10 @@ export async function PATCH(req: Request, { params }: Context) {
   if (!id.success) return Response.json({ error: "El id de la conversación no es válido." }, { status: 400 });
   const body = RenameSchema.safeParse(await req.json().catch(() => null));
   if (!body.success) {
-    return Response.json({ error: `El nombre tiene que tener entre 1 y ${MAX_TITLE_CHARS} caracteres.` }, { status: 400 });
+    return Response.json(
+      { error: `El nombre tiene que tener entre 1 y ${MAX_TITLE_CHARS} caracteres.` },
+      { status: 400 },
+    );
   }
   try {
     const found = await renameConversation(id.data, body.data.title);

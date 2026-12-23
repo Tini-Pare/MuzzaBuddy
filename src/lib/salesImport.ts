@@ -16,7 +16,8 @@ export type ImportSummary = {
   replaced: { date: string; shift: Shift }[];
 };
 
-export type ImportResult = { ok: true; saved: boolean; summary: ImportSummary; warnings: string[] } | { ok: false; errors: CsvError[] };
+export type ImportResult =
+  { ok: true; saved: boolean; summary: ImportSummary; warnings: string[] } | { ok: false; errors: CsvError[] };
 
 /**
  * Importa un CSV de ventas en dos pasos. Con confirm: false solo lo lee y dice
@@ -25,7 +26,11 @@ export type ImportResult = { ok: true; saved: boolean; summary: ImportSummary; w
  */
 export async function importSales(csv: string, confirm: boolean, today = todayInBuenosAires()): Promise<ImportResult> {
   const products = await loadProducts();
-  const { shifts, errors } = parseSalesCsv(csv, products.map((p) => p.name), today);
+  const { shifts, errors } = parseSalesCsv(
+    csv,
+    products.map((p) => p.name),
+    today,
+  );
   if (errors.length > 0) return { ok: false, errors };
 
   const from = shifts[0].date;
@@ -34,7 +39,8 @@ export async function importSales(csv: string, confirm: boolean, today = todayIn
   const stored = new Map((await loadStoredShifts(from, to)).map((s) => [key(s), s]));
 
   const units = new Map<string, number>();
-  for (const s of shifts) for (const [product, n] of Object.entries(s.sales)) units.set(product, (units.get(product) ?? 0) + n);
+  for (const s of shifts)
+    for (const [product, n] of Object.entries(s.sales)) units.set(product, (units.get(product) ?? 0) + n);
   const summary: ImportSummary = {
     from,
     to,
@@ -75,6 +81,9 @@ export async function importSales(csv: string, confirm: boolean, today = todayIn
   await saveShifts(records, new Set([...stored.values()].map((s) => s.id)));
   clearHistoryCache();
   const warnings = [...signals.warnings];
-  if (withoutWeather > 0) warnings.push(`${withoutWeather === 1 ? "Un turno quedó" : `${withoutWeather} turnos quedaron`} sin clima real: se guardaron con 18 °C y sin lluvia.`);
+  if (withoutWeather > 0)
+    warnings.push(
+      `${withoutWeather === 1 ? "Un turno quedó" : `${withoutWeather} turnos quedaron`} sin clima real: se guardaron con 18 °C y sin lluvia.`,
+    );
   return { ok: true, saved: true, summary, warnings };
 }

@@ -19,7 +19,11 @@ export type Signals = {
  * lo que hay en vez de cortarse.
  */
 export async function gatherSignals(date: string, shift: Shift): Promise<Signals> {
-  const [weather, holiday, matches] = await Promise.all([forecastForShift(date, shift), holidayOn(date), matchesOn(date)]);
+  const [weather, holiday, matches] = await Promise.all([
+    forecastForShift(date, shift),
+    holidayOn(date),
+    matchesOn(date),
+  ]);
   const warnings: string[] = [];
   const sources: string[] = [];
 

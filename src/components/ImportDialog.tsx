@@ -20,7 +20,10 @@ const TEMPLATE_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF$
 const MAX_LINES = 8;
 
 type Preview = Extract<ImportResult, { ok: true }>;
-type Step = { name: "guide"; errors?: CsvError[]; problem?: string } | { name: "preview"; csv: string; result: Preview; problem?: string } | { name: "done"; result: Preview };
+type Step =
+  | { name: "guide"; errors?: CsvError[]; problem?: string }
+  | { name: "preview"; csv: string; result: Preview; problem?: string }
+  | { name: "done"; result: Preview };
 
 const day = (iso: string) => iso.split("-").reverse().map(Number).join("/");
 
@@ -48,7 +51,8 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-    if (file.size > MAX_CSV_CHARS) return setStep({ name: "guide", problem: "El archivo pesa más de 1 MB. Partilo en dos." });
+    if (file.size > MAX_CSV_CHARS)
+      return setStep({ name: "guide", problem: "El archivo pesa más de 1 MB. Partilo en dos." });
     setBusy(true);
     const csv = decodeCsv(await file.arrayBuffer());
     const answer = await postJson<ImportResult>("/api/sales/import", { csv, confirm: false });
@@ -78,7 +82,10 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
 
         {step.name === "guide" && (
           <>
-            <p className="help">Subí un archivo CSV con una fila por producto y turno. En Excel o Google Sheets se guarda con Archivo → Descargar o Guardar como → CSV.</p>
+            <p className="help">
+              Subí un archivo CSV con una fila por producto y turno. En Excel o Google Sheets se guarda con Archivo →
+              Descargar o Guardar como → CSV.
+            </p>
             <table>
               <thead>
                 <tr>
@@ -100,7 +107,10 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
             <a className="link" href={TEMPLATE_HREF} download="plantilla-ventas.csv">
               Descargar la plantilla
             </a>
-            <p className="help">El clima y los feriados los completo yo. Entran ventas de hasta un año atrás. Si un sabor es nuevo, agregalo antes con “Nuevo producto”.</p>
+            <p className="help">
+              El clima y los feriados los completo yo. Entran ventas de hasta un año atrás. Si un sabor es nuevo,
+              agregalo antes con “Nuevo producto”.
+            </p>
             {step.problem && (
               <p className="problem" role="alert">
                 {step.problem}
@@ -135,8 +145,12 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
         {step.name === "preview" && (
           <>
             <p>
-              Leí <b>{step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}</b>
-              {step.result.summary.from === step.result.summary.to ? ` del ${day(step.result.summary.from)}` : `, del ${day(step.result.summary.from)} al ${day(step.result.summary.to)}`}. Todavía no guardé nada.
+              Leí{" "}
+              <b>{step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}</b>
+              {step.result.summary.from === step.result.summary.to
+                ? ` del ${day(step.result.summary.from)}`
+                : `, del ${day(step.result.summary.from)} al ${day(step.result.summary.to)}`}
+              . Todavía no guardé nada.
             </p>
             <table>
               <thead>
@@ -162,7 +176,11 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
             </table>
             {step.result.summary.replaced.length > 0 && (
               <p className="warn">
-                Ojo: {step.result.summary.replaced.length === 1 ? "1 turno ya estaba cargado y se reemplaza" : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`} (
+                Ojo:{" "}
+                {step.result.summary.replaced.length === 1
+                  ? "1 turno ya estaba cargado y se reemplaza"
+                  : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`}{" "}
+                (
                 {step.result.summary.replaced
                   .slice(0, 3)
                   .map((s) => `${day(s.date)} ${SHIFT_NAMES[s.shift]}`)
@@ -189,7 +207,8 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
         {step.name === "done" && (
           <>
             <p role="status">
-              Guardé {step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`} con {formatNumber(step.result.summary.totalPizzas)} pizzas. Las próximas predicciones ya los usan.
+              Guardé {step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}{" "}
+              con {formatNumber(step.result.summary.totalPizzas)} pizzas. Las próximas predicciones ya los usan.
             </p>
             {step.result.warnings.map((w) => (
               <p key={w} className="help">

@@ -102,7 +102,9 @@ function HoursCard({ hours, save }: { hours: RestaurantSettings["hours"]; save: 
   return (
     <section className="panel hours-panel" aria-labelledby="horarios">
       <h2 id="horarios">Horarios de los turnos</h2>
-      <p className="help">Uso el clima de estas horas para predecir cada turno. Si cerrás después de medianoche, elegí 24 h.</p>
+      <p className="help">
+        Uso el clima de estas horas para predecir cada turno. Si cerrás después de medianoche, elegí 24 h.
+      </p>
       <form className="fields" onSubmit={onSubmit}>
         {SHIFTS.map((shift) => (
           <fieldset className="hours" key={shift}>
@@ -110,7 +112,11 @@ function HoursCard({ hours, save }: { hours: RestaurantSettings["hours"]; save: 
             {([0, 1] as const).map((end) => (
               <label key={end}>
                 {end === 0 ? "Desde" : "Hasta"}
-                <select value={form[shift][end]} onChange={(e) => change(shift, end, Number(e.target.value))} disabled={busy}>
+                <select
+                  value={form[shift][end]}
+                  onChange={(e) => change(shift, end, Number(e.target.value))}
+                  disabled={busy}
+                >
                   {HOURS.map((h) => (
                     <option key={h} value={h}>
                       {h} h
@@ -198,13 +204,27 @@ function LocationCard({ settings, save }: { settings: RestaurantSettings; save: 
         <form className="fields" onSubmit={onSearch}>
           <label htmlFor="lugar">Barrio o localidad, sin calle</label>
           <div className="find">
-            <input id="lugar" type="search" placeholder="Caballito" value={search} onChange={(e) => setSearch(e.target.value)} minLength={2} maxLength={80} required autoComplete="off" autoFocus />
+            <input
+              id="lugar"
+              type="search"
+              placeholder="Caballito"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              minLength={2}
+              maxLength={80}
+              required
+              autoComplete="off"
+              autoFocus
+            />
             <button type="submit" className="save" disabled={busy}>
               Buscar
             </button>
           </div>
           <p className="help" role="status">
-            {places && (places.length > 0 ? "Elegí tu lugar para guardarlo:" : "No encontré ese lugar en Argentina. Probá con la localidad más cercana.")}
+            {places &&
+              (places.length > 0
+                ? "Elegí tu lugar para guardarlo:"
+                : "No encontré ese lugar en Argentina. Probá con la localidad más cercana.")}
           </p>
           {places && places.length > 0 && (
             <ul className="places">
@@ -272,7 +292,12 @@ function AccountCard({ username }: { username: string }) {
         <form className="fields" onSubmit={onSubmit}>
           <p className="help">Cambia para todos los que entran con esta cuenta.</p>
           <PasswordField label="Contraseña actual" name="current" autoComplete="current-password" autoFocus />
-          <PasswordField label={`Contraseña nueva (mínimo ${MIN_PASSWORD} caracteres)`} name="next" autoComplete="new-password" minLength={MIN_PASSWORD} />
+          <PasswordField
+            label={`Contraseña nueva (mínimo ${MIN_PASSWORD} caracteres)`}
+            name="next"
+            autoComplete="new-password"
+            minLength={MIN_PASSWORD}
+          />
           <button type="submit" className="save" disabled={busy}>
             {busy ? "Guardando…" : "Guardar contraseña"}
           </button>

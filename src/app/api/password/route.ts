@@ -18,7 +18,11 @@ export async function POST(req: Request) {
     );
   }
   const body = PasswordChange.safeParse(await req.json().catch(() => null));
-  if (!body.success) return Response.json({ error: `La contraseña nueva tiene que tener al menos ${MIN_PASSWORD} caracteres.` }, { status: 400 });
+  if (!body.success)
+    return Response.json(
+      { error: `La contraseña nueva tiene que tener al menos ${MIN_PASSWORD} caracteres.` },
+      { status: 400 },
+    );
 
   try {
     // El usuario sale de la cookie firmada, no del pedido: nadie puede cambiar la de otro.

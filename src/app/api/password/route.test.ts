@@ -8,7 +8,13 @@ vi.mock("@/lib/env", () => ({ getEnv: () => ({ SESSION_SECRET: "a".repeat(32) })
 
 let client = 0;
 const change = (body: unknown, cookie = `${SESSION_COOKIE}=${createSessionToken("test_admin")}`) =>
-  POST(new Request("http://localhost", { method: "POST", headers: { cookie, "x-forwarded-for": `10.0.1.${client}` }, body: JSON.stringify(body) }));
+  POST(
+    new Request("http://localhost", {
+      method: "POST",
+      headers: { cookie, "x-forwarded-for": `10.0.1.${client}` },
+      body: JSON.stringify(body),
+    }),
+  );
 
 beforeEach(() => {
   client++;

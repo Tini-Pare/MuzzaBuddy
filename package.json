@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "create-user": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/create-user.ts"
+    "create-user": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/create-user.ts",
+    "format": "prettier --write \"{src,scripts}/**/*.{ts,tsx,css}\""
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.143",
@@ -28,6 +29,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",

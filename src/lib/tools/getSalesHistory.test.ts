@@ -26,13 +26,22 @@ describe("salesHistory", () => {
 
   it("agrupa por día o por mes solo si se pide", async () => {
     expect(await salesHistory({ groupBy: "dia" })).toMatchObject({ groupBy: "dia", best: { label: "viernes" } });
-    expect(await salesHistory({ groupBy: "mes" })).toMatchObject({ groupBy: "mes", best: { label: "diciembre", units: 90 } });
+    expect(await salesHistory({ groupBy: "mes" })).toMatchObject({
+      groupBy: "mes",
+      best: { label: "diciembre", units: 90 },
+    });
     expect(await salesHistory({ groupBy: "sabor" })).not.toHaveProperty("groups");
   });
 
   it("explica por qué no hay datos", async () => {
-    expect(await salesHistory({ from: "2027-01-01" })).toEqual({ ok: false, reason: "no hay ventas cargadas con esos filtros" });
-    expect(await salesHistory({ from: "2026-12-20", to: "2026-12-01" })).toMatchObject({ ok: false, reason: expect.stringContaining("posterior") });
+    expect(await salesHistory({ from: "2027-01-01" })).toEqual({
+      ok: false,
+      reason: "no hay ventas cargadas con esos filtros",
+    });
+    expect(await salesHistory({ from: "2026-12-20", to: "2026-12-01" })).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("posterior"),
+    });
     loadHistory.mockRejectedValue(new Error("sin conexión"));
     expect(await salesHistory({})).toEqual({ ok: false, reason: "no pude leer el historial de ventas de la base" });
   });

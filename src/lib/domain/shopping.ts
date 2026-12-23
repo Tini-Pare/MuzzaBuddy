@@ -36,7 +36,13 @@ export const ShoppingPlan = z.object({
 export type ShoppingItem = z.infer<typeof ShoppingItem>;
 export type ShoppingPlan = z.infer<typeof ShoppingPlan>;
 
-export type StockInfo = { name: string; unit: BaseUnit; packSize: number | null; packLabel: string | null; stock: number };
+export type StockInfo = {
+  name: string;
+  unit: BaseUnit;
+  packSize: number | null;
+  packLabel: string | null;
+  stock: number;
+};
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
 /** Redondea hacia arriba con 1 decimal (kg, l) o a entero (unidades). */
@@ -104,12 +110,18 @@ export function buildShoppingPlan(
  */
 export function stockAnswer(plan: ShoppingPlan, input: string): string {
   const items = [...plan.buy, ...plan.covered];
-  const name = matchName(input, items.map((i) => i.ingredient), INGREDIENT_ALIASES);
+  const name = matchName(
+    input,
+    items.map((i) => i.ingredient),
+    INGREDIENT_ALIASES,
+  );
   const item = items.find((i) => i.ingredient === name);
   if (!item) return `No puedo decir si alcanza: "${input}" no figura en las recetas de lo que se espera vender.`;
 
-  const qty = (x: number) => `${(item.unit === "unidad" ? Math.ceil(x - 1e-9) : x).toLocaleString("es-AR")} ${item.unit === "unidad" ? "unidades" : item.unit}`;
-  const verdict = item.toBuy === 0 ? "Alcanza" : item.stock >= item.required ? "Alcanza justo, sin margen" : "No alcanza";
+  const qty = (x: number) =>
+    `${(item.unit === "unidad" ? Math.ceil(x - 1e-9) : x).toLocaleString("es-AR")} ${item.unit === "unidad" ? "unidades" : item.unit}`;
+  const verdict =
+    item.toBuy === 0 ? "Alcanza" : item.stock >= item.required ? "Alcanza justo, sin margen" : "No alcanza";
   const need = `${item.ingredient}: se estima usar ${qty(item.withMargin)} (con ${Math.round(plan.margin * 100)} % de margen) y hay ${qty(item.stock)}.`;
   const packs = item.packs && item.packLabel ? ` (${item.packs} × ${item.packLabel})` : "";
   const buy = item.toBuy > 0 ? ` Conviene comprar ${qty(item.toBuy)}${packs}.` : "";

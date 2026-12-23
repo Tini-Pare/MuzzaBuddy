@@ -7,12 +7,20 @@ const saveShifts = vi.fn();
 const loadStoredShifts = vi.fn();
 const clearHistoryCache = vi.fn();
 vi.mock("@/lib/data/sales", () => ({
-  loadProducts: async () => [{ id: "p1", name: "Muzzarella" }, { id: "p2", name: "Napolitana" }],
+  loadProducts: async () => [
+    { id: "p1", name: "Muzzarella" },
+    { id: "p2", name: "Napolitana" },
+  ],
   loadStoredShifts: (...a: unknown[]) => loadStoredShifts(...a),
   saveShifts: (...a: unknown[]) => saveShifts(...a),
 }));
 vi.mock("@/lib/data/restaurant", () => ({
-  loadRestaurant: async () => ({ address: "Palermo, CABA", lat: -34.5885, lon: -58.4306, hours: { mediodia: [11, 16], noche: [19, 24] } }),
+  loadRestaurant: async () => ({
+    address: "Palermo, CABA",
+    lat: -34.5885,
+    lon: -58.4306,
+    hours: { mediodia: [11, 16], noche: [19, 24] },
+  }),
 }));
 vi.mock("@/lib/data/history", () => ({ clearHistoryCache: () => clearHistoryCache() }));
 vi.mock("@/lib/data/inventory", () => ({}));
@@ -22,7 +30,8 @@ vi.mock("@/lib/data/shoppingStore", () => ({}));
 function weatherFor(url: URL) {
   const time: string[] = [];
   const end = Date.parse(`${url.searchParams.get("end_date")}T23:00Z`);
-  for (let t = Date.parse(`${url.searchParams.get("start_date")}T00:00Z`); t <= end; t += 3_600_000) time.push(new Date(t).toISOString().slice(0, 16));
+  for (let t = Date.parse(`${url.searchParams.get("start_date")}T00:00Z`); t <= end; t += 3_600_000)
+    time.push(new Date(t).toISOString().slice(0, 16));
   return { hourly: { time, temperature_2m: time.map(() => 10), precipitation: time.map(() => 1) } };
 }
 const fetchMock = vi.fn(async (input: string) => {
@@ -49,7 +58,9 @@ afterEach(() => {
 
 describe("importSales", () => {
   it("la vista previa resume sin guardar ni consultar APIs, y dice qué se reemplaza", async () => {
-    loadStoredShifts.mockResolvedValue([{ id: "s1", date: "2026-12-08", shift: "noche", isBigMatch: true, productIds: ["p1"] }]);
+    loadStoredShifts.mockResolvedValue([
+      { id: "s1", date: "2026-12-08", shift: "noche", isBigMatch: true, productIds: ["p1"] },
+    ]);
     const result = await importSales(csv("2026-12-08,noche,muzza,30", "2026-12-09,noche,napo,40"), false, TODAY);
     expect(result).toEqual({
       ok: true,
@@ -60,7 +71,10 @@ describe("importSales", () => {
         to: "2026-12-09",
         shiftsCount: 2,
         totalPizzas: 70,
-        products: [{ product: "Napolitana", units: 40 }, { product: "Muzzarella", units: 30 }],
+        products: [
+          { product: "Napolitana", units: 40 },
+          { product: "Muzzarella", units: 30 },
+        ],
         replaced: [{ date: "2026-12-08", shift: "noche" }],
       },
     });
@@ -69,7 +83,9 @@ describe("importSales", () => {
   });
 
   it("al confirmar completa clima y feriado, y reemplaza el turno entero", async () => {
-    loadStoredShifts.mockResolvedValue([{ id: "s1", date: "2026-12-08", shift: "noche", isBigMatch: true, productIds: ["p1", "p2"] }]);
+    loadStoredShifts.mockResolvedValue([
+      { id: "s1", date: "2026-12-08", shift: "noche", isBigMatch: true, productIds: ["p1", "p2"] },
+    ]);
     const result = await importSales(csv("2026-12-08,noche,muzza,34"), true, TODAY);
     expect(result).toMatchObject({ ok: true, saved: true });
     expect(saveShifts).toHaveBeenCalledExactlyOnceWith(
@@ -84,7 +100,10 @@ describe("importSales", () => {
           holidayName: "Inmaculada",
           isBigMatch: true, // no se pudieron consultar los partidos: queda el que estaba
           weatherSource: "open-meteo",
-          sales: [{ productId: "p1", units: 34 }, { productId: "p2", units: 0 }],
+          sales: [
+            { productId: "p1", units: 34 },
+            { productId: "p2", units: 0 },
+          ],
         },
       ],
       new Set(["s1"]),
@@ -94,17 +113,38 @@ describe("importSales", () => {
 
   it("con meses de ventas pide el clima en dos consultas y no gasta las de partidos", async () => {
     vi.stubEnv("FOOTBALLDATA_API_KEY", "clave");
-    const dates = ["2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01", "2026-12-01", "2026-12-02", "2026-12-03"];
+    const dates = [
+      "2026-02-01",
+      "2026-03-01",
+      "2026-04-01",
+      "2026-05-01",
+      "2026-06-01",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+    ];
     const result = await importSales(csv(...dates.map((d) => `${d},noche,muzza,10`)), true, TODAY);
-    expect(fetchMock.mock.calls.map(([url]) => new URL(url).host).sort()).toEqual(["api.open-meteo.com", "archive-api.open-meteo.com", "date.nager.at"]);
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url).host).sort()).toEqual([
+      "api.open-meteo.com",
+      "archive-api.open-meteo.com",
+      "date.nager.at",
+    ]);
     expect(result).toMatchObject({ ok: true, warnings: [expect.stringContaining("No consulté los partidos")] });
   });
 
   it("si el clima falla guarda igual, marcado como simulado, y avisa", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 400 })));
     const result = await importSales(csv("2026-12-09,noche,muzza,10"), true, TODAY);
-    expect(saveShifts.mock.calls[0][0][0]).toMatchObject({ temperatureC: 18, precipitationMm: 0, weatherSource: "simulated", isHoliday: false });
-    expect(result).toMatchObject({ ok: true, warnings: expect.arrayContaining([expect.stringContaining("sin clima real")]) });
+    expect(saveShifts.mock.calls[0][0][0]).toMatchObject({
+      temperatureC: 18,
+      precipitationMm: 0,
+      weatherSource: "simulated",
+      isHoliday: false,
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      warnings: expect.arrayContaining([expect.stringContaining("sin clima real")]),
+    });
   });
 
   it("con un solo error no guarda nada", async () => {

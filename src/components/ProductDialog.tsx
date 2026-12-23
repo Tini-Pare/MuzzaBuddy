@@ -26,9 +26,17 @@ export function ProductDialog({ ref }: { ref: Ref<DialogHandle> }) {
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const newItem = (ingredientId = "", amount = ""): Item => ({ key: nextKey.current++, ingredientId, newName: "", newUnit: "kg", amount });
-  const change = (key: number, part: Partial<Item>) => setItems((all) => all.map((i) => (i.key === key ? { ...i, ...part } : i)));
-  const unitOf = (item: Item): BaseUnit => (item.ingredientId === NEW ? item.newUnit : (ingredients?.find((i) => i.id === item.ingredientId)?.unit ?? "kg"));
+  const newItem = (ingredientId = "", amount = ""): Item => ({
+    key: nextKey.current++,
+    ingredientId,
+    newName: "",
+    newUnit: "kg",
+    amount,
+  });
+  const change = (key: number, part: Partial<Item>) =>
+    setItems((all) => all.map((i) => (i.key === key ? { ...i, ...part } : i)));
+  const unitOf = (item: Item): BaseUnit =>
+    item.ingredientId === NEW ? item.newUnit : (ingredients?.find((i) => i.id === item.ingredientId)?.unit ?? "kg");
 
   async function open() {
     setName("");
@@ -57,7 +65,11 @@ export function ProductDialog({ ref }: { ref: Ref<DialogHandle> }) {
     for (const item of items) {
       const quantity = toRecipeQuantity(item.amount, unitOf(item));
       if (quantity === null) return setProblem("Cada insumo necesita una cantidad mayor que cero.");
-      recipe.push(item.ingredientId === NEW ? { newIngredient: { name: item.newName, unit: item.newUnit }, quantity } : { ingredientId: item.ingredientId, quantity });
+      recipe.push(
+        item.ingredientId === NEW
+          ? { newIngredient: { name: item.newName, unit: item.newUnit }, quantity }
+          : { ingredientId: item.ingredientId, quantity },
+      );
     }
     if (recipe.length === 0) return setProblem("Agregá al menos un insumo.");
     setBusy(true);
@@ -75,7 +87,10 @@ export function ProductDialog({ ref }: { ref: Ref<DialogHandle> }) {
       {saved ? (
         <div className="stack">
           <h2 id={titleId}>{saved} ya está en la carta</h2>
-          <p role="status">Cargá sus ventas en el chat o con “Importar ventas”. Con las primeras ya lo empiezo a predecir y a sumar en las compras.</p>
+          <p role="status">
+            Cargá sus ventas en el chat o con “Importar ventas”. Con las primeras ya lo empiezo a predecir y a sumar en
+            las compras.
+          </p>
           <div className="actions">
             <button type="button" className="save" onClick={close}>
               Listo
@@ -88,7 +103,15 @@ export function ProductDialog({ ref }: { ref: Ref<DialogHandle> }) {
           <p className="help">La receta es lo que lleva una pizza. Con eso calculo cuánto comprar.</p>
           <label>
             Nombre
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Rúcula y crudo" minLength={2} maxLength={40} required autoComplete="off" />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Rúcula y crudo"
+              minLength={2}
+              maxLength={40}
+              required
+              autoComplete="off"
+            />
           </label>
 
           <fieldset className="recipe">
@@ -96,7 +119,12 @@ export function ProductDialog({ ref }: { ref: Ref<DialogHandle> }) {
             {!ingredients && !problem && <p className="help">Cargando los insumos…</p>}
             {items.map((item, i) => (
               <div className="item" key={item.key}>
-                <select aria-label={`Insumo ${i + 1}`} value={item.ingredientId} onChange={(e) => change(item.key, { ingredientId: e.target.value })} required>
+                <select
+                  aria-label={`Insumo ${i + 1}`}
+                  value={item.ingredientId}
+                  onChange={(e) => change(item.key, { ingredientId: e.target.value })}
+                  required
+                >
                   <option value="" disabled>
                     Elegí un insumo
                   </option>
@@ -107,17 +135,42 @@ export function ProductDialog({ ref }: { ref: Ref<DialogHandle> }) {
                   ))}
                   <option value={NEW}>Otro insumo nuevo…</option>
                 </select>
-                <input aria-label={`Cantidad del insumo ${i + 1}`} inputMode="decimal" value={item.amount} onChange={(e) => change(item.key, { amount: e.target.value })} required autoComplete="off" />
+                <input
+                  aria-label={`Cantidad del insumo ${i + 1}`}
+                  inputMode="decimal"
+                  value={item.amount}
+                  onChange={(e) => change(item.key, { amount: e.target.value })}
+                  required
+                  autoComplete="off"
+                />
                 <span className="unit">{RECIPE_UNITS[unitOf(item)].label}</span>
-                <button type="button" className="x" aria-label={`Quitar el insumo ${i + 1}`} onClick={() => setItems((all) => all.filter((x) => x.key !== item.key))}>
+                <button
+                  type="button"
+                  className="x"
+                  aria-label={`Quitar el insumo ${i + 1}`}
+                  onClick={() => setItems((all) => all.filter((x) => x.key !== item.key))}
+                >
                   <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
                 </button>
                 {item.ingredientId === NEW && (
                   <div className="extra">
-                    <input aria-label={`Nombre del insumo ${i + 1}`} placeholder="Nombre del insumo" value={item.newName} onChange={(e) => change(item.key, { newName: e.target.value })} minLength={2} maxLength={40} required autoComplete="off" />
-                    <select aria-label={`Cómo se mide el insumo ${i + 1}`} value={item.newUnit} onChange={(e) => change(item.key, { newUnit: e.target.value as BaseUnit })}>
+                    <input
+                      aria-label={`Nombre del insumo ${i + 1}`}
+                      placeholder="Nombre del insumo"
+                      value={item.newName}
+                      onChange={(e) => change(item.key, { newName: e.target.value })}
+                      minLength={2}
+                      maxLength={40}
+                      required
+                      autoComplete="off"
+                    />
+                    <select
+                      aria-label={`Cómo se mide el insumo ${i + 1}`}
+                      value={item.newUnit}
+                      onChange={(e) => change(item.key, { newUnit: e.target.value as BaseUnit })}
+                    >
                       <option value="kg">por peso</option>
                       <option value="l">por litro</option>
                       <option value="unidad">por unidad</option>

@@ -92,14 +92,21 @@ export async function saveShifts(records: ShiftRecord[], storedIds: Set<string>)
 
   const ids = new Map(data.map((r) => [`${r.shift_date} ${r.shift}`, r.id as string]));
   const rows = records.flatMap((r) =>
-    r.sales.map((s) => ({ shift_history_id: ids.get(`${r.date} ${r.shift}`), product_id: s.productId, units_sold: s.units })),
+    r.sales.map((s) => ({
+      shift_history_id: ids.get(`${r.date} ${r.shift}`),
+      product_id: s.productId,
+      units_sold: s.units,
+    })),
   );
   const res = await supabase.from("shift_product_sales").upsert(rows, { onConflict: "shift_history_id,product_id" });
   if (res.error) {
     const created = [...ids.values()].filter((id) => !storedIds.has(id));
     // De a 100, porque los ids viajan en la URL.
     for (let i = 0; i < created.length; i += 100) {
-      await supabase.from("shift_history").delete().in("id", created.slice(i, i + 100));
+      await supabase
+        .from("shift_history")
+        .delete()
+        .in("id", created.slice(i, i + 100));
     }
     throw res.error;
   }

@@ -22,7 +22,10 @@ describe("changeLook", () => {
     storage.clear();
     for (const key of Object.keys(dataset)) delete dataset[key];
     vi.stubGlobal("document", { documentElement: { dataset } });
-    vi.stubGlobal("localStorage", { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) });
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => storage.set(k, v),
+    });
   });
   afterEach(() => vi.unstubAllGlobals());
 

@@ -62,10 +62,7 @@ describe("fetchJson", () => {
   });
 
   it("devuelve timeout si la API no contesta a tiempo", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError")),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError")));
     expect(await fetchJson("https://x.test", Schema)).toEqual({ ok: false, reason: "timeout" });
   });
 });

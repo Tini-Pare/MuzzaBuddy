@@ -57,30 +57,45 @@ async function skipFinished(days: DayShifts[]): Promise<{ pending: DayShifts[]; 
   try {
     ({ hours } = await loadRestaurant());
   } catch {
-    return { pending: days, notes: ["No pude leer los horarios del local: puede haber un turno de hoy que ya terminó."] };
+    return {
+      pending: days,
+      notes: ["No pude leer los horarios del local: puede haber un turno de hoy que ya terminó."],
+    };
   }
   const isOver = (date: string, shift: Shift) => finishedToday(date, shift, hours);
   return {
-    pending: days.map((d) => ({ ...d, shifts: d.shifts.filter((s) => !isOver(d.date, s)) })).filter((d) => d.shifts.length > 0),
-    notes: days.flatMap((d) => d.shifts.filter((s) => isOver(d.date, s)).map((s) => `El turno ${SHIFT_NAMES[s]} de hoy ya terminó: no lo incluí.`)),
+    pending: days
+      .map((d) => ({ ...d, shifts: d.shifts.filter((s) => !isOver(d.date, s)) }))
+      .filter((d) => d.shifts.length > 0),
+    notes: days.flatMap((d) =>
+      d.shifts
+        .filter((s) => isOver(d.date, s))
+        .map((s) => `El turno ${SHIFT_NAMES[s]} de hoy ya terminó: no lo incluí.`),
+    ),
   };
 }
 
-const applies = (change: DayChange, date: string, shift: Shift) => change.date === date && (change.shift === undefined || change.shift === shift);
+const applies = (change: DayChange, date: string, shift: Shift) =>
+  change.date === date && (change.shift === undefined || change.shift === shift);
 
 /** Las condiciones que la persona pidió suponer para un turno. */
 function scenarioFor(changes: DayChange[], date: string, shift: Shift): Scenario {
   const own = changes.filter((c) => applies(c, date, shift));
-  return Object.fromEntries(CONDITIONS.flatMap((k): [Condition, boolean][] => own.flatMap((c) => (c[k] === undefined ? [] : [[k, c[k]]]))));
+  return Object.fromEntries(
+    CONDITIONS.flatMap((k): [Condition, boolean][] => own.flatMap((c) => (c[k] === undefined ? [] : [[k, c[k]]]))),
+  );
 }
 
 /** Dice qué se tuvo en cuenta de cada cambio, y avisa si alguno no toca ningún turno de la lista: ignorarlo en silencio daría un número equivocado. */
 function changeNotes(changes: DayChange[], days: DayShifts[]): string[] {
   return changes.map((c) => {
     const when = c.shift ? `${dayLabel(c.date)}, ${SHIFT_NAMES[c.shift]}` : dayLabel(c.date);
-    if (!days.some((d) => d.shifts.some((s) => applies(c, d.date, s)))) return `El cambio para el ${when} no afecta a los turnos de esta lista.`;
+    if (!days.some((d) => d.shifts.some((s) => applies(c, d.date, s))))
+      return `El cambio para el ${when} no afecta a los turnos de esta lista.`;
     if (c.closed) return `${when}: cerrado, no lo incluí.`;
-    const assumed = CONDITIONS.flatMap((k) => (c[k] === undefined ? [] : [`${c[k] ? "con" : "sin"} ${CONDITION_LABELS[k]}`]));
+    const assumed = CONDITIONS.flatMap((k) =>
+      c[k] === undefined ? [] : [`${c[k] ? "con" : "sin"} ${CONDITION_LABELS[k]}`],
+    );
     return `${when}: supuse ${assumed.join(" y ") || "lo mismo que antes"}.`;
   });
 }
@@ -118,9 +133,13 @@ export async function shoppingList(
   if (pending.length === 0) return { ok: false, reason: "los turnos pedidos ya terminaron" };
   notes.push(...changeNotes(changes, pending));
   const isClosed = (date: string, shift: Shift) => changes.some((c) => c.closed && applies(c, date, shift));
-  const wanted = pending.map((d) => ({ ...d, shifts: d.shifts.filter((s) => !isClosed(d.date, s)) })).filter((d) => d.shifts.length > 0);
+  const wanted = pending
+    .map((d) => ({ ...d, shifts: d.shifts.filter((s) => !isClosed(d.date, s)) }))
+    .filter((d) => d.shifts.length > 0);
   if (wanted.length === 0) return { ok: false, reason: "el local está cerrado en todos los turnos pedidos" };
-  const forecasts = await Promise.all(wanted.flatMap((d) => d.shifts.map((s) => forecastShift(d.date, s, scenarioFor(changes, d.date, s)))));
+  const forecasts = await Promise.all(
+    wanted.flatMap((d) => d.shifts.map((s) => forecastShift(d.date, s, scenarioFor(changes, d.date, s)))),
+  );
   const failed = forecasts.find((f) => !f.ok);
   if (failed && !failed.ok) return { ok: false, reason: failed.reason };
   const ok = forecasts.flatMap((f) => (f.ok ? [f] : []));
@@ -139,29 +158,55 @@ export async function shoppingList(
     const pizzasByFlavor = sumPizzas(own);
     const { totalPizzas, prep } = buildShoppingPlan(pizzasByFlavor, recipes, ingredients, margin);
     const normalPizzas = Math.round(own.flatMap((f) => f.products).reduce((a, p) => a + p.base, 0));
-    return { date, shifts, label: dayLabel(date), pizzasByFlavor, totalPizzas, normalPizzas, reasons: dayReasons(own), prep };
+    return {
+      date,
+      shifts,
+      label: dayLabel(date),
+      pizzasByFlavor,
+      totalPizzas,
+      normalPizzas,
+      reasons: dayReasons(own),
+      prep,
+    };
   });
   // Con varios días, cada aviso dice de cuál es.
-  const warnings = [...notes, ...new Set(ok.flatMap((f) => [...f.warnings, ...f.notes].map((w) => (wanted.length > 1 ? `${dayLabel(f.date)}: ${w}` : w))))];
+  const warnings = [
+    ...notes,
+    ...new Set(
+      ok.flatMap((f) => [...f.warnings, ...f.notes].map((w) => (wanted.length > 1 ? `${dayLabel(f.date)}: ${w}` : w))),
+    ),
+  ];
 
-  const counted = ingredients.map((i) => i.stockCountedAt).filter((d): d is string => d !== null).sort();
+  const counted = ingredients
+    .map((i) => i.stockCountedAt)
+    .filter((d): d is string => d !== null)
+    .sort();
   const stockCountedAt = counted.at(-1) ?? null;
-  if (!stockCountedAt) warnings.push("Nadie cargó el stock todavía: uso el stock inicial de la base. Decime qué tenés para afinar la lista.");
+  if (!stockCountedAt)
+    warnings.push(
+      "Nadie cargó el stock todavía: uso el stock inicial de la base. Decime qué tenés para afinar la lista.",
+    );
 
   // Una lista con condiciones supuestas ("¿y si no llueve?") no se guarda: el cierre compararía contra una hipótesis.
   const hypothetical = ok.some((f) => Object.keys(f.scenario).length > 0);
   let listId: string | null = null;
   try {
-    if (!hypothetical) listId = await saveShoppingList({
-      conversationId,
-      days: byDay.map((d) => ({
-        date: d.date,
-        shifts: d.shifts,
-        forecast: Object.fromEntries(d.forecasts.map((f) => [f.shift, { totalPizzas: f.totalPizzas, products: f.products, conditions: f.conditions }])),
-      })),
-      plan,
-      ingredientIds: Object.fromEntries(ingredients.map((i) => [i.name, i.id])),
-    });
+    if (!hypothetical)
+      listId = await saveShoppingList({
+        conversationId,
+        days: byDay.map((d) => ({
+          date: d.date,
+          shifts: d.shifts,
+          forecast: Object.fromEntries(
+            d.forecasts.map((f) => [
+              f.shift,
+              { totalPizzas: f.totalPizzas, products: f.products, conditions: f.conditions },
+            ]),
+          ),
+        })),
+        plan,
+        ingredientIds: Object.fromEntries(ingredients.map((i) => [i.name, i.id])),
+      });
   } catch {
     warnings.push("No pude guardar la lista; al cierre del turno no voy a poder compararla.");
   }

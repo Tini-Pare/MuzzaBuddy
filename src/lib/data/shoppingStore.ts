@@ -49,7 +49,9 @@ export async function saveShoppingList(input: {
 export async function loadLatestShoppingList(targetDate: string, shift: Shift) {
   const { data, error } = await getSupabase()
     .from("shopping_lists")
-    .select("id, forecast, created_at, shopping_list_items(required_qty, stock_qty, to_buy_qty, ingredients(name, unit))")
+    .select(
+      "id, forecast, created_at, shopping_list_items(required_qty, stock_qty, to_buy_qty, ingredients(name, unit))",
+    )
     .eq("restaurant_id", DEMO_RESTAURANT_ID)
     .eq("target_date", targetDate)
     .contains("shifts", [shift])

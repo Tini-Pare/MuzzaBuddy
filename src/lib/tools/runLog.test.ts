@@ -19,12 +19,16 @@ describe("withRunLog", () => {
     const out = await wrapped.execute!({ a: 1 }, { toolCallId: "call-1", messages: [] } as never);
     expect(out).toEqual({ ok: true, source: "https://x" });
     expect(ctx.runs).toEqual([{ toolCallId: "call-1", toolName: "demo", status: "ok", latencyMs: 50 }]);
-    expect(saveToolRun).toHaveBeenCalledWith(expect.objectContaining({ conversationId: "c1", status: "ok", sourceUrl: "https://x" }));
+    expect(saveToolRun).toHaveBeenCalledWith(
+      expect.objectContaining({ conversationId: "c1", status: "ok", sourceUrl: "https://x" }),
+    );
   });
 
   it("un ok: false cuenta como error con su motivo", async () => {
     const ctx: ToolContext = { conversationId: "c1", runs: [] };
-    await withRunLog("demo", make({ ok: false, reason: "timeout" }), ctx).execute!({ a: 1 }, { toolCallId: "c" } as never);
+    await withRunLog("demo", make({ ok: false, reason: "timeout" }), ctx).execute!({ a: 1 }, {
+      toolCallId: "c",
+    } as never);
     expect(ctx.runs?.[0].status).toBe("error");
     expect(saveToolRun).toHaveBeenLastCalledWith(expect.objectContaining({ errorMessage: "timeout" }));
   });

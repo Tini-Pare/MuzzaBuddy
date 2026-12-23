@@ -33,7 +33,16 @@ export function withRunLog<T extends Tool>(name: string, t: T, ctx: ToolContext,
       const latencyMs = Math.round(now() - start);
       const status = errorMessage ? "error" : "ok";
       ctx.runs?.push({ toolCallId: options.toolCallId, toolName: name, status, latencyMs });
-      console.log(JSON.stringify({ event: "tool_run", conversationId: ctx.conversationId, tool: name, status, latencyMs, error: errorMessage }));
+      console.log(
+        JSON.stringify({
+          event: "tool_run",
+          conversationId: ctx.conversationId,
+          tool: name,
+          status,
+          latencyMs,
+          error: errorMessage,
+        }),
+      );
       if (ctx.conversationId) {
         await saveToolRun({
           conversationId: ctx.conversationId,

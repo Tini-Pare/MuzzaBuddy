@@ -25,7 +25,14 @@ export function resolveStock(items: StockItemInput[], ingredients: Ingredient[])
       problems.push({ input: label, reason: converted.reason });
       continue;
     }
-    understood.push({ id: ingredient.id, input: label, ingredient: ingredient.name, quantity: converted.quantity, unit: ingredient.unit, previous: ingredient.stock });
+    understood.push({
+      id: ingredient.id,
+      input: label,
+      ingredient: ingredient.name,
+      quantity: converted.quantity,
+      unit: ingredient.unit,
+      previous: ingredient.stock,
+    });
   }
   return { understood, problems };
 }
@@ -46,7 +53,13 @@ export async function updateStock(items: StockItemInput[], confirm: boolean): Pr
     return { ok: false, reason: "no pude leer los insumos de la base" };
   }
   const { understood, problems } = resolveStock(items, ingredients);
-  const clean: StockLine[] = understood.map((u) => ({ input: u.input, ingredient: u.ingredient, quantity: u.quantity, unit: u.unit, previous: u.previous }));
+  const clean: StockLine[] = understood.map((u) => ({
+    input: u.input,
+    ingredient: u.ingredient,
+    quantity: u.quantity,
+    unit: u.unit,
+    previous: u.previous,
+  }));
 
   if (!confirm || understood.length === 0) {
     return {
@@ -54,7 +67,10 @@ export async function updateStock(items: StockItemInput[], confirm: boolean): Pr
       saved: false,
       understood: clean,
       notRecognized: problems,
-      nextStep: understood.length === 0 ? "No entendí ningún insumo: pedí que lo diga de otra forma." : "Repetí lo que entendiste y pedí confirmación antes de guardar.",
+      nextStep:
+        understood.length === 0
+          ? "No entendí ningún insumo: pedí que lo diga de otra forma."
+          : "Repetí lo que entendiste y pedí confirmación antes de guardar.",
     };
   }
   try {

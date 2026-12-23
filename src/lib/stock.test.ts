@@ -15,10 +15,16 @@ vi.mock("@/lib/data/inventory", () => ({
 describe("resolveStock", () => {
   it("entiende muzza en kg y media bolsa de harina", () => {
     const { understood, problems } = resolveStock(
-      [{ ingredient: "muzza", quantity: 12, unit: "kg" }, { ingredient: "harina", quantity: 0.5, unit: "bolsa" }],
+      [
+        { ingredient: "muzza", quantity: 12, unit: "kg" },
+        { ingredient: "harina", quantity: 0.5, unit: "bolsa" },
+      ],
       ingredients,
     );
-    expect(understood.map((u) => [u.ingredient, u.quantity])).toEqual([["Muzzarella", 12], ["Harina", 12.5]]);
+    expect(understood.map((u) => [u.ingredient, u.quantity])).toEqual([
+      ["Muzzarella", 12],
+      ["Harina", 12.5],
+    ]);
     expect(problems).toEqual([]);
   });
 
@@ -37,7 +43,13 @@ describe("updateStock", () => {
   });
 
   it("confirmado guarda solo lo reconocido", async () => {
-    const result = await updateStock([{ ingredient: "muzza", quantity: 12, unit: "kg" }, { ingredient: "anchoas", quantity: 1, unit: "kg" }], true);
+    const result = await updateStock(
+      [
+        { ingredient: "muzza", quantity: 12, unit: "kg" },
+        { ingredient: "anchoas", quantity: 1, unit: "kg" },
+      ],
+      true,
+    );
     expect(result).toMatchObject({ ok: true, saved: true, notRecognized: [{ input: "1 kg de anchoas" }] });
     expect(saveStock).toHaveBeenCalledWith([{ id: "m", quantity: 12 }]);
   });

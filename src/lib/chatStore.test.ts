@@ -6,7 +6,9 @@ const msg = (role: UIMessage["role"], text: string): UIMessage => ({ id: text, r
 
 describe("conversationTitle", () => {
   it("usa el primer mensaje del usuario", () => {
-    expect(conversationTitle([msg("user", "¿Cómo viene el viernes?"), msg("assistant", "Bien")])).toBe("¿Cómo viene el viernes?");
+    expect(conversationTitle([msg("user", "¿Cómo viene el viernes?"), msg("assistant", "Bien")])).toBe(
+      "¿Cómo viene el viernes?",
+    );
   });
 
   it("recorta los mensajes largos y junta los espacios", () => {

@@ -16,7 +16,13 @@ export function normalize(text: string): string {
 function singular(text: string): string {
   return text
     .split(" ")
-    .map((w) => (w.length > 4 && w.endsWith("es") && !w.endsWith("ses") ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w))
+    .map((w) =>
+      w.length > 4 && w.endsWith("es") && !w.endsWith("ses")
+        ? w.slice(0, -2)
+        : w.length > 3 && w.endsWith("s")
+          ? w.slice(0, -1)
+          : w,
+    )
     .join(" ");
 }
 
@@ -31,7 +37,16 @@ export const PRODUCT_ALIASES: Record<string, string[]> = {
 
 export const INGREDIENT_ALIASES: Record<string, string[]> = {
   Harina: ["harina 000", "harina 0000"],
-  Muzzarella: ["muzza", "mozzarella", "mozarella", "muzarella", "muzzarela", "mozzarela", "muzarela", "queso muzzarella"],
+  Muzzarella: [
+    "muzza",
+    "mozzarella",
+    "mozarella",
+    "muzarella",
+    "muzzarela",
+    "mozzarela",
+    "muzarela",
+    "queso muzzarella",
+  ],
   "Salsa de tomate": ["salsa", "pure de tomate", "tomate triturado"],
   Tomate: ["tomate fresco", "tomate perita"],
   Jamón: ["jamon cocido"],

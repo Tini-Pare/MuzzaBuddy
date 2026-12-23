@@ -13,25 +13,42 @@ export async function createProduct(input: NewProduct): Promise<CreateProductRes
   const [products, ingredients] = await Promise.all([loadProducts(), loadIngredients()]);
 
   // Con la misma función que lee el chat y el CSV: "Muzza" ya se entiende como Muzzarella.
-  const same = matchName(input.name, products.map((p) => p.name), PRODUCT_ALIASES);
-  if (same) return { ok: false, reason: `Ese nombre se confunde con ${same}, que ya está en la carta. Usá uno más específico.` };
+  const same = matchName(
+    input.name,
+    products.map((p) => p.name),
+    PRODUCT_ALIASES,
+  );
+  if (same)
+    return {
+      ok: false,
+      reason: `Ese nombre se confunde con ${same}, que ya está en la carta. Usá uno más específico.`,
+    };
 
   const seen = new Set<string>();
   for (const item of input.recipe) {
     let ingredient;
     if ("ingredientId" in item) {
       ingredient = ingredients.find((i) => i.id === item.ingredientId);
-      if (!ingredient) return { ok: false, reason: "Uno de los insumos ya no existe. Cerrá y volvé a abrir el formulario." };
+      if (!ingredient)
+        return { ok: false, reason: "Uno de los insumos ya no existe. Cerrá y volvé a abrir el formulario." };
     } else {
       ingredient = item.newIngredient;
-      const known = matchName(ingredient.name, ingredients.map((i) => i.name), INGREDIENT_ALIASES);
-      if (known) return { ok: false, reason: `"${ingredient.name}" ya está cargado como ${known}: elegilo de la lista.` };
+      const known = matchName(
+        ingredient.name,
+        ingredients.map((i) => i.name),
+        INGREDIENT_ALIASES,
+      );
+      if (known)
+        return { ok: false, reason: `"${ingredient.name}" ya está cargado como ${known}: elegilo de la lista.` };
     }
     const key = normalize(ingredient.name);
     if (seen.has(key)) return { ok: false, reason: `${ingredient.name} está dos veces en la receta.` };
     seen.add(key);
     if (item.quantity > MAX_PER_PIZZA[ingredient.unit]) {
-      return { ok: false, reason: `La cantidad de ${ingredient.name} es demasiado grande para una pizza. Revisá la unidad.` };
+      return {
+        ok: false,
+        reason: `La cantidad de ${ingredient.name} es demasiado grande para una pizza. Revisá la unidad.`,
+      };
     }
   }
 

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { NO_CONDITIONS, type HistoryRow } from "./demand";
 import { groupSales, summarizeSales } from "./salesHistory";
 
-const row = (date: string, shift: HistoryRow["shift"], sales: Record<string, number>): HistoryRow => ({ date, shift, conditions: NO_CONDITIONS, sales });
+const row = (date: string, shift: HistoryRow["shift"], sales: Record<string, number>): HistoryRow => ({
+  date,
+  shift,
+  conditions: NO_CONDITIONS,
+  sales,
+});
 // 2026-11-06 y 13 son viernes; 2026-12-01 es martes.
 const history = [
   row("2026-11-06", "noche", { Muzzarella: 30, Napolitana: 40 }),
@@ -27,7 +32,10 @@ describe("summarizeSales", () => {
   });
 
   it("filtra por fechas, incluidas las de los extremos", () => {
-    expect(summarizeSales(history, { from: "2026-11-06", to: "2026-11-13" })).toMatchObject({ shiftsCount: 2, totalPizzas: 85 });
+    expect(summarizeSales(history, { from: "2026-11-06", to: "2026-11-13" })).toMatchObject({
+      shiftsCount: 2,
+      totalPizzas: 85,
+    });
   });
 
   it("filtra por turno y día de la semana", () => {
@@ -61,9 +69,14 @@ describe("groupSales", () => {
   });
 
   it("por mes va en orden de calendario y marca los incompletos", () => {
-    const november = Array.from({ length: 30 }, (_, i) => row(`2026-11-${String(i + 1).padStart(2, "0")}`, "noche", { Muzzarella: 1 }));
+    const november = Array.from({ length: 30 }, (_, i) =>
+      row(`2026-11-${String(i + 1).padStart(2, "0")}`, "noche", { Muzzarella: 1 }),
+    );
     const result = groupSales([row("2026-12-01", "noche", { Muzzarella: 50 }), ...november], "mes");
-    expect(result?.groups.map((g) => [g.label, g.units, g.incomplete])).toEqual([["noviembre", 30, false], ["diciembre", 50, true]]);
+    expect(result?.groups.map((g) => [g.label, g.units, g.incomplete])).toEqual([
+      ["noviembre", 30, false],
+      ["diciembre", 50, true],
+    ]);
     expect(result?.best.label).toBe("diciembre");
   });
 

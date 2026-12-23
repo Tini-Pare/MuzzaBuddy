@@ -1,62 +1,386 @@
 /* Formularios: login, producto nuevo e importación de ventas */
-.fields{display:flex;flex-direction:column;gap:14px;padding:0;text-align:left}
-.fields label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:800}
-.fields input,.fields select{width:100%;height:48px;padding:0 14px;border:0;border-radius:12px;background:var(--soft);color:inherit;font:inherit;font-size:16px;font-weight:600}
-.pw{display:grid;grid-template-columns:minmax(0,1fr) 48px;row-gap:6px}
-.pw label{grid-column:1/-1}
-.pw input{grid-area:2/1/3/3;padding-right:52px}
-.pw input::-ms-reveal{display:none}
-.pw button{grid-area:2/2;height:48px;display:grid;place-items:center;border-radius:12px;color:var(--mut)}
-.pw button:hover{color:var(--ink)}
-.fields .problem{color:light-dark(#c22121,#ff8a80);font-size:14px;font-weight:700}
-.fields button:disabled{opacity:.5;cursor:not-allowed}
-.save{min-height:48px;padding:0 20px;border-radius:12px;background:var(--fill);color:var(--on);font-weight:800}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+  text-align: left;
+}
 
-main.login{min-height:100%;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;overflow-y:auto}
-.login .mz{width:120px}
-.login h1{flex:none;font-size:38px;font-weight:900;letter-spacing:-.03em}
-.login>p{color:var(--mut)}
-.login .fields{width:min(380px,100%);margin-top:14px;padding:24px;border-radius:18px;background:var(--card);box-shadow:var(--sh)}
+.fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.fields input,
+.fields select {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  row-gap: 6px;
+}
+
+.pw label {
+  grid-column: 1/-1;
+}
+
+.pw input {
+  grid-area: 2/1/3/3;
+  padding-right: 52px;
+}
+
+.pw input::-ms-reveal {
+  display: none;
+}
+
+.pw button {
+  grid-area: 2/2;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--mut);
+}
+
+.pw button:hover {
+  color: var(--ink);
+}
+
+.fields .problem {
+  color: light-dark(#c22121, #ff8a80);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fields button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.save {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--on);
+  font-weight: 800;
+}
+
+main.login {
+  min-height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  overflow-y: auto;
+}
+
+.login .mz {
+  width: 120px;
+}
+
+.login h1 {
+  flex: none;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.login > p {
+  color: var(--mut);
+}
+
+.login .fields {
+  width: min(380px, 100%);
+  margin-top: 14px;
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--sh);
+}
 
 /* Perfil, en la barra lateral: abre el menú con las opciones del local y la cuenta */
-button.local{display:flex;align-items:center;gap:12px;width:100%;border:1px solid #ffffff40;text-align:left}
-button.local:hover,button.local[aria-expanded=true]{background:#ffffff26;border-color:#ffffff80}
-button.local .i{width:26px;height:26px;flex:none}
-button.local .who{flex:1;min-width:0;color:inherit}
-button.local b,button.local small{display:block}
-button.local b{font-size:15px}
-button.local small{color:#ffffffcc;font-size:13px}
-button.local .chev{width:18px;height:18px;transition:transform .2s}
-button.local[aria-expanded=true] .chev{transform:rotate(180deg)}
-.account-menu{transform-origin:bottom}
-.account-menu form{padding:4px 0 0;margin-top:4px;border-top:1px solid var(--line)}
-.account-menu a,.account-menu button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:8px;color:inherit;font-size:15px;font-weight:700;text-decoration:none}
-.account-menu a:hover{background:var(--soft)}
-.account-menu form button{color:var(--ort)}
+button.local {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 1px solid #ffffff40;
+  text-align: left;
+}
+
+button.local:hover,
+button.local[aria-expanded="true"] {
+  background: #ffffff26;
+  border-color: #ffffff80;
+}
+
+button.local .i {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+button.local .who {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+}
+
+button.local b,
+button.local small {
+  display: block;
+}
+
+button.local b {
+  font-size: 15px;
+}
+
+button.local small {
+  color: #ffffffcc;
+  font-size: 13px;
+}
+
+button.local .chev {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s;
+}
+
+button.local[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+.account-menu {
+  transform-origin: bottom;
+}
+
+.account-menu form {
+  padding: 4px 0 0;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.account-menu a,
+.account-menu button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-menu a:hover {
+  background: var(--soft);
+}
+
+.account-menu form button {
+  color: var(--ort);
+}
 
 /* Ventanas de producto nuevo e importación */
-.sheet{margin:auto;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);padding:24px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:var(--sh);overflow-y:auto}
-.sheet::backdrop{background:#0007}
-nav .sheet :focus-visible{outline-color:var(--ink)}
-.sheet h2{font-size:22px;font-weight:900;line-height:1.25;letter-spacing:-.02em}
-.sheet h3{font-size:15px;font-weight:800}
-.sheet .help{color:var(--mut);font-size:14px}
-.sheet .stack{display:flex;flex-direction:column;gap:14px}
-.sheet table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
-.sheet th,.sheet td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.sheet td:last-child,.sheet th:last-child{padding-right:0}
-.sheet .num{text-align:right;font-variant-numeric:tabular-nums}
-.sheet .errors{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
-.sheet .warn{background:var(--soft);border-radius:12px;padding:12px 16px;font-size:14px;font-weight:700}
-.sheet .actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
-.sheet .plain{min-height:48px;padding:0 20px;border-radius:12px;background:var(--soft);font-weight:800}
-.sheet .link{font-weight:800;text-decoration:underline;text-underline-offset:3px;font-size:14px;align-self:flex-start;min-height:32px}
-.sheet .recipe{display:flex;flex-direction:column;gap:8px;border:0;margin:0;padding:0}
-.sheet .recipe legend{padding:0 0 8px;font-size:14px;font-weight:800}
-.sheet .item{display:grid;grid-template-columns:minmax(0,1fr) 96px 26px 44px;gap:8px;align-items:center}
-.sheet .item .extra{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;margin-bottom:6px}
-.sheet .item .unit{color:var(--mut);font-size:14px;font-weight:700}
-.sheet .item .x{width:44px;height:44px;display:grid;place-items:center;border-radius:11px;color:var(--mut)}
-.sheet .item .x:hover{background:var(--soft);color:var(--ink)}
-.sheet input[type=file]{height:auto;padding:12px 14px;font-size:14px}
-@media(max-width:560px){.sheet{padding:18px}.sheet .item{grid-template-columns:minmax(0,1fr) 66px 20px 36px;gap:6px}.sheet .item .x{width:36px}.sheet .item .extra{grid-template-columns:minmax(0,1fr) 128px}}
+.sheet {
+  margin: auto;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 24px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--sh);
+  overflow-y: auto;
+}
+
+.sheet::backdrop {
+  background: #0007;
+}
+
+nav .sheet :focus-visible {
+  outline-color: var(--ink);
+}
+
+.sheet h2 {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.sheet h3 {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.sheet .help {
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.sheet .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.sheet th,
+.sheet td {
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.sheet td:last-child,
+.sheet th:last-child {
+  padding-right: 0;
+}
+
+.sheet .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet .errors {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.sheet .warn {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sheet .actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sheet .plain {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-weight: 800;
+}
+
+.sheet .link {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+  align-self: flex-start;
+  min-height: 32px;
+}
+
+.sheet .recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.sheet .recipe legend {
+  padding: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.sheet .item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 26px 44px;
+  gap: 8px;
+  align-items: center;
+}
+
+.sheet .item .extra {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.sheet .item .unit {
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sheet .item .x {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--mut);
+}
+
+.sheet .item .x:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.sheet input[type="file"] {
+  height: auto;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  .sheet {
+    padding: 18px;
+  }
+
+  .sheet .item {
+    grid-template-columns: minmax(0, 1fr) 66px 20px 36px;
+    gap: 6px;
+  }
+
+  .sheet .item .x {
+    width: 36px;
+  }
+
+  .sheet .item .extra {
+    grid-template-columns: minmax(0, 1fr) 128px;
+  }
+}

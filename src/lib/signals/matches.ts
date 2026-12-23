@@ -46,13 +46,16 @@ export async function matchesOn(date: string): Promise<MatchesResult> {
     // Sin hora no se puede saber el turno: se asume la noche, que es cuando se juegan la mayoría.
     const kickoffLocal = m.date_unix ? unixToBuenosAires(m.date_unix) : `${m.match_date.slice(0, 10)}T21:00`;
     if (kickoffLocal.slice(0, 10) !== date) return [];
-    const match = buildMatch({
-      kickoffLocal,
-      home: m.home_team.team_name,
-      away: m.away_team.team_name,
-      competition: m.league.competition_name || m.league.name,
-      source: FOOTBALLDATA_URL,
-    }, hours);
+    const match = buildMatch(
+      {
+        kickoffLocal,
+        home: m.home_team.team_name,
+        away: m.away_team.team_name,
+        competition: m.league.competition_name || m.league.name,
+        source: FOOTBALLDATA_URL,
+      },
+      hours,
+    );
     return match ? [match] : [];
   });
   matches.sort((a, b) => a.kickoffLocal.localeCompare(b.kickoffLocal));
