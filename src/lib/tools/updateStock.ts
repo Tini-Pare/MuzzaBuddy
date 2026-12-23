@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { updateStock as run } from "@/lib/stock";
+import { NOT_SAVED_YET, wasShownBefore } from "./confirmation";
 
 export const updateStock = tool({
   description:
@@ -20,5 +21,12 @@ export const updateStock = tool({
       .max(20),
     confirm: z.boolean().describe("false para mostrar lo que entendiste, true para guardar"),
   }),
-  execute: async ({ items, confirm }) => run(items, confirm),
+  execute: async ({ items, confirm }, { messages }) => {
+    const preview = await run(items, false);
+    // Lo decide el código: sin haberlo mostrado antes, confirm: true no guarda.
+    if (!confirm || !preview.ok) return preview;
+    return wasShownBefore(messages, "updateStock", preview)
+      ? run(items, true)
+      : { ...preview, nextStep: NOT_SAVED_YET };
+  },
 });
