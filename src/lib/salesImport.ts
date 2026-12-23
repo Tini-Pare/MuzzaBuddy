@@ -4,7 +4,7 @@ import { loadIngredients } from "@/lib/data/inventory";
 import { loadRestaurant } from "@/lib/data/restaurant";
 import {
   loadLastSales,
-  loadProducts,
+  loadAllProducts,
   loadStoredShifts,
   saveShifts,
   type LastSales,
@@ -44,7 +44,7 @@ export async function lastLoad(): Promise<LastLoad> {
  */
 export async function importSales(csv: string, confirm: boolean, now = new Date()): Promise<ImportResult> {
   const today = todayInBuenosAires(now);
-  const [products, { hours }] = await Promise.all([loadProducts(), loadRestaurant()]);
+  const [products, { hours }] = await Promise.all([loadAllProducts(), loadRestaurant()]);
   const { shifts, errors } = parseSalesCsv(
     csv,
     products.map((p) => p.name),

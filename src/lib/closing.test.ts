@@ -10,7 +10,7 @@ const saveShift = vi.fn();
 const loadShiftSales = vi.fn();
 const loadLatestShoppingList = vi.fn();
 vi.mock("@/lib/data/sales", () => ({
-  loadProducts: async () => products,
+  loadAllProducts: async () => products,
   saveShift: (...a: unknown[]) => saveShift(...a),
   loadShiftSales: (...a: unknown[]) => loadShiftSales(...a),
 }));

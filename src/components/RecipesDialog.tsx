@@ -30,6 +30,8 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
   const [rows, setRows] = useState<RecipeRow[]>([]);
   /** El botón con el que se abrió el formulario (el id del producto o "new"): al volver, el foco queda ahí. */
   const [lastId, setLastId] = useState<string | null>(null);
+  /** Qué cambió en la carta recién. */
+  const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -37,6 +39,7 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
     setMenu(null);
     setStep({ name: "list" });
     setLastId(null);
+    setNotice(null);
     setProblem(null);
     dialogRef.current?.showModal();
     try {
@@ -60,6 +63,7 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
       ),
     );
     setLastId(product.id);
+    setNotice(null);
     setProblem(null);
     setStep({ name: "form", product });
   }
@@ -68,6 +72,7 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
     setName("");
     setRows((menu?.ingredients ?? []).filter((i) => USUAL[i.name]).map((i) => newRow(i.id, USUAL[i.name])));
     setLastId("new");
+    setNotice(null);
     setProblem(null);
     setStep({ name: "form", product: null });
   }
@@ -90,6 +95,27 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
     if ("error" in answer) setProblem(answer.error);
     else setStep({ name: "done", productName: answer.data.name, isNew: !product });
   }
+
+  /** Saca un producto de la carta o lo vuelve a poner, y muestra la lista. */
+  async function setActive({ id, name }: MenuProduct, active: boolean) {
+    setBusy(true);
+    setNotice(null);
+    setProblem(null);
+    const answer = await postJson<{ name: string }>(`/api/products/${id}`, { active }, "PATCH");
+    setBusy(false);
+    if ("error" in answer) return setProblem(answer.error);
+    setMenu((m) => m && { ...m, products: m.products.map((p) => (p.id === id ? { ...p, active } : p)) });
+    setLastId(id);
+    setNotice(
+      active
+        ? `${name} volvió a la carta: ya la cuento en las predicciones y las compras.`
+        : `${name} salió de la carta: no la cuento más en las predicciones ni en las compras. Sus ventas quedan guardadas.`,
+    );
+    setStep({ name: "list" });
+  }
+
+  const onMenu = menu?.products.filter((p) => p.active) ?? [];
+  const offMenu = menu?.products.filter((p) => !p.active) ?? [];
 
   const close = () => dialogRef.current?.close();
   const alert = problem && (
@@ -122,7 +148,7 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
             )}
             {menu && (
               <ul className="recipes soft-in">
-                {menu.products.map((product) => (
+                {onMenu.map((product) => (
                   <li key={product.id}>
                     <h3>{product.name}</h3>
                     <button
@@ -160,10 +186,33 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
                 ))}
               </ul>
             )}
-            {menu?.products.length === 0 && (
-              <p className="help">Todavía no hay productos. Agregá el primero con “Nueva receta”.</p>
+            {menu && onMenu.length === 0 && (
+              <p className="help">No hay productos en la carta. Agregá uno con “Nueva receta”.</p>
+            )}
+            {offMenu.length > 0 && (
+              <>
+                <h3>Fuera de la carta</h3>
+                <ul className="recipes soft-in">
+                  {offMenu.map((product) => (
+                    <li key={product.id}>
+                      <h3>{product.name}</h3>
+                      <button
+                        type="button"
+                        className="edit"
+                        aria-label={`Volver a poner ${product.name} en la carta`}
+                        autoFocus={product.id === lastId}
+                        onClick={() => setActive(product, true)}
+                        disabled={busy}
+                      >
+                        Volver a poner
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </div>
+          <div role="status">{notice && <p className="warn soft-in">{notice}</p>}</div>
           {alert}
           <div className="actions">
             <button type="button" className="plain" onClick={close}>
@@ -205,6 +254,19 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
               <legend>Receta por pizza</legend>
               <RecipeFields rows={rows} setRows={setRows} ingredients={menu.ingredients} />
             </fieldset>
+            {step.product && (
+              <div className="off">
+                <p className="help">¿No la hacés más? Sacala de la carta: se guardan su receta y sus ventas.</p>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => step.product && setActive(step.product, false)}
+                  disabled={busy}
+                >
+                  Sacar de la carta
+                </button>
+              </div>
+            )}
           </div>
           {alert}
           <div className="actions">

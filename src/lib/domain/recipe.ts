@@ -38,7 +38,13 @@ export const RecipeChange = z.object({ recipe: Recipe });
 
 /** La carta con sus recetas, para verlas y editarlas. */
 export type MenuIngredient = { id: string; name: string; unit: BaseUnit };
-export type MenuProduct = { id: string; name: string; recipe: { ingredientId: string; quantity: number }[] };
+export type MenuProduct = {
+  id: string;
+  name: string;
+  /** false: salió de la carta, pero se conservan su receta y sus ventas. */
+  active: boolean;
+  recipe: { ingredientId: string; quantity: number }[];
+};
 export type Menu = { products: MenuProduct[]; ingredients: MenuIngredient[] };
 
 /** En el formulario se escribe como en la cocina: gramos y mililitros. */

@@ -3,13 +3,16 @@ import { fromRecipeQuantity, NewProduct, toRecipeQuantity } from "./domain/recip
 import { createProduct, loadMenu, updateRecipe } from "./products";
 
 const FLOUR = "00000000-0000-4000-8000-0000000000d1";
+const products = [
+  { id: "p1", name: "Muzzarella", active: true },
+  { id: "p2", name: "Jamón y morrones", active: true },
+  { id: "p3", name: "Fugazzeta", active: false },
+];
 const insertProduct = vi.fn();
 const saveRecipe = vi.fn();
 vi.mock("@/lib/data/sales", () => ({
-  loadProducts: async () => [
-    { id: "p1", name: "Muzzarella" },
-    { id: "p2", name: "Jamón y morrones" },
-  ],
+  loadProducts: async () => products.filter((p) => p.active),
+  loadAllProducts: async () => products,
 }));
 vi.mock("@/lib/data/inventory", () => ({
   loadIngredients: async () => [
@@ -38,6 +41,7 @@ describe("createProduct", () => {
 
   it.each([
     ["un nombre que ya se entiende como otro producto", { name: "Muzza", recipe: [flour] }, "Muzzarella"],
+    ["un nombre que está fuera de la carta", { name: "Fugazzeta", recipe: [flour] }, "fuera de la carta"],
     ["un insumo que no existe", { name: "Rúcula", recipe: [{ ...flour, ingredientId: "otro" }] }, "ya no existe"],
     [
       "un insumo nuevo que ya estaba con otro nombre",
@@ -58,12 +62,14 @@ describe("loadMenu", () => {
       {
         id: "p1",
         name: "Muzzarella",
+        active: true,
         recipe: [
           { ingredientId: FLOUR, quantity: 0.25 },
           { ingredientId: "i2", quantity: 0.35 },
         ],
       },
-      { id: "p2", name: "Jamón y morrones", recipe: [] },
+      { id: "p2", name: "Jamón y morrones", active: true, recipe: [] },
+      { id: "p3", name: "Fugazzeta", active: false, recipe: [] },
     ]);
   });
 });
@@ -78,6 +84,7 @@ describe("updateRecipe", () => {
     expect(await updateRecipe("p1", [flour, flour])).toMatchObject({ ok: false });
     expect(await updateRecipe("p1", [{ ...flour, quantity: 25 }])).toMatchObject({ ok: false });
     expect(await updateRecipe("otro", [flour])).toBeNull();
+    expect(await updateRecipe("p3", [flour])).toBeNull();
     expect(saveRecipe).not.toHaveBeenCalled();
   });
 });

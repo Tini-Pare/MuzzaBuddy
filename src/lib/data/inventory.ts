@@ -33,12 +33,12 @@ export async function loadIngredients(): Promise<Ingredient[]> {
   }));
 }
 
+/** También las de los productos fuera de la carta: hacen falta para resumir turnos en los que se vendieron. */
 export async function loadRecipes(): Promise<Recipes> {
   const { data, error } = await getSupabase()
     .from("recipe_items")
-    .select("quantity, products!inner(name, restaurant_id, active), ingredients!inner(name)")
-    .eq("products.restaurant_id", DEMO_RESTAURANT_ID)
-    .eq("products.active", true);
+    .select("quantity, products!inner(name, restaurant_id), ingredients!inner(name)")
+    .eq("products.restaurant_id", DEMO_RESTAURANT_ID);
   if (error) throw error;
   const recipes: Recipes = {};
   for (const row of (data ?? []) as unknown as {

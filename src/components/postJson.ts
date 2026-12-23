@@ -1,8 +1,8 @@
-/** POST (o PUT) de los formularios: devuelve la respuesta o un mensaje para mostrar. Un 422 trae el detalle en el cuerpo, así que pasa como respuesta. */
+/** POST (o PUT, o PATCH) de los formularios: devuelve la respuesta o un mensaje para mostrar. Un 422 trae el detalle en el cuerpo, así que pasa como respuesta. */
 export async function postJson<T>(
   url: string,
   body: unknown,
-  method: "POST" | "PUT" = "POST",
+  method: "POST" | "PUT" | "PATCH" = "POST",
 ): Promise<{ data: T } | { error: string }> {
   try {
     const res = await fetch(url, {

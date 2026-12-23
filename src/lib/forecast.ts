@@ -1,6 +1,7 @@
 import { loadHistory } from "@/lib/data/history";
-import { dayName, isoDayOfWeek, SHIFT_NAMES, SHIFTS, type Shift } from "@/lib/domain/dates";
-import { CONDITIONS, predictDemand, type Condition, type DemandForecast } from "@/lib/domain/demand";
+import { loadProducts } from "@/lib/data/sales";
+import { dayName, isoDayOfWeek, SHIFT_NAMES, SHIFTS, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
+import { CONDITIONS, predictDemand, type Condition, type DemandForecast, type HistoryRow } from "@/lib/domain/demand";
 import { sumPizzas } from "@/lib/domain/shopping";
 import { gatherSignals, type Signals } from "@/lib/signals/gather";
 
@@ -32,12 +33,26 @@ export type DayForecastOutcome =
   | { ok: false; reason: string };
 
 /**
+ * El historial para predecir esa fecha. Desde hoy cuentan solo los productos de la carta: uno que
+ * salió no se prepara ni se compra. Un turno pasado se compara con todo lo que se vendía.
+ */
+async function historyFor(date: string): Promise<HistoryRow[]> {
+  if (date < todayInBuenosAires()) return loadHistory();
+  const [history, products] = await Promise.all([loadHistory(), loadProducts()]);
+  const onMenu = new Set(products.map((p) => p.name));
+  return history.map((row) => ({
+    ...row,
+    sales: Object.fromEntries(Object.entries(row.sales).filter(([name]) => onMenu.has(name))),
+  }));
+}
+
+/**
  * Predicción completa de un turno: junta las señales, aplica el escenario que
  * pidió el usuario ("¿y si llueve?") y calcula con el historial.
  * La usan predictDemand y buildShoppingList.
  */
 export async function forecastShift(date: string, shift: Shift, scenario: Scenario = {}): Promise<ForecastOutcome> {
-  const [history, signals] = await Promise.all([loadHistory().catch(() => null), gatherSignals(date, shift)]);
+  const [history, signals] = await Promise.all([historyFor(date).catch(() => null), gatherSignals(date, shift)]);
   if (!history) return { ok: false, reason: "no pude leer el historial de ventas de la base" };
 
   const conditions = { ...signals.conditions };

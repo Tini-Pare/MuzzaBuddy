@@ -9,7 +9,7 @@ const loadStoredShifts = vi.fn();
 const clearHistoryCache = vi.fn();
 const loadIngredients = vi.fn();
 vi.mock("@/lib/data/sales", () => ({
-  loadProducts: async () => [
+  loadAllProducts: async () => [
     { id: "p1", name: "Muzzarella" },
     { id: "p2", name: "Napolitana" },
   ],

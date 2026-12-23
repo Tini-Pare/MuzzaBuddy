@@ -687,6 +687,14 @@ nav .sheet :focus-visible {
   width: 40%;
 }
 
+.sheet .off {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
 /* Stock: un renglón por insumo */
 .sheet .stock {
   margin: 0;

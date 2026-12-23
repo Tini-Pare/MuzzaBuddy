@@ -10,6 +10,7 @@ const history = [0, 1, 2]
 
 const loadHistory = vi.fn();
 vi.mock("@/lib/data/history", () => ({ loadHistory: () => loadHistory() }));
+vi.mock("@/lib/data/sales", () => ({ loadProducts: async () => [{ id: "p1", name: "Muzzarella" }] }));
 vi.mock("@/lib/signals/gather", () => ({
   gatherSignals: async () => ({
     conditions: { ...NO_CONDITIONS, rain: true },
@@ -32,6 +33,16 @@ describe("forecastShift", () => {
   it("un escenario pisa lo detectado", async () => {
     loadHistory.mockResolvedValue(history);
     expect(await forecastShift(friday(6), "noche", { rain: false })).toMatchObject({ ok: true, totalPizzas: 20 });
+  });
+
+  it("desde hoy no predice lo que salió de la carta, pero un turno pasado lo sigue comparando", async () => {
+    loadHistory.mockResolvedValue(history.map((r) => ({ ...r, sales: { ...r.sales, Fugazzeta: 10 } })));
+    const names = (r: Awaited<ReturnType<typeof forecastShift>>) => r.ok && r.products.map((p) => p.product);
+    vi.useFakeTimers({ now: new Date(`${friday(6)}T12:00:00-03:00`) });
+    expect(names(await forecastShift(friday(6), "noche"))).toEqual(["Muzzarella"]);
+    vi.setSystemTime(new Date(`${friday(7)}T12:00:00-03:00`));
+    expect(names(await forecastShift(friday(6), "noche"))).toEqual(expect.arrayContaining(["Muzzarella", "Fugazzeta"]));
+    vi.useRealTimers();
   });
 
   it("si la base falla devuelve ok: false", async () => {

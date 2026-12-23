@@ -1,5 +1,5 @@
 import { insertProduct, loadIngredients, loadRecipes, saveRecipe, type Ingredient } from "@/lib/data/inventory";
-import { loadProducts } from "@/lib/data/sales";
+import { loadAllProducts, loadProducts } from "@/lib/data/sales";
 import { INGREDIENT_ALIASES, matchName, normalize, PRODUCT_ALIASES } from "@/lib/domain/names";
 import { MAX_PER_PIZZA, type Menu, type NewProduct, type Recipe } from "@/lib/domain/recipe";
 
@@ -7,11 +7,12 @@ export type SaveProductResult = { ok: true; name: string } | { ok: false; reason
 
 /** Los productos con su receta y todos los insumos, para el formulario. Lanza si falla la base. */
 export async function loadMenu(): Promise<Menu> {
-  const [products, ingredients, recipes] = await Promise.all([loadProducts(), loadIngredients(), loadRecipes()]);
+  const [products, ingredients, recipes] = await Promise.all([loadAllProducts(), loadIngredients(), loadRecipes()]);
   return {
-    products: products.map(({ id, name }) => ({
+    products: products.map(({ id, name, active }) => ({
       id,
       name,
+      active,
       recipe: ingredients.flatMap((i) => {
         const quantity = recipes[name]?.[i.name];
         return quantity === undefined ? [] : [{ ingredientId: i.id, quantity }];
@@ -26,7 +27,7 @@ export async function loadMenu(): Promise<Menu> {
  * el nombre no se confunda con otro y que los insumos existan. Lanza si falla la base.
  */
 export async function createProduct(input: NewProduct): Promise<SaveProductResult> {
-  const [products, ingredients] = await Promise.all([loadProducts(), loadIngredients()]);
+  const [products, ingredients] = await Promise.all([loadAllProducts(), loadIngredients()]);
 
   // Con la misma función que lee el chat y el CSV: "Muzza" ya se entiende como Muzzarella.
   const same = matchName(
@@ -34,11 +35,12 @@ export async function createProduct(input: NewProduct): Promise<SaveProductResul
     products.map((p) => p.name),
     PRODUCT_ALIASES,
   );
-  if (same)
-    return {
-      ok: false,
-      reason: `Ese nombre se confunde con ${same}, que ya está en la carta. Usá uno más específico.`,
-    };
+  if (same) {
+    const reason = products.some((p) => p.name === same && p.active)
+      ? `Ese nombre se confunde con ${same}, que ya está en la carta. Usá uno más específico.`
+      : `Ese nombre se confunde con ${same}, que está fuera de la carta. Podés volver a ponerla desde la lista.`;
+    return { ok: false, reason };
+  }
 
   const reason = recipeProblem(input.recipe, ingredients);
   if (reason) return { ok: false, reason };

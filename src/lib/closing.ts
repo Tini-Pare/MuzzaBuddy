@@ -1,7 +1,7 @@
 import { clearHistoryCache } from "@/lib/data/history";
 import { loadIngredients, loadRecipes } from "@/lib/data/inventory";
 import { loadRestaurant } from "@/lib/data/restaurant";
-import { loadProducts, loadShiftSales, saveShift, type Product } from "@/lib/data/sales";
+import { loadAllProducts, loadShiftSales, saveShift, type Product } from "@/lib/data/sales";
 import { loadLatestShoppingList } from "@/lib/data/shoppingStore";
 import { notStarted, SHIFT_NAMES, SHIFTS, type Shift, type ShiftHours } from "@/lib/domain/dates";
 import { matchName, PRODUCT_ALIASES } from "@/lib/domain/names";
@@ -61,7 +61,11 @@ export async function saveShiftSales(
 ): Promise<SaveSalesResult> {
   let products: Product[], hours: ShiftHours, stored: Record<string, number> | null;
   try {
-    [products, { hours }, stored] = await Promise.all([loadProducts(), loadRestaurant(), loadShiftSales(date, shift)]);
+    [products, { hours }, stored] = await Promise.all([
+      loadAllProducts(),
+      loadRestaurant(),
+      loadShiftSales(date, shift),
+    ]);
   } catch {
     return { ok: false, reason: "no pude leer los datos del local" };
   }

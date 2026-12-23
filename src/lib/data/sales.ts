@@ -3,15 +3,33 @@ import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
 export type Product = { id: string; name: string };
 
-export async function loadProducts(): Promise<Product[]> {
+/** Todos los productos, también los que salieron de la carta: sus ventas pasadas siguen contando. */
+export async function loadAllProducts(): Promise<(Product & { active: boolean })[]> {
   const { data, error } = await getSupabase()
     .from("products")
-    .select("id, name")
+    .select("id, name, active")
     .eq("restaurant_id", DEMO_RESTAURANT_ID)
-    .eq("active", true)
     .order("name");
   if (error) throw error;
   return data ?? [];
+}
+
+/** Los productos que están en la carta. */
+export async function loadProducts(): Promise<Product[]> {
+  return (await loadAllProducts()).filter((p) => p.active);
+}
+
+/** Pone o saca un producto de la carta, sin tocar su receta ni sus ventas. Devuelve su nombre, o null si no existe. */
+export async function setProductActive(id: string, active: boolean): Promise<string | null> {
+  const { data, error } = await getSupabase()
+    .from("products")
+    .update({ active })
+    .eq("id", id)
+    .eq("restaurant_id", DEMO_RESTAURANT_ID)
+    .select("name")
+    .maybeSingle();
+  if (error) throw error;
+  return data?.name ?? null;
 }
 
 export type ShiftRecord = {
