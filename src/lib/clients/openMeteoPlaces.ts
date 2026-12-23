@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalize } from "@/lib/domain/names";
 import { fetchJson, type FetchFailure } from "@/lib/http";
 
 // Buscador de lugares de Open-Meteo: pasa "Caballito" a coordenadas, sin key.
@@ -21,6 +22,16 @@ const PlacesResponse = z.object({
     .default([]),
 });
 
+/** Cómo le dicen a la ciudad: la API la conoce solo como "Buenos Aires". */
+const CAPITAL = [
+  "caba",
+  "c a b a",
+  "capital",
+  "capital federal",
+  "ciudad de buenos aires",
+  "ciudad autonoma de buenos aires",
+];
+
 /** `address` es lo que se guarda; `detail` distingue dos lugares con el mismo nombre. */
 export type Place = { id: number; address: string; detail: string; lat: number; lon: number };
 
@@ -29,8 +40,9 @@ const shortProvince = (name: string) =>
 
 /** Barrios y localidades de Argentina con ese nombre. La API busca solo por nombre: de "Palermo, CABA" se usa "Palermo". */
 export async function searchPlaces(text: string): Promise<{ ok: true; places: Place[] } | FetchFailure> {
+  const name = text.split(",")[0].trim();
   const params = new URLSearchParams({
-    name: text.split(",")[0].trim(),
+    name: CAPITAL.includes(normalize(name)) ? "Buenos Aires" : name,
     count: "10",
     language: "es",
     countryCode: "AR",

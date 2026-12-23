@@ -183,6 +183,8 @@ function LocationCard({ settings, save }: { settings: RestaurantSettings; save: 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [places, setPlaces] = useState<Place[] | null>(null);
+  /** El lugar elegido, que falta confirmar. */
+  const [picked, setPicked] = useState<Place | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -191,6 +193,7 @@ function LocationCard({ settings, save }: { settings: RestaurantSettings; save: 
     setOpen(next);
     setSearch("");
     setPlaces(null);
+    setPicked(null);
     setProblem(null);
   }
 
@@ -199,6 +202,7 @@ function LocationCard({ settings, save }: { settings: RestaurantSettings; save: 
     setBusy(true);
     setProblem(null);
     setPlaces(null);
+    setPicked(null);
     try {
       const res = await fetch(`/api/places?${new URLSearchParams({ q: search })}`);
       const body = (await res.json()) as { places?: Place[]; error?: string };
@@ -210,7 +214,7 @@ function LocationCard({ settings, save }: { settings: RestaurantSettings; save: 
     setBusy(false);
   }
 
-  async function onPick({ address, lat, lon }: Place) {
+  async function onConfirm({ address, lat, lon }: Place) {
     setBusy(true);
     const failed = await save({ address, lat, lon });
     setBusy(false);
@@ -265,20 +269,31 @@ function LocationCard({ settings, save }: { settings: RestaurantSettings; save: 
           <p className="help" role="status">
             {places &&
               (places.length > 0
-                ? "Elegí tu lugar para guardarlo:"
+                ? "Elegí tu lugar:"
                 : "No encontré ese lugar en Argentina. Probá con la localidad más cercana.")}
           </p>
           {places && places.length > 0 && (
             <ul className="places">
               {places.map((p) => (
                 <li key={p.id}>
-                  <button type="button" onClick={() => onPick(p)} disabled={busy}>
+                  <button type="button" aria-pressed={p.id === picked?.id} onClick={() => setPicked(p)} disabled={busy}>
                     {p.address}
                     {p.detail && <small>{p.detail}</small>}
                   </button>
                 </li>
               ))}
             </ul>
+          )}
+          {picked && (
+            <div className="row soft-in">
+              <p role="status">
+                <b>¿Cambiar a {picked.address}?</b>
+                <small>Las próximas predicciones usan el clima de ahí.</small>
+              </p>
+              <button type="button" className="save" onClick={() => onConfirm(picked)} disabled={busy}>
+                {busy ? "Guardando…" : "Guardar ubicación"}
+              </button>
+            </div>
           )}
         </form>
       )}

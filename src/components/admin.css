@@ -156,6 +156,7 @@ main.admin {
   font-weight: 700;
 }
 
+.panel .places button[aria-pressed="true"],
 .panel .places button:hover {
   outline: 2px solid var(--fill);
   outline-offset: -2px;

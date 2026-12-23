@@ -28,6 +28,13 @@ describe("searchPlaces", () => {
     });
   });
 
+  it.each(["caba", "C.A.B.A.", "Capital Federal"])("entiende %s como Buenos Aires", async (text) => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ results: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await searchPlaces(text);
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("name")).toBe("Buenos Aires");
+  });
+
   it("descarta lo que no es un lugar poblado", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ results: [place({ feature_code: "AIRP" })] })));
     expect(await searchPlaces("La Plata")).toEqual({ ok: true, places: [] });
