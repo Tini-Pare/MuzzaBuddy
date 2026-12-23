@@ -4,7 +4,7 @@ import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
 export type ConversationSummary = { id: string; title: string; updatedAt: string };
 
-// El título de una conversación es el comienzo del primer mensaje del usuario.
+// Título provisorio: el comienzo del primer mensaje del usuario. Queda si el modelo no puede escribir uno (ver titles.ts).
 export function conversationTitle(messages: UIMessage[]): string | null {
   const first = messages.find((m) => m.role === "user");
   if (!first) return null;
@@ -48,6 +48,17 @@ export async function renameConversation(conversationId: string, title: string):
     .select("id");
   if (error) throw error;
   return (data ?? []).length > 0;
+}
+
+/** Cambia el título solo si sigue siendo `current`: uno puesto a mano no se pisa. */
+export async function replaceTitle(conversationId: string, current: string, title: string) {
+  const { error } = await getSupabase()
+    .from("conversations")
+    .update({ title })
+    .eq("id", conversationId)
+    .eq("restaurant_id", DEMO_RESTAURANT_ID)
+    .eq("title", current);
+  if (error) throw error;
 }
 
 /** Los mensajes, sus calificaciones y los registros de tools se borran en cascada; las listas de compras quedan. */

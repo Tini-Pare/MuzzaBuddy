@@ -19,6 +19,7 @@ import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
 import { denyWithoutSession } from "@/lib/session";
+import { giveFormalTitle } from "@/lib/titles";
 import { createTools } from "@/lib/tools";
 import type { ToolContext } from "@/lib/tools/context";
 
@@ -93,6 +94,7 @@ export async function POST(req: Request) {
 
   const ctx: ToolContext = { conversationId: id, runs: [] };
   const startedAt = Date.now();
+  let titled: Promise<void> | undefined;
 
   const stream = createUIMessageStream({
     originalMessages: messages,
@@ -105,6 +107,8 @@ export async function POST(req: Request) {
       // falla, avisamos y seguimos: la respuesta se muestra igual.
       try {
         await saveMessages(id, messages);
+        // Con el primer mensaje, el título se genera en paralelo: no demora la respuesta.
+        if (messages.length === 1) titled = giveFormalTitle(model, id, messages);
       } catch (err) {
         console.error("[chat] no se pudo guardar el mensaje del usuario", err);
         writer.write({
@@ -162,6 +166,8 @@ export async function POST(req: Request) {
       } catch (err) {
         console.error("[chat] no se pudo guardar la respuesta", err);
       }
+      // El stream cierra con el título ya guardado, así el cliente lo encuentra al refrescar la lista.
+      await titled;
     },
     // Mensaje entendible para el usuario; el detalle queda en los logs del servidor.
     onError: (error) => {

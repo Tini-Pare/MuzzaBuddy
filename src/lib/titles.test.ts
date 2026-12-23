@@ -1,0 +1,48 @@
+import type { UIMessage } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { giveFormalTitle } from "./titles";
+
+const replaceTitle = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/chatStore", async (original) => ({ ...(await original<typeof import("@/lib/chatStore")>()), replaceTitle }));
+
+const ASK = "che cómo viene el viernes?";
+const messages: UIMessage[] = [{ id: "1", role: "user", parts: [{ type: "text", text: ASK }] }];
+
+const modelThatSays = (text: string) =>
+  new MockLanguageModelV4({
+    doGenerate: async () => ({
+      content: [{ type: "text", text }],
+      finishReason: { unified: "stop", raw: undefined },
+      usage: {
+        inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+        outputTokens: { total: 1, text: 1, reasoning: undefined },
+      },
+      warnings: [],
+    }),
+  });
+
+beforeEach(() => {
+  replaceTitle.mockReset();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("giveFormalTitle", () => {
+  it("reemplaza el título provisorio por el del modelo", async () => {
+    await giveFormalTitle(modelThatSays('{"title":"Pronóstico del viernes"}'), "c1", messages);
+    expect(replaceTitle).toHaveBeenCalledWith("c1", ASK, "Pronóstico del viernes");
+  });
+
+  it("deja el provisorio si el título no pasa el schema", async () => {
+    await giveFormalTitle(modelThatSays('{"title":"  "}'), "c1", messages);
+    await giveFormalTitle(modelThatSays(JSON.stringify({ title: "a".repeat(61) })), "c1", messages);
+    expect(replaceTitle).not.toHaveBeenCalled();
+  });
+
+  it("no lanza si falla el modelo o la base", async () => {
+    const broken = new MockLanguageModelV4({ doGenerate: async () => Promise.reject(new Error("sin OpenAI")) });
+    await expect(giveFormalTitle(broken, "c1", messages)).resolves.toBeUndefined();
+    replaceTitle.mockRejectedValue(new Error("sin base"));
+    await expect(giveFormalTitle(modelThatSays('{"title":"Hola"}'), "c1", messages)).resolves.toBeUndefined();
+  });
+});
