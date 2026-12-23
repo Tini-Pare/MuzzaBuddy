@@ -1,6 +1,8 @@
 import { loadIngredients, saveStock, type Ingredient } from "@/lib/data/inventory";
+import type { CsvError } from "@/lib/domain/csv";
 import { INGREDIENT_ALIASES, matchName } from "@/lib/domain/names";
-import { toBaseUnit } from "@/lib/domain/units";
+import { parseStockCsv } from "@/lib/domain/stockCsv";
+import { toBaseUnit, type BaseUnit } from "@/lib/domain/units";
 
 export type StockItemInput = { ingredient: string; quantity: number; unit: string };
 
@@ -37,13 +39,36 @@ export function resolveStock(items: StockItemInput[], ingredients: Ingredient[])
   return { understood, problems };
 }
 
-/** Guarda el conteo hecho en la ventana "Stock". Devuelve qué está mal, o null si se guardó. Lanza si falla la base. */
-export async function saveStockCounts(counts: { id: string; quantity: number }[]): Promise<string | null> {
-  const known = new Set((await loadIngredients()).map((i) => i.id));
-  if (!counts.every((c) => known.has(c.id)))
-    return "Uno de los insumos ya no existe. Cerrá y volvé a abrir la ventana.";
-  await saveStock(counts);
-  return null;
+export type StockImportResult =
+  | {
+      ok: true;
+      saved: boolean;
+      counts: { name: string; unit: BaseUnit; previous: number; quantity: number }[];
+      /** Insumos que no están en el archivo: quedan como estaban. */
+      untouched: string[];
+    }
+  | { ok: false; errors: CsvError[] };
+
+/**
+ * Importa el conteo de un CSV en dos pasos, como las ventas: con confirm: false dice
+ * qué cambiaría y con confirm: true lo vuelve a validar y lo guarda. Lanza si falla la base.
+ */
+export async function importStock(csv: string, confirm: boolean): Promise<StockImportResult> {
+  const ingredients = await loadIngredients();
+  const { counts, errors } = parseStockCsv(csv, ingredients);
+  if (errors.length > 0) return { ok: false, errors };
+  if (confirm) await saveStock(counts);
+
+  const counted = new Map(counts.map((c) => [c.id, c.quantity]));
+  return {
+    ok: true,
+    saved: confirm,
+    counts: ingredients.flatMap(({ id, name, unit, stock }) => {
+      const quantity = counted.get(id);
+      return quantity === undefined ? [] : [{ name, unit, previous: stock, quantity }];
+    }),
+    untouched: ingredients.filter((i) => !counted.has(i.id)).map((i) => i.name),
+  };
 }
 
 export type StockResult =

@@ -534,14 +534,6 @@ nav .sheet :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.success .changes {
-  max-height: 32vh;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-y: auto;
-}
-
 /* Última carga, arriba de "Importar ventas" */
 .sheet .last {
   display: grid;
@@ -707,43 +699,32 @@ nav .sheet :focus-visible {
   color: light-dark(#c22121, #ff8a80);
 }
 
-/* Stock: un renglón por insumo */
-.sheet .stock {
+/* Stock */
+.sheet .last.one {
+  grid-template-columns: 1fr;
+}
+
+.sheet .last.one > div {
+  min-height: 0;
+}
+
+.sheet .steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding-left: 22px;
+  list-style: decimal;
 }
 
-.sheet .stock li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 26px;
-  align-items: center;
-  gap: 8px;
-  min-height: 64px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+.sheet .steps li::marker {
+  font-weight: 900;
 }
 
-.sheet .stock li:last-child {
-  border: 0;
-}
-
-.sheet .stock small {
+.sheet .steps small {
   display: block;
   color: var(--mut);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.sheet .stock input {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.sheet .stock .unit {
-  color: var(--mut);
   font-size: 14px;
-  font-weight: 700;
 }
 
 .sheet h2:focus {

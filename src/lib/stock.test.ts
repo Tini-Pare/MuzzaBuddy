@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Ingredient } from "@/lib/data/inventory";
-import { resolveStock, saveStockCounts, updateStock } from "./stock";
+import { importStock, resolveStock, updateStock } from "./stock";
 
 const ingredients: Ingredient[] = [
   { id: "h", name: "Harina", unit: "kg", packSize: 25, packLabel: "bolsa de 25 kg", stock: 40, stockCountedAt: null },
@@ -55,17 +55,25 @@ describe("updateStock", () => {
   });
 });
 
-describe("saveStockCounts", () => {
-  it("guarda el conteo, pero nada si un insumo no existe", async () => {
+describe("importStock", () => {
+  const csv = "insumo;cantidad;unidad\nHarina;2;bolsas\nMuzzarella;;kg";
+
+  it("muestra el antes y el después, y guarda solo al confirmar", async () => {
     saveStock.mockClear();
-    expect(await saveStockCounts([{ id: "h", quantity: 0 }])).toBeNull();
-    expect(saveStock).toHaveBeenCalledExactlyOnceWith([{ id: "h", quantity: 0 }]);
-    expect(
-      await saveStockCounts([
-        { id: "h", quantity: 5 },
-        { id: "otro", quantity: 5 },
-      ]),
-    ).toContain("ya no existe");
-    expect(saveStock).toHaveBeenCalledOnce();
+    const preview = {
+      ok: true,
+      counts: [{ name: "Harina", unit: "kg", previous: 40, quantity: 50 }],
+      untouched: ["Muzzarella"],
+    };
+    expect(await importStock(csv, false)).toEqual({ ...preview, saved: false });
+    expect(saveStock).not.toHaveBeenCalled();
+    expect(await importStock(csv, true)).toEqual({ ...preview, saved: true });
+    expect(saveStock).toHaveBeenCalledExactlyOnceWith([{ id: "h", quantity: 50 }]);
+  });
+
+  it("con un error en una fila no guarda nada", async () => {
+    saveStock.mockClear();
+    expect(await importStock(`${csv}\nSushi;1;kg`, true)).toMatchObject({ ok: false, errors: [{ lines: [4] }] });
+    expect(saveStock).not.toHaveBeenCalled();
   });
 });
