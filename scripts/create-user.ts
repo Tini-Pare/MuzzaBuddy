@@ -5,8 +5,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { createClient } from "@supabase/supabase-js";
 import { usernameToEmail } from "../src/lib/auth";
-
-const MIN_PASSWORD = 8;
+import { MIN_PASSWORD } from "../src/lib/domain/password";
 
 async function askPassword(): Promise<string> {
   process.stdout.write(`Contraseña (mínimo ${MIN_PASSWORD} caracteres, no se ve al escribir): `);

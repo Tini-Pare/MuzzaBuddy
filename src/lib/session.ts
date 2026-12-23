@@ -41,12 +41,17 @@ function cookieFrom(req: Request, name: string): string | undefined {
   return pair?.slice(name.length + 1);
 }
 
+/** La sesión de un pedido a la API, o null. */
+export function readSession(req: Request): Session | null {
+  return readSessionToken(cookieFrom(req, SESSION_COOKIE));
+}
+
 /**
  * Para la primera línea de cada route handler: devuelve la respuesta 401 si no
  * hay sesión, o null si se puede seguir. El proxy ya frena estos pedidos; esto
  * los frena igual si algún día una ruta queda afuera de él.
  */
 export function denyWithoutSession(req: Request): Response | null {
-  if (readSessionToken(cookieFrom(req, SESSION_COOKIE))) return null;
+  if (readSession(req)) return null;
   return Response.json({ error: "Tu sesión venció. Volvé a entrar." }, { status: 401 });
 }
