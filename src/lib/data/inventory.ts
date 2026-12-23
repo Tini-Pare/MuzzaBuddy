@@ -1,3 +1,4 @@
+import type { NewProduct } from "@/lib/domain/recipe";
 import type { BaseUnit } from "@/lib/domain/units";
 import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
@@ -56,5 +57,47 @@ export async function saveStock(counts: { id: string; quantity: number }[], coun
       .eq("id", c.id)
       .eq("restaurant_id", DEMO_RESTAURANT_ID);
     if (error) throw error;
+  }
+}
+
+/**
+ * Guarda el producto, los insumos nuevos y la receta. Son tres tablas y la API
+ * de Supabase no tiene transacciones: si falla un paso, se borra lo anterior
+ * para no dejar un producto sin receta.
+ */
+export async function insertProduct(input: NewProduct): Promise<void> {
+  const supabase = getSupabase();
+  const product = await supabase
+    .from("products")
+    .insert({ restaurant_id: DEMO_RESTAURANT_ID, name: input.name })
+    .select("id")
+    .single();
+  if (product.error) throw product.error;
+
+  const createdIds: string[] = [];
+  try {
+    const rows: { product_id: string; ingredient_id: string; quantity: number }[] = [];
+    for (const item of input.recipe) {
+      let ingredientId: string;
+      if ("ingredientId" in item) ingredientId = item.ingredientId;
+      else {
+        // Arranca con stock 0 y sin contar, como cualquier insumo sin cargar.
+        const created = await supabase
+          .from("ingredients")
+          .insert({ restaurant_id: DEMO_RESTAURANT_ID, ...item.newIngredient })
+          .select("id")
+          .single();
+        if (created.error) throw created.error;
+        ingredientId = created.data.id;
+        createdIds.push(ingredientId);
+      }
+      rows.push({ product_id: product.data.id, ingredient_id: ingredientId, quantity: item.quantity });
+    }
+    const recipe = await supabase.from("recipe_items").insert(rows);
+    if (recipe.error) throw recipe.error;
+  } catch (err) {
+    await supabase.from("products").delete().eq("id", product.data.id);
+    if (createdIds.length > 0) await supabase.from("ingredients").delete().in("id", createdIds);
+    throw err;
   }
 }
