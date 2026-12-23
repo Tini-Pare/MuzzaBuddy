@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
+import { AccountMenu } from "./AccountMenu";
 import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, SummaryCard } from "./cards";
 import { MessagesSkeleton } from "./ChatSkeleton";
 import {
@@ -28,11 +29,9 @@ import {
 import { checkInput, collectSources, friendlyError, inputHint, isComplete, statusLabel, stripBold } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
-import { ImportDialog } from "./ImportDialog";
 import { Mascot } from "./Mascot";
 import { LookControls } from "./LookControls";
 import { MessageFoot } from "./MessageFoot";
-import { ProductDialog } from "./ProductDialog";
 import { ToolTicks } from "./ToolTicks";
 import "./forms.css";
 
@@ -344,32 +343,14 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             </li>
           ))}
         </ul>
-        <div className="tools-nav">
-          <ImportDialog />
-          <ProductDialog />
-        </div>
         {/* Con ?c= la página sabe a qué conversación volver. Lo escrito sin mandar se guarda para la vuelta. */}
-        <Link
-          className="local"
-          href={`/administrador?c=${id}`}
-          prefetch={false}
-          onNavigate={() => {
+        <AccountMenu
+          settingsHref={`/administrador?c=${id}`}
+          onSettings={() => {
             setDraft(input);
             setNavOpen(false);
           }}
-        >
-          <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 20c.8-3.6 4-5.5 8-5.5s7.2 1.9 8 5.5" />
-          </svg>
-          <div>
-            <b>Administrador</b>
-            <small>Pomodoro &amp; Basilico</small>
-          </div>
-        </Link>
-        <form action="/api/logout" method="post" className="leave">
-          <button type="submit">Salir</button>
-        </form>
+        />
       </nav>
 
       <main>

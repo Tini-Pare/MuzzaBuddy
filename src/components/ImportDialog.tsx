@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useId, useImperativeHandle, useRef, useState, type ChangeEvent, type Ref } from "react";
 import { SHIFT_NAMES } from "@/lib/domain/dates";
 import { CSV_TEMPLATE, decodeCsv, MAX_CSV_CHARS, type CsvError } from "@/lib/domain/salesCsv";
 import type { ImportResult } from "@/lib/salesImport";
 import { formatNumber } from "./cardsUi";
 import "./forms.css";
+import type { DialogHandle } from "./dialogHandle";
 import { postJson } from "./postJson";
 
 const COLUMNS = [
@@ -30,11 +31,18 @@ function linesText(lines: number[]) {
 }
 
 /** "Importar ventas": guía del archivo, vista previa y confirmación. */
-export function ImportDialog() {
+export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<Step>({ name: "guide" });
   const [busy, setBusy] = useState(false);
+
+  useImperativeHandle(ref, () => ({
+    open() {
+      setStep({ name: "guide" });
+      dialogRef.current?.showModal();
+    },
+  }));
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const input = e.currentTarget;
@@ -64,153 +72,138 @@ export function ImportDialog() {
   const close = () => dialogRef.current?.close();
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setStep({ name: "guide" });
-          dialogRef.current?.showModal();
-        }}
-      >
-        <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5" />
-        </svg>
-        Importar ventas
-      </button>
+    <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId}>
+      <div className="stack fields" aria-busy={busy}>
+        <h2 id={titleId}>{step.name === "done" ? "Ventas guardadas" : "Importar ventas"}</h2>
 
-      <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId}>
-        <div className="stack fields" aria-busy={busy}>
-          <h2 id={titleId}>{step.name === "done" ? "Ventas guardadas" : "Importar ventas"}</h2>
-
-          {step.name === "guide" && (
-            <>
-              <p className="help">Subí un archivo CSV con una fila por producto y turno. En Excel o Google Sheets se guarda con Archivo → Descargar o Guardar como → CSV.</p>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Columna</th>
-                    <th scope="col">Qué va</th>
-                    <th scope="col">Ejemplo</th>
+        {step.name === "guide" && (
+          <>
+            <p className="help">Subí un archivo CSV con una fila por producto y turno. En Excel o Google Sheets se guarda con Archivo → Descargar o Guardar como → CSV.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Columna</th>
+                  <th scope="col">Qué va</th>
+                  <th scope="col">Ejemplo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COLUMNS.map(([name, what, example]) => (
+                  <tr key={name}>
+                    <th scope="row">{name}</th>
+                    <td>{what}</td>
+                    <td>{example}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {COLUMNS.map(([name, what, example]) => (
-                    <tr key={name}>
-                      <th scope="row">{name}</th>
-                      <td>{what}</td>
-                      <td>{example}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <a className="link" href={TEMPLATE_HREF} download="plantilla-ventas.csv">
-                Descargar la plantilla
-              </a>
-              <p className="help">El clima y los feriados los completo yo. Entran ventas de hasta un año atrás. Si un sabor es nuevo, agregalo antes con “Nuevo producto”.</p>
-              {step.problem && (
-                <p className="problem" role="alert">
-                  {step.problem}
-                </p>
-              )}
-              {step.errors && (
-                <div role="alert" className="stack">
-                  <h3>No guardé nada. Corregí esto y volvé a subirlo:</h3>
-                  <ul className="errors">
-                    {step.errors.slice(0, 10).map((e) => (
-                      <li key={e.message}>
-                        <b>{linesText(e.lines)}</b>
-                        {e.message}.
-                      </li>
-                    ))}
-                    {step.errors.length > 10 && <li>Y {step.errors.length - 10} problemas más.</li>}
-                  </ul>
-                </div>
-              )}
-              <label>
-                {busy ? "Leyendo el archivo…" : "Archivo CSV"}
-                <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} disabled={busy} />
-              </label>
-              <div className="actions">
-                <button type="button" className="plain" onClick={close}>
-                  Cerrar
-                </button>
-              </div>
-            </>
-          )}
-
-          {step.name === "preview" && (
-            <>
-              <p>
-                Leí <b>{step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}</b>
-                {step.result.summary.from === step.result.summary.to ? ` del ${day(step.result.summary.from)}` : `, del ${day(step.result.summary.from)} al ${day(step.result.summary.to)}`}. Todavía no guardé nada.
+                ))}
+              </tbody>
+            </table>
+            <a className="link" href={TEMPLATE_HREF} download="plantilla-ventas.csv">
+              Descargar la plantilla
+            </a>
+            <p className="help">El clima y los feriados los completo yo. Entran ventas de hasta un año atrás. Si un sabor es nuevo, agregalo antes con “Nuevo producto”.</p>
+            {step.problem && (
+              <p className="problem" role="alert">
+                {step.problem}
               </p>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Producto</th>
-                    <th scope="col" className="num">
-                      Unidades
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {step.result.summary.products.map((p) => (
-                    <tr key={p.product}>
-                      <td>{p.product}</td>
-                      <td className="num">{formatNumber(p.units)}</td>
-                    </tr>
+            )}
+            {step.errors && (
+              <div role="alert" className="stack">
+                <h3>No guardé nada. Corregí esto y volvé a subirlo:</h3>
+                <ul className="errors">
+                  {step.errors.slice(0, 10).map((e) => (
+                    <li key={e.message}>
+                      <b>{linesText(e.lines)}</b>
+                      {e.message}.
+                    </li>
                   ))}
-                  <tr>
-                    <th scope="row">Total</th>
-                    <th className="num">{formatNumber(step.result.summary.totalPizzas)}</th>
-                  </tr>
-                </tbody>
-              </table>
-              {step.result.summary.replaced.length > 0 && (
-                <p className="warn">
-                  Ojo: {step.result.summary.replaced.length === 1 ? "1 turno ya estaba cargado y se reemplaza" : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`} (
-                  {step.result.summary.replaced
-                    .slice(0, 3)
-                    .map((s) => `${day(s.date)} ${SHIFT_NAMES[s.shift]}`)
-                    .join(", ")}
-                  {step.result.summary.replaced.length > 3 && "…"}). No se puede deshacer.
-                </p>
-              )}
-              {step.problem && (
-                <p className="problem" role="alert">
-                  {step.problem}
-                </p>
-              )}
-              <div className="actions">
-                <button type="button" className="plain" disabled={busy} onClick={() => setStep({ name: "guide" })}>
-                  Elegir otro archivo
-                </button>
-                <button type="button" className="save" disabled={busy} onClick={() => save(step.csv, step.result)}>
-                  {busy ? "Guardando…" : "Guardar ventas"}
-                </button>
+                  {step.errors.length > 10 && <li>Y {step.errors.length - 10} problemas más.</li>}
+                </ul>
               </div>
-            </>
-          )}
+            )}
+            <label>
+              {busy ? "Leyendo el archivo…" : "Archivo CSV"}
+              <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} disabled={busy} />
+            </label>
+            <div className="actions">
+              <button type="button" className="plain" onClick={close}>
+                Cerrar
+              </button>
+            </div>
+          </>
+        )}
 
-          {step.name === "done" && (
-            <>
-              <p role="status">
-                Guardé {step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`} con {formatNumber(step.result.summary.totalPizzas)} pizzas. Las próximas predicciones ya los usan.
+        {step.name === "preview" && (
+          <>
+            <p>
+              Leí <b>{step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}</b>
+              {step.result.summary.from === step.result.summary.to ? ` del ${day(step.result.summary.from)}` : `, del ${day(step.result.summary.from)} al ${day(step.result.summary.to)}`}. Todavía no guardé nada.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Producto</th>
+                  <th scope="col" className="num">
+                    Unidades
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {step.result.summary.products.map((p) => (
+                  <tr key={p.product}>
+                    <td>{p.product}</td>
+                    <td className="num">{formatNumber(p.units)}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row">Total</th>
+                  <th className="num">{formatNumber(step.result.summary.totalPizzas)}</th>
+                </tr>
+              </tbody>
+            </table>
+            {step.result.summary.replaced.length > 0 && (
+              <p className="warn">
+                Ojo: {step.result.summary.replaced.length === 1 ? "1 turno ya estaba cargado y se reemplaza" : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`} (
+                {step.result.summary.replaced
+                  .slice(0, 3)
+                  .map((s) => `${day(s.date)} ${SHIFT_NAMES[s.shift]}`)
+                  .join(", ")}
+                {step.result.summary.replaced.length > 3 && "…"}). No se puede deshacer.
               </p>
-              {step.result.warnings.map((w) => (
-                <p key={w} className="help">
-                  {w}
-                </p>
-              ))}
-              <div className="actions">
-                <button type="button" className="save" onClick={close}>
-                  Listo
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </dialog>
-    </>
+            )}
+            {step.problem && (
+              <p className="problem" role="alert">
+                {step.problem}
+              </p>
+            )}
+            <div className="actions">
+              <button type="button" className="plain" disabled={busy} onClick={() => setStep({ name: "guide" })}>
+                Elegir otro archivo
+              </button>
+              <button type="button" className="save" disabled={busy} onClick={() => save(step.csv, step.result)}>
+                {busy ? "Guardando…" : "Guardar ventas"}
+              </button>
+            </div>
+          </>
+        )}
+
+        {step.name === "done" && (
+          <>
+            <p role="status">
+              Guardé {step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`} con {formatNumber(step.result.summary.totalPizzas)} pizzas. Las próximas predicciones ya los usan.
+            </p>
+            {step.result.warnings.map((w) => (
+              <p key={w} className="help">
+                {w}
+              </p>
+            ))}
+            <div className="actions">
+              <button type="button" className="save" onClick={close}>
+                Listo
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </dialog>
   );
 }
