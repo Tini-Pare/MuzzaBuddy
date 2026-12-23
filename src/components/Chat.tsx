@@ -31,6 +31,7 @@ import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
 import { LookControls } from "./LookControls";
 import { MessageFoot } from "./MessageFoot";
+import { ProductDialog } from "./ProductDialog";
 import { ToolTicks } from "./ToolTicks";
 import "./forms.css";
 
@@ -338,6 +339,9 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             </li>
           ))}
         </ul>
+        <div className="tools-nav">
+          <ProductDialog />
+        </div>
         <p className="local">
           <b>Pomodoro &amp; Basilico</b>
           <br />
