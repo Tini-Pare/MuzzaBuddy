@@ -37,14 +37,9 @@ export type DayForecastOutcome =
  * La usan predictDemand y buildShoppingList.
  */
 export async function forecastShift(date: string, shift: Shift, scenario: Scenario = {}): Promise<ForecastOutcome> {
-  let history;
-  try {
-    history = await loadHistory();
-  } catch {
-    return { ok: false, reason: "no pude leer el historial de ventas de la base" };
-  }
+  const [history, signals] = await Promise.all([loadHistory().catch(() => null), gatherSignals(date, shift)]);
+  if (!history) return { ok: false, reason: "no pude leer el historial de ventas de la base" };
 
-  const signals = await gatherSignals(date, shift);
   const conditions = { ...signals.conditions };
   for (const c of CONDITIONS) {
     if (scenario[c] !== undefined) conditions[c] = scenario[c];
