@@ -40,11 +40,13 @@ export async function loadHistory(): Promise<HistoryRow[]> {
     .from("shift_history")
     .select("shift_date, shift, temperature_c, precipitation_mm, is_holiday, is_big_match, shift_product_sales(units_sold, products(name))")
     .eq("restaurant_id", DEMO_RESTAURANT_ID)
-    .order("shift_date")
-    .order("shift")
-    .range(0, 999); // un año de turnos son ~730 filas
+    // Supabase devuelve hasta 1000 filas (un año son ~730): se piden las más
+    // nuevas, para que importar ventas viejas no deje afuera las recientes.
+    .order("shift_date", { ascending: false })
+    .order("shift", { ascending: false })
+    .range(0, 999);
   if (error) throw error;
-  const rows = (data as unknown as Row[]).map(toHistoryRow);
+  const rows = (data as unknown as Row[]).map(toHistoryRow).reverse();
   cache.set(DEMO_RESTAURANT_ID, rows);
   return rows;
 }
