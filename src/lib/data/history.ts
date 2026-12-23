@@ -6,6 +6,8 @@ import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 // El historial cambia solo cuando se cierra un turno, así que se guarda
 // 10 minutos en memoria. saveShiftSales limpia la caché al guardar.
 const cache = createCache<HistoryRow[]>(10 * 60 * 1000);
+// La lectura en curso, para que varios turnos pedidos a la vez la compartan.
+let loading: Promise<HistoryRow[]> | undefined;
 
 type Row = {
   shift_date: string;
@@ -36,6 +38,21 @@ export function toHistoryRow(row: Row): HistoryRow {
 export async function loadHistory(): Promise<HistoryRow[]> {
   const cached = cache.get(DEMO_RESTAURANT_ID);
   if (cached) return cached;
+  if (loading) return loading;
+  const current = queryHistory()
+    .then((rows) => {
+      // Si mientras tanto se guardaron ventas, esta lectura ya es vieja: no queda en la caché.
+      if (loading === current) cache.set(DEMO_RESTAURANT_ID, rows);
+      return rows;
+    })
+    .finally(() => {
+      if (loading === current) loading = undefined;
+    });
+  loading = current;
+  return current;
+}
+
+async function queryHistory(): Promise<HistoryRow[]> {
   const { data, error } = await getSupabase()
     .from("shift_history")
     .select(
@@ -48,11 +65,10 @@ export async function loadHistory(): Promise<HistoryRow[]> {
     .order("shift", { ascending: false })
     .range(0, 999);
   if (error) throw error;
-  const rows = (data as unknown as Row[]).map(toHistoryRow).reverse();
-  cache.set(DEMO_RESTAURANT_ID, rows);
-  return rows;
+  return (data as unknown as Row[]).map(toHistoryRow).reverse();
 }
 
 export function clearHistoryCache() {
   cache.clear();
+  loading = undefined;
 }
