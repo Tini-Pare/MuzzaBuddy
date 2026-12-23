@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
 import { saveMessages } from "@/lib/chatStore";
+import { loadProducts } from "@/lib/data/sales";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
@@ -112,9 +113,15 @@ export async function POST(req: Request) {
         });
       }
 
+      // La carta sale de la base, así el modelo conoce los sabores agregados.
+      const products = await loadProducts().catch((err) => {
+        console.error("[chat] no se pudo leer la carta", err);
+        return [];
+      });
+
       const result = streamText({
         model,
-        instructions: buildInstructions(today),
+        instructions: buildInstructions(today, products.map((p) => p.name)),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
         tools: createTools(ctx),
         stopWhen: stepCountIs(6),
