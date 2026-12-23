@@ -32,6 +32,7 @@ import { Mascot } from "./Mascot";
 import { LookControls } from "./LookControls";
 import { MessageFoot } from "./MessageFoot";
 import { ToolTicks } from "./ToolTicks";
+import "./forms.css";
 
 const SUGGESTIONS = [
   "¿Cómo viene el viernes a la noche?",
@@ -342,6 +343,9 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
           <br />
           <span>Palermo, CABA. Datos de ventas simulados.</span>
         </p>
+        <form action="/api/logout" method="post" className="leave">
+          <button type="submit">Salir</button>
+        </form>
       </nav>
 
       <main>
