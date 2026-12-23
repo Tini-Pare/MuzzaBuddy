@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CSV_TEMPLATE, decodeCsv, parseDate, parseSalesCsv } from "./salesCsv";
+import { decodeCsv } from "./csv";
+import { CSV_TEMPLATE, parseDate, parseSalesCsv } from "./salesCsv";
 
 const PRODUCTS = ["Jamón y morrones", "Muzzarella", "Napolitana"];
 const TODAY = "2026-12-23";

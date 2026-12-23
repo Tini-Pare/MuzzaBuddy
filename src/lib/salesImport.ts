@@ -11,7 +11,8 @@ import {
   type ShiftRecord,
 } from "@/lib/data/sales";
 import { notStarted, SHIFTS, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
-import { parseSalesCsv, type CsvError } from "@/lib/domain/salesCsv";
+import type { CsvError } from "@/lib/domain/csv";
+import { parseSalesCsv } from "@/lib/domain/salesCsv";
 import { gatherPastSignals } from "@/lib/signals/past";
 
 export type ImportSummary = {

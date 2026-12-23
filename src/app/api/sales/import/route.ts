@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_CSV_CHARS } from "@/lib/domain/salesCsv";
+import { MAX_CSV_CHARS } from "@/lib/domain/csv";
 import { importSales, lastLoad } from "@/lib/salesImport";
 import { denyWithoutSession } from "@/lib/session";
 
