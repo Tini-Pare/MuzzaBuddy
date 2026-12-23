@@ -2,32 +2,48 @@ import { generateText, Output, type LanguageModel, type UIMessage } from "ai";
 import { z } from "zod";
 import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
 import { conversationTitle, replaceTitle } from "@/lib/chatStore";
+import { addDays, dayLabel, todayInBuenosAires } from "@/lib/domain/dates";
 
 const TitleSchema = z.object({ title: z.string().trim().min(1).max(MAX_TITLE_CHARS) });
 
-const INSTRUCTIONS = `Ponés títulos a las conversaciones de MuzzaBot, el asistente de una pizzería: demanda, compras, ventas, stock, clima y partidos.
+/** El calendario va escrito porque el modelo se equivoca al calcular en qué fecha cae cada día. */
+function instructions(now: Date) {
+  const today = todayInBuenosAires(now);
+  const days = (from: number, count: number) =>
+    Array.from({ length: count }, (_, i) => dayLabel(addDays(today, from + i))).join(", ");
+  return `Ponés títulos a las conversaciones de MuzzaBot, el asistente de una pizzería: demanda, compras, ventas, stock, clima y partidos.
 Te paso el primer mensaje del usuario. No lo respondas: devolvé un título que diga de qué trata.
-- En español, formal e impersonal, de 3 a 6 palabras.
+- En español, formal e impersonal, de 3 a 8 palabras y hasta ${MAX_TITLE_CHARS} letras.
 - Mayúscula solo al principio y en nombres propios. Sin comillas, emojis, signos de pregunta ni punto final.
 - No agregues datos que el mensaje no dice.
-Ejemplos:
-"che cómo viene el viernes a la noche?" → "Pronóstico del viernes a la noche"
-"cómo viene el finde" → "Pronóstico del fin de semana"
-"qué compro para el sábado" → "Lista de compras del sábado"
-"cómo nos fue ayer?" → "Resumen de ventas de ayer"
+- Si habla de un día, poné el día con su fecha, y el turno si lo dice: dentro de un mes, "ayer" o "el viernes" ya no dicen cuál era.
+  Hoy es ${dayLabel(today)}. Los días que siguen: ${days(1, 13)}. Los que pasaron: ${days(-7, 7)}.
+  Si habla de ventas que ya fueron es el último que pasó; si no, el próximo.
+Ejemplos (con otras fechas):
+"che cómo viene el viernes a la noche?" → "Pronóstico del viernes 14/8, noche"
+"cómo viene el finde" → "Pronóstico del sábado 15/8 y domingo 16/8"
+"qué compro para el sábado" → "Lista de compras del sábado 15/8"
+"cómo nos fue ayer?" → "Resumen de ventas del martes 11/8"
+"cuál es la más vendida?" → "Pizza más vendida"
 "hola" → "Consulta general" (solo para saludos sin ningún tema)`;
+}
 
 /**
  * Cambia el título provisorio (el comienzo del primer mensaje) por uno formal escrito por el modelo.
  * Nunca lanza: si el modelo o la base fallan, queda el provisorio y el chat sigue igual.
  */
-export async function giveFormalTitle(model: LanguageModel, conversationId: string, messages: UIMessage[]) {
+export async function giveFormalTitle(
+  model: LanguageModel,
+  conversationId: string,
+  messages: UIMessage[],
+  now = new Date(),
+) {
   const provisional = conversationTitle(messages);
   if (!provisional) return;
   try {
     const { output } = await generateText({
       model,
-      instructions: INSTRUCTIONS,
+      instructions: instructions(now),
       prompt: provisional,
       output: Output.object({ schema: TitleSchema }),
       timeout: 8_000,

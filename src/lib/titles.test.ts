@@ -36,6 +36,14 @@ describe("giveFormalTitle", () => {
     expect(replaceTitle).toHaveBeenCalledWith("c1", ASK, "Pronóstico del viernes");
   });
 
+  it("le pasa al modelo la fecha de hoy y la de los días cercanos", async () => {
+    const model = modelThatSays('{"title":"Pronóstico del viernes 25/12"}');
+    await giveFormalTitle(model, "c1", messages, new Date("2026-12-24T01:00:00Z")); // acá todavía es 23
+    const prompt = JSON.stringify(model.doGenerateCalls[0].prompt);
+    expect(prompt).toContain("Hoy es miércoles 23/12");
+    expect(prompt).toContain("viernes 25/12");
+  });
+
   it("deja el provisorio si el título no pasa el schema", async () => {
     await giveFormalTitle(modelThatSays('{"title":"  "}'), "c1", messages);
     await giveFormalTitle(modelThatSays(JSON.stringify({ title: "a".repeat(61) })), "c1", messages);

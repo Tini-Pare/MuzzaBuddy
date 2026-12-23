@@ -302,12 +302,14 @@ nav :focus-visible {
 }
 
 #convs b {
-  display: block;
   font-weight: 700;
   font-size: 15px;
-  white-space: nowrap;
+  /* Hasta dos renglones: con la fecha al final, cortar en uno la escondía */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 #convs small {
