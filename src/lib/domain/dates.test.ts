@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayLabel, daysBetween, finishedToday, isoDayOfWeek, shiftForHour, todayInBuenosAires } from "./dates";
+import {
+  addDays,
+  dayLabel,
+  daysBetween,
+  finishedToday,
+  toPastDate,
+  isoDayOfWeek,
+  notStarted,
+  shiftForHour,
+  todayInBuenosAires,
+} from "./dates";
 
 describe("fechas", () => {
   it("calcula el día de hoy en Buenos Aires aunque en UTC ya sea mañana", () => {
@@ -38,5 +48,27 @@ describe("fechas", () => {
     expect(shiftForHour(14, hours)).toBe("mediodia");
     expect(shiftForHour(21, hours)).toBe("noche");
     expect(shiftForHour(14, { mediodia: [10, 14], noche: [18, 23] })).toBe("noche");
+  });
+});
+
+describe("toPastDate y notStarted", () => {
+  const now = new Date("2026-12-23T20:00:00Z"); // miércoles, 17 h en Buenos Aires
+  const hours = { mediodia: [11, 16], noche: [19, 24] } as const;
+
+  it("para una fecha futura usa el mismo día de la semana que ya pasó", () => {
+    expect(toPastDate("2026-12-27", now)).toMatchObject({
+      date: "2026-12-20",
+      note: expect.stringContaining("domingo 20/12"),
+    });
+    expect(toPastDate("2026-12-30", now).date).toBe("2026-12-23");
+    expect(toPastDate("2026-12-23", now)).toEqual({ date: "2026-12-23" });
+    expect(toPastDate("2026-12-20", now)).toEqual({ date: "2026-12-20" });
+  });
+
+  it("la noche de hoy no empezó, el mediodía sí", () => {
+    expect(notStarted("2026-12-23", "noche", hours, now)).toBe(true);
+    expect(notStarted("2026-12-23", "mediodia", hours, now)).toBe(false);
+    expect(notStarted("2026-12-24", "mediodia", hours, now)).toBe(true);
+    expect(notStarted("2026-12-22", "noche", hours, now)).toBe(false);
   });
 });

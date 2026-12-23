@@ -13,12 +13,18 @@ export function todayInBuenosAires(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 }
 
+const hourInBuenosAires = (now: Date) =>
+  Number(now.toLocaleTimeString("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit" }).slice(0, 2));
+
+/** ¿Ese turno todavía no empezó? */
+export function notStarted(date: string, shift: Shift, hours: ShiftHours, now = new Date()): boolean {
+  const today = todayInBuenosAires(now);
+  return date > today || (date === today && hourInBuenosAires(now) < hours[shift][0]);
+}
+
 /** ¿Ese turno ya terminó? Solo se fija en los de hoy. */
 export function finishedToday(date: string, shift: Shift, hours: ShiftHours, now = new Date()): boolean {
-  const hour = Number(
-    now.toLocaleTimeString("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit" }).slice(0, 2),
-  );
-  return date === todayInBuenosAires(now) && hour >= hours[shift][1];
+  return date === todayInBuenosAires(now) && hourInBuenosAires(now) >= hours[shift][1];
 }
 
 /** Días de `from` a `to` (negativo si `to` es anterior). */
@@ -47,6 +53,21 @@ export function dayName(dayOfWeek: number): string {
 export function dayLabel(date: string): string {
   const [, month, day] = date.split("-").map(Number);
   return `${dayName(isoDayOfWeek(date))} ${day}/${month}`;
+}
+
+/**
+ * Para las tools que miran turnos cerrados. "¿Cómo nos fue el domingo?" es el último domingo, pero el
+ * modelo a veces manda el próximo: si la fecha es futura, devuelve el mismo día de la semana que ya
+ * pasó y una nota para que la respuesta lo aclare.
+ */
+export function toPastDate(date: string, now = new Date()): { date: string; note?: string } {
+  const ahead = daysBetween(todayInBuenosAires(now), date);
+  if (ahead <= 0) return { date };
+  const last = addDays(date, -7 * Math.ceil(ahead / 7));
+  return {
+    date: last,
+    note: `El ${dayLabel(date)} todavía no pasó: esto es del ${dayLabel(last)}. Decí esa fecha en la respuesta.`,
+  };
 }
 
 /** Un partido o evento a esa hora cae en el turno mediodía si empieza antes de que ese turno termine. */

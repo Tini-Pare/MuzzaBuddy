@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { dailySummary, daySummary } from "@/lib/closing";
+import { toPastDate } from "@/lib/domain/dates";
 
 export const getDailySummary = tool({
   description:
@@ -14,5 +15,9 @@ export const getDailySummary = tool({
       .optional()
       .describe("Turno. Si el usuario no lo aclaró, no lo mandes: devuelve los dos turnos y el total del día"),
   }),
-  execute: async ({ date, shift }) => (shift ? dailySummary(date, shift) : daySummary(date)),
+  execute: async ({ date, shift }) => {
+    const past = toPastDate(date);
+    const summary = await (shift ? dailySummary(past.date, shift) : daySummary(past.date));
+    return past.note ? { ...summary, note: past.note } : summary;
+  },
 });
