@@ -105,6 +105,16 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] Un sabor nuevo se predice con sus primeras ventas, y el bot avisa de cuántos turnos sale el número.
 - [x] Todo pide usuario y contraseña, también las rutas de la API.
 
+### 7. Configurar mi local
+
+**Como** dueño, **quiero** decir dónde está mi local y en qué horario trabaja cada turno, **para** que la predicción use el clima que me toca.
+
+- [x] El perfil se abre tocando el nombre del local en la barra lateral.
+- [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué.
+- [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas.
+- [x] La predicción, el cierre y la importación usan el horario y la ubicación nuevos desde el pedido siguiente.
+- [x] Se puede cambiar la contraseña escribiendo la actual, y ver lo que se escribe, también al entrar.
+
 ---
 
 ## Qué hace MuzzaBot
@@ -143,7 +153,8 @@ cp .env.example .env.local   # completar las variables de la tabla
 Base de datos (en el SQL Editor de Supabase, en este orden):
 
 1. `supabase/migrations/20261221120000_init_schema.sql`: crea las tablas.
-2. `supabase/seed.sql`: carga el local, la carta, las recetas, el stock inicial y el historial.
+2. `supabase/migrations/20261223150000_shift_hours.sql`: agrega los horarios de los turnos.
+3. `supabase/seed.sql`: carga el local, la carta, las recetas, el stock inicial y el historial.
 
 ```bash
 npm run create-user -- test_admin   # crea la cuenta y pide la contraseña
@@ -204,10 +215,13 @@ src/
   app/api/products/route.ts   carta e insumos; alta de un producto con su receta
   app/api/sales/import/route.ts   importar ventas: vista previa y confirmación
   app/api/login, app/api/logout, app/login   entrar y salir
+  app/api/restaurant/route.ts   guardar los horarios y la ubicación del local
+  app/api/places/route.ts     buscar un barrio o localidad
+  app/api/password/route.ts   cambiar la contraseña
   proxy.ts                    pide sesión en todas las pantallas y rutas
   components/                 Chat, tarjetas, panel de debug (lógica de formato en *Ui.ts, con tests)
   lib/
-    clients/                  un cliente por API (openMeteo, nagerDate, footballData)
+    clients/                  un cliente por API (openMeteo, openMeteoPlaces, nagerDate, footballData)
     signals/                  feriados, partidos y la junta de señales de un turno
     domain/                   lógica pura: fechas, clima, demanda, nombres, unidades, compras, resumen, CSV de ventas, recetas
     data/                     acceso a Supabase
@@ -215,14 +229,14 @@ src/
     forecast.ts, shoppingList.ts, stock.ts, closing.ts   orquestan dominio + datos + APIs
     http.ts                   fetch con timeout, reintento, 429 y validación
 scripts/                      generador del seed, evaluación de la predicción y alta de cuentas
-supabase/                     migración y seed
+supabase/                     migraciones y seed
 ```
 
 ### Modelo de datos
 
 | Tabla | Guarda |
 | --- | --- |
-| `restaurants` | el local y su ubicación |
+| `restaurants` | el local, su ubicación y el horario de cada turno |
 | `products` | los sabores |
 | `ingredients` | insumos, unidad, unidad de compra y stock contado |
 | `recipe_items` | cuánto de cada insumo lleva cada sabor |
@@ -286,6 +300,15 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 - **Todo cerrado por defecto.** `src/proxy.ts` pide sesión en cualquier ruta que no sea entrar o salir, así una ruta nueva nace protegida. Cada route handler con datos vuelve a comprobarla, para no depender de un solo control.
 - **Usuario y no email.** Supabase pide un email, así que `test_admin` es por dentro `test_admin@muzzabot.local`. No hay registro abierto: las cuentas se crean con `npm run create-user`.
 
+- **Cambiar la contraseña pide la actual.** El usuario sale de la cookie firmada, no del pedido, así nadie cambia la de otra cuenta. Tiene el mismo límite de intentos que el login. Las sesiones que ya estaban abiertas siguen hasta que vencen.
+
+### Perfil del local
+
+- **Horas enteras.** El pronóstico viene por hora, así que un turno desde las 19:30 no cambiaría el cálculo. Los turnos son dos y terminan como máximo a las 24.
+- **Barrio y no dirección.** El buscador de Open-Meteo encuentra barrios y localidades, sin key, y alcanza: el pronóstico no cambia de una cuadra a otra. Busca solo en Argentina, porque los feriados y la hora también son de acá.
+- **Sin caché.** El perfil se lee de la base en cada consulta: con caché en memoria, algunas instancias de Vercel seguirían con los datos de antes.
+- **Sin ubicación de repuesto.** Si no se puede leer el perfil, el bot avisa que no tiene clima en vez de usar el de otro lugar.
+
 ### Importar ventas y productos nuevos
 
 - **Sin el modelo.** Leer un CSV es una tarea exacta: la hace el código (`domain/salesCsv.ts`). Acepta coma o punto y coma, `18/12/2026` o `2026-12-18`, y la codificación de Excel.
@@ -323,7 +346,8 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 | CSV con errores | No se guarda nada y dice qué corregir en cada fila |
 | Producto nuevo que se confunde con otro ("Muzza") | Se rechaza y dice con cuál |
 | Sesión vencida | La pantalla lleva al login y la API responde 401 |
-| Más de 5 intentos de entrar por minuto | 429 con los segundos a esperar |
+| Turnos que se pisan o terminan antes de empezar | No se guardan y dice cuál corregir |
+| Más de 5 intentos de entrar o de cambiar la contraseña por minuto | 429 con los segundos a esperar |
 | Demasiados mensajes seguidos | 429 con los segundos a esperar |
 | Pregunta fuera de tema | El bot reencauza sin llamar tools |
 
@@ -342,8 +366,8 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 192 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
-- [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 intentos por minuto en `/api/login`.
+- [x] **Tests:** 207 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 intentos por minuto en `/api/login` y `/api/password`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
 
@@ -365,7 +389,8 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - El stock es una foto que carga el encargado, no un inventario.
 - El pronóstico llega hasta 16 días y el clima pasado, hasta unos 90.
 - Si al cerrar un turno no hay clima, se guarda con 18 °C y sin lluvia, marcado como simulado.
-- Un solo local: todas las cuentas ven las mismas conversaciones y ventas. No hay roles ni recuperación de contraseña.
+- Un solo local: todas las cuentas ven las mismas conversaciones y ventas. No hay roles ni recuperación de contraseña: si se pierde, se define otra con `npm run create-user`.
+- Al cambiar los horarios o la ubicación, los turnos ya guardados conservan el clima con el que se cargaron.
 - La caché y el rate limit son en memoria: en Vercel cada instancia lleva su cuenta.
 
 ## Mejoras futuras
