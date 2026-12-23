@@ -62,7 +62,18 @@ const round2 = (x: number) => Math.round(x * 100) / 100;
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
 function mean(rows: HistoryRow[], product: string) {
-  return rows.reduce((a, r) => a + (r.sales[product] ?? 0), 0) / rows.length;
+  return rows.length === 0 ? 0 : rows.reduce((a, r) => a + (r.sales[product] ?? 0), 0) / rows.length;
+}
+
+/** Primera fecha con ventas cargadas de cada sabor: antes de eso no estaba en la carta. */
+function firstSales(history: HistoryRow[]): Record<string, string> {
+  const first: Record<string, string> = {};
+  for (const row of history) {
+    for (const product of Object.keys(row.sales)) {
+      if (!first[product] || row.date < first[product]) first[product] = row.date;
+    }
+  }
+  return first;
 }
 
 function sameSlot(history: HistoryRow[], date: string, shift: Shift) {
@@ -90,11 +101,14 @@ function conditionFactor(
   condition: Condition,
   shift: Shift,
   before: string,
-  products: string[],
+  since: Record<string, string>,
   window: number,
+  minSamples: number,
 ) {
+  const products = Object.keys(since);
   const sold: Record<string, number> = {};
   const expected: Record<string, number> = {};
+  const productSamples: Record<string, number> = {};
   let samples = 0;
   for (const row of history) {
     if (row.shift !== shift || row.date >= before) continue;
@@ -104,11 +118,15 @@ function conditionFactor(
     if (base.length === 0) continue;
     samples++;
     for (const p of products) {
+      const productBase = base.filter((r) => r.date >= since[p]);
+      if (productBase.length === 0) continue; // el sabor todavía no existía
       sold[p] = (sold[p] ?? 0) + (row.sales[p] ?? 0);
-      expected[p] = (expected[p] ?? 0) + mean(base, p);
+      expected[p] = (expected[p] ?? 0) + mean(productBase, p);
+      productSamples[p] = (productSamples[p] ?? 0) + 1;
     }
   }
-  const factors = Object.fromEntries(products.map((p) => [p, expected[p] ? sold[p] / expected[p] : 1]));
+  // Un sabor nuevo con pocos turnos en esa condición no se ajusta.
+  const factors = Object.fromEntries(products.map((p) => [p, expected[p] && productSamples[p] >= minSamples ? sold[p] / expected[p] : 1]));
   return { samples, factors };
 }
 
@@ -118,7 +136,9 @@ export function predictDemand(
   { window = 8, minSamples = 3 }: DemandOptions = {},
 ): DemandForecast | null {
   const { date, shift, conditions } = target;
-  const products = productsIn(history);
+  // Los sabores que ya se vendían antes de esa fecha.
+  const since = Object.fromEntries(Object.entries(firstSales(history)).filter(([, first]) => first < date));
+  const products = productsIn(history).filter((p) => since[p]);
   const notes: string[] = [];
 
   let base = baseRows(history, date, shift, window);
@@ -132,7 +152,7 @@ export function predictDemand(
   const factorSamples: Partial<Record<Condition, number>> = {};
   const factorsByCondition: Partial<Record<Condition, Record<string, number>>> = {};
   for (const c of active) {
-    const { samples, factors } = conditionFactor(history, c, shift, date, products, window);
+    const { samples, factors } = conditionFactor(history, c, shift, date, since, window, minSamples);
     factorSamples[c] = samples;
     if (samples < minSamples) {
       notes.push(`Solo hay ${samples} turno${samples === 1 ? "" : "s"} con ${CONDITION_LABELS[c]} en el historial; no ajusté por ${CONDITION_LABELS[c]}.`);
@@ -142,7 +162,14 @@ export function predictDemand(
   }
 
   const forecasts = products.map((product) => {
-    const b = mean(base, product);
+    // Un sabor nuevo se promedia solo desde que está en la carta; contar los turnos
+    // anteriores como cero lo haría parecer mucho menos vendido.
+    const productBase = base.filter((r) => r.date >= since[product]);
+    if (productBase.length === 0) notes.push(`${product} es nuevo y todavía no tiene ventas de ese día y turno: no lo pude estimar.`);
+    else if (productBase.length < Math.min(minSamples, base.length)) {
+      notes.push(`${product} es nuevo: su número sale de ${productBase.length} turno${productBase.length === 1 ? "" : "s"}.`);
+    }
+    const b = mean(productBase, product);
     const factors: Partial<Record<Condition, number>> = {};
     let value = b;
     for (const c of active) {
