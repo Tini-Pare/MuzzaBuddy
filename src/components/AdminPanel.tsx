@@ -312,6 +312,8 @@ function AccountCard({ username }: { username: string }) {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    if (data.get("next") !== data.get("repeat"))
+      return setProblem("Las contraseñas nuevas no coinciden. Escribilas de nuevo.");
     setBusy(true);
     setProblem(null);
     const answer = await postJson("/api/password", { current: data.get("current"), next: data.get("next") });
@@ -355,6 +357,7 @@ function AccountCard({ username }: { username: string }) {
             autoComplete="new-password"
             minLength={MIN_PASSWORD}
           />
+          <PasswordField label="Repetí la contraseña nueva" name="repeat" autoComplete="new-password" />
           <button type="submit" className="save" disabled={busy}>
             {busy ? "Guardando…" : "Guardar contraseña"}
           </button>
