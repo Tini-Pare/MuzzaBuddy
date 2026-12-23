@@ -21,7 +21,7 @@ function singular(text: string): string {
 }
 
 export const PRODUCT_ALIASES: Record<string, string[]> = {
-  Muzzarella: ["muzza", "mozzarella", "mozarella", "muzarella", "comun"],
+  Muzzarella: ["muzza", "mozzarella", "mozarella", "muzarella", "muzzarela", "mozzarela", "muzarela", "comun"],
   Napolitana: ["napo", "neapolitana"],
   "Jamón y morrones": ["jamon y morron", "jym", "jamon morron", "jamon"],
   Fugazzeta: ["fuga", "fugazeta", "fugazzetta"],
@@ -31,7 +31,7 @@ export const PRODUCT_ALIASES: Record<string, string[]> = {
 
 export const INGREDIENT_ALIASES: Record<string, string[]> = {
   Harina: ["harina 000", "harina 0000"],
-  Muzzarella: ["muzza", "mozzarella", "mozarella", "muzarella", "queso muzzarella"],
+  Muzzarella: ["muzza", "mozzarella", "mozarella", "muzarella", "muzzarela", "mozzarela", "muzarela", "queso muzzarella"],
   "Salsa de tomate": ["salsa", "pure de tomate", "tomate triturado"],
   Tomate: ["tomate fresco", "tomate perita"],
   Jamón: ["jamon cocido"],
