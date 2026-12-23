@@ -64,6 +64,14 @@ export function stripBold(text: string): string {
   return text.replace(/\*\*|\*$/g, "");
 }
 
+/**
+ * Parte el texto en palabras, cada una con los espacios que la siguen. Mientras la respuesta
+ * crece, las palabras anteriores conservan su posición y solo se agregan al final.
+ */
+export function splitWords(text: string): string[] {
+  return text.match(/\S+\s*|\s+/g) ?? [];
+}
+
 export type ResponseMetadata = {
   inputTokens: number | null;
   outputTokens: number | null;

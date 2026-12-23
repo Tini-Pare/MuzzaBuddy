@@ -26,7 +26,7 @@ import {
   takeOutbox,
   type RecentChat,
 } from "./chatSession";
-import { checkInput, collectSources, friendlyError, inputHint, isComplete, statusLabel, stripBold } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, isComplete, splitWords, statusLabel, stripBold } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
 import { Mascot } from "./Mascot";
@@ -539,6 +539,8 @@ function Dots() {
 type BotMessageProps = { message: UIMessage; done: boolean; failed: boolean; rating: 1 | -1 | 0; onTrace: () => void };
 
 function BotMessage({ message, done, failed, rating, onTrace }: BotMessageProps) {
+  // Solo se anima lo que se escribe en vivo: una conversación guardada aparece entera.
+  const [live] = useState(!done);
   const tools = message.parts.filter(isToolUIPart);
   const text = stripBold(message.parts.map((p) => (p.type === "text" ? p.text : "")).join(""));
   const outputs = tools.flatMap((p) => (p.state === "output-available" ? [p.output] : []));
@@ -550,7 +552,12 @@ function BotMessage({ message, done, failed, rating, onTrace }: BotMessageProps)
       <div>
         {thinking && <Dots />}
         <ToolTicks runs={tools.map((part) => ({ name: getToolName(part), state: part.state, output: part.output }))} done={done} />
-        {text && <p className="say" style={{ whiteSpace: "pre-wrap" }}>{text}</p>}
+        {text && (
+          <p className="say" style={{ whiteSpace: "pre-wrap" }}>
+            {/* Cada palabra nueva se monta una sola vez, y ahí corre su animación (.w). */}
+            {live ? splitWords(text).map((word, i) => <span key={i} className="w">{word}</span>) : text}
+          </p>
+        )}
         {tools.map((part) => <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />)}
         {done && <MessageFoot messageId={message.id} text={text} complete={!failed && isComplete(message.metadata, text)} sources={collectSources(outputs)} initialRating={rating} onTrace={onTrace} />}
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInput, collectSources, friendlyError, inputHint, isComplete, readMetadata, statusLabel, stripBold } from "./chatUi";
+import { checkInput, collectSources, friendlyError, inputHint, isComplete, readMetadata, splitWords, statusLabel, stripBold } from "./chatUi";
 
 describe("checkInput", () => {
   it("rechaza un mensaje vacío o solo con espacios", () => {
@@ -54,6 +54,23 @@ describe("friendlyError", () => {
   it("no muestra HTML ni mensajes en inglés del SDK", () => {
     expect(friendlyError(new Error("<html>500</html>"))).toMatch(/probá de nuevo/);
     expect(friendlyError(new Error("Failed to fetch the chat response."))).toMatch(/probá de nuevo/);
+  });
+});
+
+describe("splitWords", () => {
+  it("no pierde ni cambia nada del texto", () => {
+    const text = "\nSon 662 pizzas:\n\n- Muzzarella: 237  \n";
+    expect(splitWords(text).join("")).toBe(text);
+    expect(splitWords("")).toEqual([]);
+  });
+
+  it("al crecer el texto, las palabras anteriores quedan en su lugar", () => {
+    const text = "Son 662 pizzas:\n- Muzzarella: 237";
+    const all = splitWords(text).map((w) => w.trim());
+    for (let i = 1; i <= text.length; i++) {
+      const words = splitWords(text.slice(0, i)).map((w) => w.trim());
+      expect(words.slice(0, -1)).toEqual(all.slice(0, words.length - 1));
+    }
   });
 });
 
