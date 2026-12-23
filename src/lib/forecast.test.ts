@@ -45,6 +45,20 @@ describe("forecastShift", () => {
     vi.useRealTimers();
   });
 
+  it("para una fecha lejana aclara que es un promedio y da el rango", async () => {
+    vi.useFakeTimers({ now: new Date(`${friday(6)}T12:00:00-03:00`) });
+    const uneven = [10, 20, 30].map((units, w) => ({ ...history[w], sales: { Muzzarella: units } }));
+    loadHistory.mockResolvedValue(uneven);
+    const far = await forecastShift(friday(30), "noche", { rain: false });
+    expect(far).toMatchObject({ ok: true, totalPizzas: 20, farAverage: { low: 10, high: 30 } });
+    expect(far.ok && far.warnings[0]).toContain("promedio de los últimos viernes");
+    expect(await forecastDay(friday(30), { rain: false })).toMatchObject({ farAverage: { low: 10, high: 30 } });
+
+    const near = await forecastShift(friday(7), "noche", { rain: false });
+    expect(near.ok && near.farAverage).toBeUndefined();
+    vi.useRealTimers();
+  });
+
   it("en una fiesta da el número de un día común, lo dice y pide confirmar si abren", async () => {
     const HOLIDAY = { ...NO_CONDITIONS, holiday: true };
     const shift = (date: string, units: number, conditions = NO_CONDITIONS) => ({

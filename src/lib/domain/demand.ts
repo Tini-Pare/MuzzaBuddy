@@ -53,6 +53,8 @@ export type DemandForecast = {
   conditions: Conditions;
   products: ProductForecast[];
   totalPizzas: number;
+  /** El turno más flojo y el más fuerte de los que forman el promedio, con los mismos ajustes que la predicción. */
+  range: { low: number; high: number };
   baseSamples: number;
   factorSamples: Partial<Record<Condition, number>>;
   notes: string[];
@@ -172,6 +174,8 @@ export function predictDemand(
     factorsByCondition[c] = factors;
   }
 
+  // Cuánto se vendió de verdad en cada uno de esos turnos: el promedio solo esconde cuánto varían.
+  const totals = base.map(() => 0);
   const forecasts = products.map((product) => {
     // Un sabor nuevo se promedia solo desde que está en la carta; contar los turnos
     // anteriores como cero lo haría parecer mucho menos vendido.
@@ -185,14 +189,16 @@ export function predictDemand(
     }
     const b = mean(productBase, product);
     const factors: Partial<Record<Condition, number>> = {};
-    let value = b;
+    let adjust = 1;
     for (const c of active) {
       const f = factorsByCondition[c]?.[product];
       if (f === undefined) continue;
       factors[c] = round2(f);
-      value *= f;
+      adjust *= f;
     }
-    return { product, base: round1(b), factors, predicted: Math.round(value) };
+    // En los turnos de antes de que existiera el sabor se cuenta su promedio, no cero.
+    base.forEach((r, i) => (totals[i] += (r.date >= since[product] ? (r.sales[product] ?? 0) : b) * adjust));
+    return { product, base: round1(b), factors, predicted: Math.round(b * adjust) };
   });
 
   return {
@@ -202,6 +208,7 @@ export function predictDemand(
     conditions,
     products: forecasts,
     totalPizzas: forecasts.reduce((a, p) => a + p.predicted, 0),
+    range: { low: Math.round(Math.min(...totals)), high: Math.round(Math.max(...totals)) },
     baseSamples: base.length,
     factorSamples,
     notes,

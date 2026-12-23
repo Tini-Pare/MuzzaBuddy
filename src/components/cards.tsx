@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { DaySummaryResult, SummaryResult } from "@/lib/closing";
-import type { Shift } from "@/lib/domain/dates";
+import { pluralDay, type Shift } from "@/lib/domain/dates";
 import type { GroupedSales } from "@/lib/domain/salesHistory";
-import type { DayForecastOutcome, ForecastOutcome } from "@/lib/forecast";
+import type { DayForecastOutcome, FarAverage, ForecastOutcome } from "@/lib/forecast";
 import type { ShoppingListResult } from "@/lib/shoppingList";
 import type { SalesHistoryResult } from "@/lib/tools/getSalesHistory";
 import type { StockListResult } from "@/lib/tools/getStock";
@@ -123,6 +123,17 @@ function Reasons({ data, title, notes }: { data: Ok<ForecastOutcome>; title: str
   );
 }
 
+/** Para una fecha lejana: entre qué valores se movieron los turnos que forman el promedio. Si no, nada. */
+function FarRange({ data }: { data: { dayName: string; farAverage?: FarAverage } }) {
+  if (!data.farAverage) return null;
+  const { low, high } = data.farAverage;
+  return (
+    <p className="note">
+      Promedio de los últimos {pluralDay(data.dayName)}: puede ir de {low} a {high} pizzas
+    </p>
+  );
+}
+
 export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
   const products = [...data.products].sort((a, b) => b.predicted - a.predicted);
   const max = Math.max(1, ...products.map((p) => p.predicted));
@@ -150,6 +161,7 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
           </div>
         )}
       </div>
+      <FarRange data={data} />
       <div className="piz">
         {products.map((p) => {
           const extra = p.predicted - Math.round(p.base);
@@ -216,6 +228,7 @@ export function DayPlanCard({ data }: { data: Ok<DayForecastOutcome> }) {
         label="pizzas en total"
         shifts={data.shifts.map((s) => ({ shift: s.shift, pizzas: s.totalPizzas }))}
       />
+      <FarRange data={data} />
       <div className="piz day">
         {products.map((p) => (
           <div key={p.product}>

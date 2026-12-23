@@ -74,3 +74,8 @@ export function toPastDate(date: string, now = new Date()): { date: string; note
 export function shiftForHour(hour: number, hours: ShiftHours): Shift {
   return hour < hours.mediodia[1] ? "mediodia" : "noche";
 }
+
+/** "sábado" → "sábados"; "jueves" no cambia. */
+export function pluralDay(name: string): string {
+  return name.endsWith("s") ? name : `${name}s`;
+}

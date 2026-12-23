@@ -48,6 +48,16 @@ describe("predictDemand", () => {
     expect(forecast.notes[0]).toContain("Solo hay 1 turno con lluvia");
   });
 
+  it("dice entre qué valores se movieron los turnos del promedio, con los mismos ajustes", () => {
+    const normal = [row(0, 10, 4), row(1, 20, 6), row(2, 30, 8)];
+    const target = { date: friday(6), shift: "noche" as const };
+    expect(predictDemand(normal, { ...target, conditions: NO_CONDITIONS })!.range).toEqual({ low: 14, high: 38 });
+
+    // Con lluvia se vende el doble de muzzarella: el rango también se corre.
+    const rainy = [3, 4, 5].map((w) => row(w, 40, 6, RAIN));
+    expect(predictDemand([...normal, ...rainy], { ...target, conditions: RAIN })!.range).toEqual({ low: 24, high: 68 });
+  });
+
   it("no usa datos del mismo día ni posteriores", () => {
     const history = [row(0, 10, 0), row(1, 10, 0), row(2, 1000, 0)];
     const forecast = predictDemand(history, { date: friday(2), shift: "noche", conditions: NO_CONDITIONS })!;
