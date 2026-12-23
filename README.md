@@ -130,7 +130,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] El título y los botones quedan siempre a la vista: se desplaza solo la lista.
 - [x] Las recetas nuevas y las editadas pasan los mismos controles: sin insumos repetidos ni cantidades imposibles.
 - [x] La lista de compras siguiente ya usa la receta nueva. Si falla el guardado, vuelve a quedar la anterior.
-- [x] "Sacar de la carta" quita una pizza de las predicciones y las compras sin borrar su receta ni sus ventas. Se puede volver a poner.
+- [x] "Sacar de la carta" quita una pizza de las predicciones y las compras sin borrar su receta ni sus ventas. Pide confirmación y se puede volver a poner.
 
 ### 9. Ver y corregir el stock
 

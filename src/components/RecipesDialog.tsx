@@ -2,6 +2,7 @@
 
 import { useId, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 import { fromRecipeQuantity, RECIPE_UNITS, type Menu, type MenuProduct } from "@/lib/domain/recipe";
+import "./ConversationMenu.css";
 import "./forms.css";
 import type { DialogHandle } from "./dialogHandle";
 import { postJson } from "./postJson";
@@ -24,6 +25,7 @@ const focusOnMount = (el: HTMLElement | null) => el?.focus();
 export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const removeRef = useRef<HTMLDialogElement>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [step, setStep] = useState<Step>({ name: "list" });
   const [name, setName] = useState("");
@@ -257,12 +259,7 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
             {step.product && (
               <div className="off">
                 <p className="help">¿No la hacés más? Sacala de la carta: se guardan su receta y sus ventas.</p>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => step.product && setActive(step.product, false)}
-                  disabled={busy}
-                >
+                <button type="button" className="remove" onClick={() => removeRef.current?.showModal()} disabled={busy}>
                   Sacar de la carta
                 </button>
               </div>
@@ -278,6 +275,37 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
             </button>
           </div>
         </form>
+      )}
+
+      {step.name === "form" && step.product && (
+        <dialog
+          ref={removeRef}
+          className="conv-confirm"
+          aria-labelledby={`${titleId}-sacar`}
+          aria-describedby={`${titleId}-detalle`}
+        >
+          <h2 id={`${titleId}-sacar`}>¿Sacar {step.product.name} de la carta?</h2>
+          <p id={`${titleId}-detalle`}>
+            Deja de contar en las predicciones y las compras. Su receta y sus ventas quedan guardadas, y la podés volver
+            a poner.
+          </p>
+          {/* Primero la opción que no cambia nada: ahí arranca el foco. */}
+          <div>
+            <button type="button" onClick={() => removeRef.current?.close()}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                removeRef.current?.close();
+                if (step.product) setActive(step.product, false);
+              }}
+            >
+              Sacar de la carta
+            </button>
+          </div>
+        </dialog>
       )}
 
       {step.name === "done" && (

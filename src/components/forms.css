@@ -703,6 +703,18 @@ nav .sheet :focus-visible {
   border-top: 1px solid var(--line);
 }
 
+.sheet .remove {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: #c22121;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
 /* Stock: un renglón por insumo */
 .sheet .stock {
   margin: 0;
