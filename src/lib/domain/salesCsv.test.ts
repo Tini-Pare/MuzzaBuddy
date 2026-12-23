@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CSV_TEMPLATE, parseDate, parseSalesCsv } from "./salesCsv";
+import { CSV_TEMPLATE, decodeCsv, parseDate, parseSalesCsv } from "./salesCsv";
 
 const PRODUCTS = ["Jamón y morrones", "Muzzarella", "Napolitana"];
 const TODAY = "2026-12-23";
@@ -46,4 +46,9 @@ it("parseDate entiende día/mes/año y rechaza fechas que no existen", () => {
   expect(parseDate("5/1/2026")).toBe("2026-01-05");
   expect(parseDate("2026-01-05")).toBe("2026-01-05");
   for (const bad of ["", "31/2/2026", "2026-13-01", "18/12/26", "ayer"]) expect(parseDate(bad)).toBeNull();
+});
+
+it("decodeCsv lee las tildes en UTF-8 y en el formato de Excel", () => {
+  expect(decodeCsv(new TextEncoder().encode("Jamón").buffer)).toBe("Jamón");
+  expect(decodeCsv(new Uint8Array([0x4a, 0x61, 0x6d, 0xf3, 0x6e]).buffer)).toBe("Jamón");
 });

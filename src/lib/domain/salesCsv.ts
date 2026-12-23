@@ -36,6 +36,15 @@ export function parseDate(text: string): string | null {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date) ? date : null;
 }
 
+/** Excel suele guardar el CSV en Windows-1252 y no en UTF-8: sin esto, "Jamón" llegaría roto. */
+export function decodeCsv(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
 const cellsOf = (line: string, separator: string) => line.split(separator).map((c) => c.trim().replace(/^"(.*)"$/, "$1").trim());
 
 export function parseSalesCsv(text: string, products: string[], today: string): ParsedCsv {
