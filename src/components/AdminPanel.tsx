@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Place } from "@/lib/clients/openMeteoPlaces";
 import { SHIFT_NAMES, SHIFTS, type Shift } from "@/lib/domain/dates";
 import { MIN_PASSWORD } from "@/lib/domain/password";
 import { hoursProblem, type RestaurantSettings } from "@/lib/domain/restaurant";
 import "./admin.css";
+import "./ConversationMenu.css";
 import "./forms.css";
 import { PasswordField } from "./PasswordField";
 import { postJson } from "./postJson";
@@ -17,8 +19,21 @@ type AdminPanelProps = { username: string; settings: RestaurantSettings | null; 
 
 /** La página "Administrador": horarios, ubicación y cuenta. `settings` es null si no se pudo leer. */
 export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
+  const router = useRouter();
   // Lo que está guardado. Cada tarjeta manda lo suyo y deja el resto como está.
   const [saved, setSaved] = useState(settings);
+  const [unsaved, setUnsaved] = useState(false);
+  // Next guarda la página al salir y la muestra igual al volver: cambiar la key borra los horarios sin guardar.
+  const [discards, setDiscards] = useState(0);
+  const leaveRef = useRef<HTMLDialogElement>(null);
+
+  // Al cerrar la pestaña o recargar, el que pregunta es el navegador.
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
 
   /** Guarda una parte de los datos. Devuelve el problema, o null si salió bien. */
   async function save(part: Partial<RestaurantSettings>): Promise<string | null> {
@@ -37,6 +52,11 @@ export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
           href={backTo}
           className="pill back"
           prefetch={false}
+          onNavigate={(e) => {
+            if (!unsaved) return;
+            e.preventDefault();
+            leaveRef.current?.showModal();
+          }}
         >
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M19 12H5M11 6l-6 6 6 6" />
@@ -49,7 +69,7 @@ export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
         <div className="admin-grid">
           {saved ? (
             <>
-              <HoursCard hours={saved.hours} save={save} />
+              <HoursCard key={discards} hours={saved.hours} save={save} onChanged={setUnsaved} />
               <LocationCard settings={saved} save={save} />
             </>
           ) : (
@@ -60,18 +80,48 @@ export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
           <AccountCard username={username} />
         </div>
       </div>
+
+      <dialog ref={leaveRef} className="conv-confirm" aria-labelledby="salir" aria-describedby="salir-detalle">
+        <h2 id="salir">¿Salir sin guardar?</h2>
+        <p id="salir-detalle">Cambiaste los horarios y todavía no los guardaste. Si salís, se pierden.</p>
+        {/* Primero la opción que no pierde nada: ahí arranca el foco. */}
+        <div>
+          <button type="button" onClick={() => leaveRef.current?.close()}>
+            Seguir editando
+          </button>
+          <button
+            type="button"
+            className="danger"
+            onClick={() => {
+              leaveRef.current?.close();
+              setDiscards(discards + 1);
+              router.push(backTo);
+            }}
+          >
+            Salir sin guardar
+          </button>
+        </div>
+      </dialog>
     </main>
   );
 }
 
 type Save = (part: Partial<RestaurantSettings>) => Promise<string | null>;
 
-function HoursCard({ hours, save }: { hours: RestaurantSettings["hours"]; save: Save }) {
+type HoursCardProps = {
+  hours: RestaurantSettings["hours"];
+  save: Save;
+  /** Avisa si hay horarios cambiados sin guardar. */
+  onChanged: (changed: boolean) => void;
+};
+
+function HoursCard({ hours, save, onChanged }: HoursCardProps) {
   const [form, setForm] = useState(hours);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const changed = SHIFTS.some((s) => form[s][0] !== hours[s][0] || form[s][1] !== hours[s][1]);
+  useEffect(() => onChanged(changed), [changed, onChanged]);
 
   function change(shift: Shift, end: 0 | 1, value: number) {
     const [from, to] = form[shift];
