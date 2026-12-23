@@ -289,7 +289,7 @@ Row Level Security está activado sin políticas: solo el servidor, con la servi
 | --- | --- | --- |
 | Open-Meteo | Pronóstico por hora sin key, y también los últimos ~90 días para guardar el clima real al cerrar un turno | Uso gratuito solo no comercial. Pronostica hasta 16 días |
 | Nager.Date | Feriados de Argentina sin key, una respuesta por año que se guarda en caché | Solo feriados nacionales; no trae todos los días no laborables |
-| footballdata.io | API de fixtures con plan gratis | 1.000 consultas por mes (cada fecha usa 2, porque la API agrupa los días en UTC) y 5 ligas: el gratis trae el Mundial y la Copa Argentina, no la Liga Profesional ni la Libertadores (plan Pro). Pide key |
+| footballdata.io | API de fixtures con plan gratis | 1.000 consultas por mes (cada fecha usa 2, porque la API agrupa los días en UTC), por eso cada respuesta se guarda un día, y 5 ligas: el gratis trae el Mundial y la Copa Argentina, no la Liga Profesional ni la Libertadores (plan Pro). Pide key |
 
 Antes probé TheSportsDB: la key pública gratis devuelve solo 3 partidos por día, así que no servía.
 
@@ -370,6 +370,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 | Caso | Qué hace |
 | --- | --- |
 | Falla el clima, los feriados o los partidos | Predice sin esa condición y lo avisa |
+| Se agota el límite mensual de partidos | Las fechas ya consultadas siguen saliendo de la caché de Next, compartida entre instancias; para el resto, avisa |
 | Fecha a más de 16 días | getForecast lo rechaza sin llamar a la API |
 | Pocos turnos con una condición | Factor 1 y una nota |
 | Sin clave de footballdata.io o clave rechazada | Sigue sin partidos y lo dice |
@@ -424,7 +425,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - Un solo local y sin login: todos los que abren el link ven y pueden cambiar las mismas conversaciones, ventas, stock y recetas.
 - Al cambiar una receta, el resumen de un turno viejo calcula sus insumos con la receta nueva: no se guardan versiones.
 - Al cambiar los horarios o la ubicación, los turnos ya guardados conservan el clima con el que se cargaron.
-- La caché y el límite de mensajes del chat son en memoria: en Vercel cada instancia lleva su cuenta.
+- La caché del clima y los feriados y el límite de mensajes del chat son en memoria: en Vercel cada instancia lleva su cuenta. La de los partidos sí es compartida.
 
 ## Mejoras futuras
 
@@ -432,5 +433,5 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - Descontar el stock con cada venta.
 - Aprender qué partidos mueven la demanda a partir del historial.
 - Varios locales, con login, roles y políticas de Row Level Security.
-- Caché y límite del chat compartidos (por ejemplo, Redis).
+- Caché del clima y límite del chat compartidos (por ejemplo, Redis).
 - Mandar la lista de compras por WhatsApp al proveedor.

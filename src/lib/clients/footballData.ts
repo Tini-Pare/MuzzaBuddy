@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { createCache } from "@/lib/cache";
 import { fetchJson, type FetchResult } from "@/lib/http";
 
 // footballdata.io: pide una clave (header Authorization: Bearer) y el plan
-// gratis da 1.000 consultas por mes. Se consulta un día completo por vez y se
-// guarda en caché una hora, así una conversación no gasta de más.
+// gratis da 1.000 consultas por mes. Se consulta un día completo por vez y Next
+// guarda la respuesta un día. En Vercel esa caché la comparten todas las instancias
+// y sigue después de un deploy: cada fecha gasta como mucho una consulta por día.
+// Los errores no se guardan, y si al renovar la API falla se sigue usando lo guardado.
 export const FOOTBALLDATA_URL = "https://footballdata.io/api/v1";
 
 const Team = z.object({ team_name: z.string() });
@@ -20,7 +21,7 @@ const Match = z.object({
 const MatchesResponse = z.object({ data: z.object({ matches: z.array(Match) }) });
 export type FootballMatch = z.infer<typeof Match>;
 
-const cache = createCache<FootballMatch[]>(60 * 60 * 1000);
+const CACHE_SECONDS = 24 * 60 * 60;
 
 export function footballDataKey(): string | undefined {
   return process.env.FOOTBALLDATA_API_KEY || undefined;
@@ -28,16 +29,9 @@ export function footballDataKey(): string | undefined {
 
 /** Partidos de un día en UTC, que es como los agrupa la API (no es el día de Buenos Aires). */
 export async function fetchMatchesOn(date: string, apiKey: string): Promise<FetchResult<FootballMatch[]>> {
-  const cached = cache.get(date);
-  if (cached) return { ok: true, data: cached };
   const result = await fetchJson(`${FOOTBALLDATA_URL}/matches/date/${date}?limit=100`, MatchesResponse, {
     headers: { Authorization: `Bearer ${apiKey}` },
+    next: { revalidate: CACHE_SECONDS },
   });
-  if (!result.ok) return result;
-  cache.set(date, result.data.data.matches);
-  return { ok: true, data: result.data.data.matches };
-}
-
-export function clearFootballCache() {
-  cache.clear();
+  return result.ok ? { ok: true, data: result.data.data.matches } : result;
 }

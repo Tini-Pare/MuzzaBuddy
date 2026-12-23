@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearFootballCache } from "@/lib/clients/footballData";
 import { matchesOn, unixToBuenosAires } from "./matches";
 
 const loadRestaurant = vi.fn();
 vi.mock("@/lib/data/restaurant", () => ({ loadRestaurant: () => loadRestaurant() }));
 
 beforeEach(() => {
-  clearFootballCache();
   loadRestaurant.mockReset().mockResolvedValue({ hours: { mediodia: [11, 16], noche: [19, 24] } });
   vi.stubEnv("FOOTBALLDATA_API_KEY", "clave-de-prueba");
 });
@@ -56,6 +54,8 @@ describe("matchesOn", () => {
     expect(result).toMatchObject({ ok: true, bigMatch: { mediodia: false, noche: true } });
     if (result.ok) expect(result.matches).toHaveLength(1);
     expect(fetchMock.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer clave-de-prueba" });
+    // Sin esto cada instancia de Vercel volvería a gastar consultas del límite mensual.
+    expect(fetchMock.mock.calls[0][1].next).toEqual({ revalidate: 86400 });
   });
 
   it("si no puede leer los horarios del local lo avisa, sin lanzar", async () => {
