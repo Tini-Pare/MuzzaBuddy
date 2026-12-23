@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 
 // Salir también es público: con la sesión vencida igual tiene que llevar al login.
-const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
+// La imagen de vista previa la piden WhatsApp o Slack, que no tienen sesión.
+const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout", "/opengraph-image.png"];
 
 function hasSession(req: NextRequest) {
   try {

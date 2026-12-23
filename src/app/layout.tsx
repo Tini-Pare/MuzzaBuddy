@@ -9,9 +9,16 @@ const nunito = Nunito_Sans({
   weight: ["500", "600", "700", "800", "900"],
 });
 
+const title = "MuzzaBot";
+const description = "Copiloto de producción para pizzerías: cuántas pizzas de cada sabor vas a vender y qué comprar.";
+
 export const metadata: Metadata = {
-  title: "MuzzaBot",
-  description: "Copiloto de producción para pizzerías: cuántas pizzas de cada sabor vas a vender y qué comprar.",
+  // La vista previa de un link necesita la dirección completa de la imagen (opengraph-image.png).
+  metadataBase: new URL("https://muzzabuddy.vercel.app"),
+  title,
+  description,
+  openGraph: { title, description, siteName: title, locale: "es_AR", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

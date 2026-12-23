@@ -303,7 +303,7 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 ### Login
 
 - **Cuentas en Supabase Auth, sesión propia.** Supabase guarda y comprueba la contraseña. Si es correcta, el servidor deja una cookie `HttpOnly` con el usuario y el vencimiento (7 días), firmada con HMAC-SHA256 (`src/lib/session.ts`): se puede leer, pero no cambiar sin romper la firma. Así no hay que renovar tokens ni consultar la base en cada pedido. El costo: una sesión no se puede anular antes de que venza, salvo cambiando `SESSION_SECRET`, que cierra todas.
-- **Todo cerrado por defecto.** `src/proxy.ts` pide sesión en cualquier ruta que no sea entrar o salir, así una ruta nueva nace protegida. Cada route handler con datos vuelve a comprobarla, para no depender de un solo control.
+- **Todo cerrado por defecto.** `src/proxy.ts` pide sesión en cualquier ruta que no sea entrar, salir o la imagen de vista previa del link, así una ruta nueva nace protegida. Cada route handler con datos vuelve a comprobarla, para no depender de un solo control.
 - **Usuario y no email.** Supabase pide un email, así que `test_admin` es por dentro `test_admin@muzzabot.local`. No hay registro abierto: las cuentas se crean con `npm run create-user`.
 
 - **Cambiar la contraseña pide la actual.** El usuario sale de la cookie firmada, no del pedido, así nadie cambia la de otra cuenta. Tiene el mismo límite de intentos que el login. Las sesiones que ya estaban abiertas siguen hasta que vencen.

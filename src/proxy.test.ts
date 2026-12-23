@@ -38,6 +38,7 @@ describe("proxy", () => {
     const passes = (res: Response) => res.headers.get("x-middleware-next") === "1";
     expect(passes(visit("/login"))).toBe(true);
     expect(passes(visit("/api/login"))).toBe(true);
+    expect(passes(visit("/opengraph-image.png?abc"))).toBe(true);
     expect(passes(visit("/", createSessionToken("test_admin")))).toBe(true);
     expect(passes(visit("/api/chat", createSessionToken("test_admin")))).toBe(true);
   });
