@@ -41,6 +41,17 @@ const PACKS = [
 
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
+/** Un número como se escribe acá: "1.000" es mil, "12,5" es doce y medio. "12.5" también vale. Null si no es un número. */
+export function parseAmount(text: string): number | null {
+  const clean = text.trim();
+  const thousands = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(clean);
+  const value = (thousands ? clean.replaceAll(".", "") : clean).replace(",", ".");
+  return /^\d+(\.\d+)?$/.test(value) ? Number(value) : null;
+}
+
+/** Al revés, para mostrarlo en un campo: 12.5 → "12,5". */
+export const formatAmount = (value: number): string => String(round3(value)).replace(".", ",");
+
 /**
  * Pasa una cantidad a la unidad en que se guarda el insumo. "media bolsa de
  * harina" llega como { quantity: 0.5, unit: "bolsa" } y da 12,5 kg porque la

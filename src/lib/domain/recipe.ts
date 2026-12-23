@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BaseUnit } from "./units";
+import { formatAmount, parseAmount, type BaseUnit } from "./units";
 
 // Lo que se carga al dar de alta un producto o editar su receta. Las cantidades son por pizza y
 // van en la unidad en que se guarda el insumo (kg, litros o unidades).
@@ -48,14 +48,15 @@ export const RECIPE_UNITS: Record<BaseUnit, { label: string; perBase: number }> 
   unidad: { label: "u.", perBase: 1 },
 };
 
-/** "250" gramos → 0,25 kg. Acepta coma decimal; null si no es un número mayor que cero. */
+/** "250" gramos → 0,25 kg. Null si no es un número mayor que cero. */
 export function toRecipeQuantity(text: string, unit: BaseUnit): number | null {
-  const value = Number(text.trim().replace(",", "."));
+  const value = parseAmount(text);
+  if (value === null) return null;
   const quantity = Math.round((value / RECIPE_UNITS[unit].perBase) * 1000) / 1000;
-  return Number.isFinite(quantity) && quantity > 0 ? quantity : null;
+  return quantity > 0 ? quantity : null;
 }
 
 /** Al revés, para mostrarla: 0,25 kg → "250"; con decimales, "12,5". */
 export function fromRecipeQuantity(quantity: number, unit: BaseUnit): string {
-  return String(Math.round(quantity * RECIPE_UNITS[unit].perBase * 1000) / 1000).replace(".", ",");
+  return formatAmount(quantity * RECIPE_UNITS[unit].perBase);
 }

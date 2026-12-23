@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INGREDIENT_ALIASES, matchName, PRODUCT_ALIASES } from "./names";
-import { toBaseUnit } from "./units";
+import { formatAmount, parseAmount, toBaseUnit } from "./units";
 
 const harina = { unit: "kg" as const, packSize: 25, packLabel: "bolsa de 25 kg" };
 const jamon = { unit: "kg" as const, packSize: null, packLabel: null };
@@ -43,4 +43,21 @@ describe("matchName", () => {
     expect(matchName("anchoas", ingredients, INGREDIENT_ALIASES)).toBeNull();
     expect(matchName("", products, PRODUCT_ALIASES)).toBeNull();
   });
+});
+
+describe("parseAmount", () => {
+  it.each([
+    ["1.000", 1000],
+    ["1.250,5", 1250.5],
+    ["12,5", 12.5],
+    ["12.5", 12.5],
+    ["0.250", 0.25],
+    [" 300 ", 300],
+  ])("lee %s", (text, value) => expect(parseAmount(text)).toBe(value));
+
+  it("rechaza lo que no es un número", () => {
+    for (const bad of ["", "-3", "mucho", "1,2,3", "1e3"]) expect(parseAmount(bad)).toBeNull();
+  });
+
+  it("formatAmount escribe con coma", () => expect(formatAmount(12.5)).toBe("12,5"));
 });
