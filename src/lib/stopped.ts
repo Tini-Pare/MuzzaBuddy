@@ -3,8 +3,24 @@ import { getToolName, isToolUIPart, type UIMessage } from "ai";
 // Una respuesta que se frenó a la mitad. El navegador y el servidor la marcan igual,
 // así al recargar se ve lo mismo que quedó en la pantalla.
 
-export function markStopped(message: UIMessage): UIMessage {
-  return { ...message, metadata: { ...(message.metadata as object | undefined), stopped: true } };
+const mark = (message: UIMessage): UIMessage => ({
+  ...message,
+  metadata: { ...(message.metadata as object | undefined), stopped: true },
+});
+
+/** ¿Llegó a escribir o a consultar algo? */
+const hasContent = (message: UIMessage) =>
+  maySaved(message) ||
+  message.parts.some(
+    (part) =>
+      (part.type === "text" && part.text.trim() !== "") || (isToolUIPart(part) && part.state === "output-available"),
+  );
+
+/** Marca el último mensaje. Si la respuesta no llegó a empezar se descarta, y la marca va en la pregunta. */
+export function markStopped(messages: UIMessage[]): UIMessage[] {
+  const last = messages.at(-1);
+  const kept = last?.role === "assistant" && !hasContent(last) ? messages.slice(0, -1) : messages;
+  return kept.map((m, i) => (i === kept.length - 1 ? mark(m) : m));
 }
 
 export function isStopped(message: UIMessage): boolean {

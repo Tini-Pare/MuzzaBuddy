@@ -1,5 +1,6 @@
 import type { UIMessage } from "ai";
 import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
+import { markStopped } from "@/lib/stopped";
 import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
 export type ConversationSummary = { id: string; title: string; updatedAt: string };
@@ -93,6 +94,20 @@ export async function saveMessages(conversationId: string, messages: UIMessage[]
   }));
   const res = await supabase.from("messages").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
   if (res.error) throw res.error;
+}
+
+/** Guarda una conversación que se frenó. La pregunta ya estaba guardada: si la marca quedó en ella, hay que agregársela. */
+export async function saveStopped(conversationId: string, messages: UIMessage[]) {
+  const stopped = markStopped(messages);
+  await saveMessages(conversationId, stopped);
+  const last = stopped.at(-1);
+  if (last?.role !== "user") return;
+  const { error } = await getSupabase()
+    .from("messages")
+    .update({ metadata: last.metadata })
+    .eq("id", last.id)
+    .eq("conversation_id", conversationId);
+  if (error) throw error;
 }
 
 /**

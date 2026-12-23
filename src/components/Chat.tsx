@@ -119,8 +119,6 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
   // Nombres recién cambiados: se ven al instante; si el servidor falla, vuelve el anterior.
   const [newTitles, setNewTitles] = useState<Readonly<Record<string, string>>>({});
-  // Preguntas que se frenaron antes de que empezara la respuesta.
-  const [stoppedIds, setStoppedIds] = useState<ReadonlySet<string>>(new Set());
   const newRef = useRef<HTMLAnchorElement>(null);
   const [logRef, goToEnd] = useFollowEnd();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -311,11 +309,9 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
 
   async function onStop() {
     inputRef.current?.focus();
-    const asked = messages.findLast((m) => m.role === "user");
     // Corta el pedido; el servidor se entera y deja de llamar al modelo.
     await stop();
-    if (asked) setStoppedIds((ids) => new Set(ids).add(asked.id));
-    setMessages((all) => all.map((m, i) => (i === all.length - 1 && m.role === "assistant" ? markStopped(m) : m)));
+    setMessages(markStopped);
   }
 
   function onSubmit(e: FormEvent) {
@@ -332,7 +328,10 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
 
   const renderMessage = (m: UIMessage, done: boolean, rating: 1 | -1 | 0, failed = false) =>
     m.role === "user" ? (
-      <UserMessage key={m.id} message={m} />
+      <Fragment key={m.id}>
+        <UserMessage message={m} />
+        {isStopped(m) && <StoppedNote />}
+      </Fragment>
     ) : (
       <BotMessage
         key={m.id}
@@ -472,17 +471,14 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               {messages.length === 0 && <Welcome onAsk={send} />}
 
               {/* Mientras se escribe la respuesta no hay pie: todavía no se guardó. */}
-              {messages.map((m, i) => (
-                <Fragment key={m.id}>
-                  {renderMessage(
-                    m,
-                    !(busy && i === messages.length - 1),
-                    initialFeedback[m.id]?.rating ?? 0,
-                    Boolean(error) && i === messages.length - 1,
-                  )}
-                  {stoppedIds.has(m.id) && messages[i + 1]?.role !== "assistant" && <StoppedNote />}
-                </Fragment>
-              ))}
+              {messages.map((m, i) =>
+                renderMessage(
+                  m,
+                  !(busy && i === messages.length - 1),
+                  initialFeedback[m.id]?.rating ?? 0,
+                  Boolean(error) && i === messages.length - 1,
+                ),
+              )}
 
               {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
                   muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
@@ -683,7 +679,7 @@ function BotMessage({ conversationId, message, done, failed, rating, onTrace }: 
           />
         ))}
         {stopped && <StoppedNote maybeSaved={maySaved(message)} />}
-        {done && (!stopped || text || tools.length > 0) && (
+        {done && (
           <MessageFoot
             messageId={message.id}
             text={text}

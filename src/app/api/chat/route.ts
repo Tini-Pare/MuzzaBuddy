@@ -14,7 +14,7 @@ import {
 } from "ai";
 import { z } from "zod";
 import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
-import { saveMessages } from "@/lib/chatStore";
+import { saveMessages, saveStopped } from "@/lib/chatStore";
 import { loadHistory } from "@/lib/data/history";
 import { loadRestaurant } from "@/lib/data/restaurant";
 import { loadProducts } from "@/lib/data/sales";
@@ -24,7 +24,6 @@ import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
 import { denyWithoutSession } from "@/lib/session";
-import { markStopped } from "@/lib/stopped";
 import { giveFormalTitle } from "@/lib/titles";
 import { createTools } from "@/lib/tools";
 import type { ToolContext } from "@/lib/tools/context";
@@ -206,10 +205,10 @@ export async function POST(req: Request) {
     },
     // Cuando termina el stream, guardamos la conversación completa (con la respuesta).
     // Si se frenó, se guarda lo que llegó a escribir, marcado como detenido.
-    onEnd: async ({ messages: all, responseMessage, isAborted }) => {
+    onEnd: async ({ messages: all, isAborted }) => {
       if (isAborted) console.log(JSON.stringify({ event: "chat_stopped", conversationId: id }));
       try {
-        await saveMessages(id, isAborted ? [...all.slice(0, -1), markStopped(responseMessage)] : all);
+        await (isAborted ? saveStopped(id, all) : saveMessages(id, all));
       } catch (err) {
         console.error("[chat] no se pudo guardar la respuesta", err);
       }
