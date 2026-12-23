@@ -12,7 +12,10 @@ describe("gatherSignals", () => {
   it("avisa las fuentes que fallan y cita las que usó", async () => {
     const { warnings, sources } = await gatherSignals("2026-06-05", "noche");
     expect(sources).toEqual(["clima"]);
-    expect(warnings.map((w) => w.split(":")[0])).toEqual(["Sin feriados", "Sin partidos"]);
+    expect(warnings.map((w) => w.split(":")[0])).toEqual([
+      "No pude consultar los feriados",
+      "No pude consultar los partidos",
+    ]);
   });
 
   it("en un escenario no cita ni avisa el dato que se reemplazó", async () => {
@@ -22,6 +25,6 @@ describe("gatherSignals", () => {
       bigMatch: true,
     });
     expect(sources).toEqual([]);
-    expect(warnings.map((w) => w.split(":")[0])).toEqual(["Sin feriados"]);
+    expect(warnings.map((w) => w.split(":")[0])).toEqual(["No pude consultar los feriados"]);
   });
 });

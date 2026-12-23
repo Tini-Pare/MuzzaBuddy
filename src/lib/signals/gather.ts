@@ -38,10 +38,18 @@ export async function gatherSignals(date: string, shift: Shift, assumed: Partial
     {
       result: weather,
       gives: ["rain", "cold"],
-      ifMissing: ["Sin clima", "Predigo como si no lloviera ni hiciera frío."],
+      ifMissing: ["No pude consultar el clima", "Predigo como si no lloviera ni hiciera frío."],
     },
-    { result: holiday, gives: ["holiday"], ifMissing: ["Sin feriados", "Tomo el día como no feriado."] },
-    { result: matches, gives: ["bigMatch"], ifMissing: ["Sin partidos", "Predigo como si no hubiera partido."] },
+    {
+      result: holiday,
+      gives: ["holiday"],
+      ifMissing: ["No pude consultar los feriados", "Tomo el día como no feriado."],
+    },
+    {
+      result: matches,
+      gives: ["bigMatch"],
+      ifMissing: ["No pude consultar los partidos", "Predigo como si no hubiera, pero puede haber alguno."],
+    },
   ];
   for (const { result, gives, ifMissing } of consulted) {
     if (gives.every((c) => assumed[c] !== undefined)) continue;
