@@ -36,9 +36,9 @@ export function ChatSkeleton() {
           ))}
         </ul>
         <p className="local">
-          <b>Pomodoro &amp; Basilico</b>
+          <b>Perfil del local</b>
           <br />
-          <span>Datos de ventas simulados.</span>
+          <span>Pomodoro &amp; Basilico</span>
         </p>
       </nav>
 

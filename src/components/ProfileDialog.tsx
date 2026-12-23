@@ -12,7 +12,7 @@ import { postJson } from "./postJson";
 
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 
-/** El nombre del local en la barra lateral: al tocarlo se abre su perfil. `settings` es null si no se pudo leer. */
+/** "Perfil del local" en la barra lateral: horarios, ubicación y contraseña. `settings` es null si no se pudo leer. */
 export function ProfileDialog({ settings }: { settings: RestaurantSettings | null }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -30,18 +30,21 @@ export function ProfileDialog({ settings }: { settings: RestaurantSettings | nul
           dialogRef.current?.showModal();
         }}
       >
-        <span>
-          <b>Pomodoro &amp; Basilico</b>
-          <small>{settings?.address && `${settings.address}. `}Datos de ventas simulados.</small>
-        </span>
         <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20c.8-3.6 4-5.5 8-5.5s7.2 1.9 8 5.5" />
         </svg>
+        <span>
+          <b>Perfil del local</b>
+          <small>Pomodoro &amp; Basilico</small>
+          {settings?.address && <small>{settings.address}</small>}
+        </span>
       </button>
 
       <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId}>
         <div className="stack">
           <h2 id={titleId}>Perfil del local</h2>
+          <p className="help">Pomodoro &amp; Basilico. Datos de ventas simulados.</p>
           {settings ? (
             <SettingsForm key={`local-${opened}`} settings={settings} />
           ) : (

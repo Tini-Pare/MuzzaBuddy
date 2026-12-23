@@ -27,8 +27,9 @@ nav .leave{padding:0;margin-top:-8px}
 .tools-nav>button:hover{background:#ffffff14}
 
 /* El local: abre el perfil */
-button.local{display:flex;align-items:center;gap:8px;width:100%;text-align:left}
-button.local:hover{background:#ffffff26}
+button.local{display:flex;align-items:center;gap:12px;width:100%;border:1px solid #ffffff40;text-align:left}
+button.local:hover{background:#ffffff26;border-color:#ffffff80}
+button.local .i{flex:none;width:26px;height:26px}
 button.local>span{flex:1;min-width:0;color:inherit;font-size:14px}
 button.local b,button.local small{display:block}
 button.local small{color:#ffffffcc;font-size:13px}

@@ -109,7 +109,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 
 **Como** dueño, **quiero** decir dónde está mi local y en qué horario trabaja cada turno, **para** que la predicción use el clima que me toca.
 
-- [x] El perfil se abre tocando el nombre del local en la barra lateral.
+- [x] El perfil se abre con el botón "Perfil del local" de la barra lateral.
 - [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué.
 - [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas.
 - [x] La predicción, el cierre y la importación usan el horario y la ubicación nuevos desde el pedido siguiente.
