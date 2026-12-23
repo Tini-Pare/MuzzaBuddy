@@ -85,3 +85,9 @@ export function sourceLabel(source: string): { label: string; href: string | nul
     return { label: source.replace(/ \(Supabase\)$/, ""), href: null };
   }
 }
+
+/** Fuentes para mostrar, una por sitio: la misma API consultada para tres fechas son tres URL, pero una sola fuente. */
+export function sourceLinks(sources: string[]): { label: string; href: string | null; source: string }[] {
+  const byLabel = new Map(sources.map((source) => [sourceLabel(source).label, { ...sourceLabel(source), source }]));
+  return [...byLabel.values()];
+}

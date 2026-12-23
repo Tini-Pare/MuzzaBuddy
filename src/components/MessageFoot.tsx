@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { sourceLabel } from "./cardsUi";
+import { sourceLinks } from "./cardsUi";
 import { rememberRating } from "./chatSession";
 
 const THUMB = "M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8c1.7 0 3 1.3 3 3v4h5a2 2 0 0 1 2 2.3l-1.2 6a2 2 0 0 1-2 1.7H7";
@@ -53,17 +53,16 @@ export function MessageFoot({ messageId, text, complete, sources, initialRating,
             Respuesta completa
           </span>
         )}
-        {sources.map((s) => {
-          const { label, href } = sourceLabel(s);
+        {sourceLinks(sources).map(({ label, href, source }) => {
           return href ? (
-            <a key={s} className="src" href={href} target="_blank" rel="noreferrer" title={s}>
+            <a key={label} className="src" href={href} target="_blank" rel="noreferrer" title={source}>
               {label}
               <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 16L17 7M9 7h8v8" />
               </svg>
             </a>
           ) : (
-            <span key={s} className="src">
+            <span key={label} className="src">
               {label}
             </span>
           );

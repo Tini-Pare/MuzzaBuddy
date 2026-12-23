@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { buyLabel, byShift, factorText, listText, packsLabel, periodLabel, shiftLabel, sourceLabel } from "./cardsUi";
+import { buyLabel, byShift, factorText, listText, packsLabel, periodLabel, shiftLabel, sourceLabel, sourceLinks } from "./cardsUi";
 
 describe("formato de tarjetas", () => {
   it("arma la etiqueta del turno", () => {
     expect(shiftLabel("2026-12-25", "noche")).toBe("Viernes 25/12, noche");
     expect(shiftLabel("2026-12-23", ["mediodia", "noche"])).toBe("Miércoles 23/12, mediodía y noche");
+  });
+
+  it("muestra cada sitio consultado una sola vez", () => {
+    const urls = ["23", "24", "25"].map((d) => `https://footballdata.io/api/v1/matches/date/2026-12-${d}`);
+    expect(sourceLinks([...urls, "recetas y stock del local"]).map((s) => s.label)).toEqual(["footballdata.io", "recetas y stock del local"]);
   });
 
   it("muestra un valor por turno", () => {
