@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import "./forms.css";
+import { PasswordField } from "./PasswordField";
 
 export function LoginForm() {
   const router = useRouter();
@@ -38,10 +39,7 @@ export function LoginForm() {
         Usuario
         <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={64} required />
       </label>
-      <label>
-        Contraseña
-        <input name="password" type="password" autoComplete="current-password" maxLength={72} required />
-      </label>
+      <PasswordField label="Contraseña" name="password" autoComplete="current-password" />
       {error && (
         <p className="problem" role="alert">
           {error}
