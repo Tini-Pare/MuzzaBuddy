@@ -84,9 +84,13 @@ function currentPrediction(output: (Ok<ForecastOutcome> | Ok<DayForecastOutcome>
   };
 }
 
+/** Va junto al resultado porque, solo en las instrucciones, el modelo a veces igual copiaba la lista entera. */
+const CARD_NOTE =
+  "La tarjeta ya muestra toBuy completo: no lo copies ni lo enumeres. Nombrá como mucho tres insumos, dentro de una frase.";
+
 function currentShopping(output: Ok<ShoppingListResult> & Asked) {
   const { stockCountedAt, sources, finalQuestion } = output;
-  return { ...shopping(output), stockCountedAt, sources, finalQuestion };
+  return { ...shopping(output), cardNote: CARD_NOTE, stockCountedAt, sources, finalQuestion };
 }
 
 const COMPACT: Record<string, { past: (output: never) => object; current: (output: never) => object }> = {

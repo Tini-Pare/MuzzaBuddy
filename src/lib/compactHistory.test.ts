@@ -96,6 +96,15 @@ describe("compactHistory", () => {
     expect(modelOutput("predictDemand")({ output: failed }).value).toEqual(failed);
   });
 
+  it("con la compra actual recuerda que la lista ya está en la tarjeta; en las anteriores no hace falta", () => {
+    expect(modelOutput("buildShoppingList")({ output: list }).value).toMatchObject({
+      toBuy: { Harina: "100 kg" },
+      cardNote: expect.stringContaining("tarjeta"),
+    });
+    const [past] = compactHistory([result("buildShoppingList", list), user("¿y mañana?")]);
+    expect(valueOf(past)).not.toHaveProperty("cardNote");
+  });
+
   it("no toca lo de la pregunta actual ni lo que hace falta para confirmar un guardado", () => {
     const stock = { ok: true, saved: false, understood: [{ ingredient: "Harina", quantity: 10 }] };
     const messages = [result("updateStock", stock), user("sí"), result("predictDemand", forecast)];
