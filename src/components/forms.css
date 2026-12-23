@@ -254,7 +254,7 @@ nav .sheet :focus-visible {
 
 .sheet th,
 .sheet td {
-  padding: 7px 10px 7px 0;
+  padding: 5px 10px 5px 0;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
@@ -310,6 +310,11 @@ nav .sheet :focus-visible {
   min-height: 32px;
 }
 
+.sheet .actions .link {
+  align-self: center;
+  margin-right: auto;
+}
+
 .sheet .recipe {
   display: flex;
   flex-direction: column;
@@ -363,9 +368,12 @@ nav .sheet :focus-visible {
 /* Selector de archivo: el input es invisible y ocupa todo el recuadro */
 .sheet .pick {
   position: relative;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 20px 16px;
+  justify-content: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
   border: 2px dashed var(--mid);
   border-radius: 14px;
   background: var(--soft);
@@ -542,8 +550,8 @@ nav .sheet :focus-visible {
 }
 
 .sheet .last > div {
-  min-height: 92px;
-  padding: 12px 16px;
+  min-height: 82px;
+  padding: 10px 16px;
   border-radius: 14px;
   background: var(--soft);
 }
@@ -749,7 +757,17 @@ nav .sheet :focus-visible {
 
   /* Los textos ocupan más renglones: se reserva el lugar para que la ventana no salte al cargar */
   .sheet .last > div {
-    min-height: 146px;
+    min-height: 138px;
+    padding: 8px 12px;
+  }
+
+  .sheet table {
+    font-size: 13px;
+  }
+
+  /* En el celular no hay archivos para arrastrar */
+  .sheet .pick small {
+    display: none;
   }
 
   .sheet .item {

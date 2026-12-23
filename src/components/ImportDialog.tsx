@@ -14,8 +14,8 @@ import { SuccessNotice } from "./SuccessNotice";
 const COLUMNS = [
   ["fecha", "El día del turno", "18/12/2026"],
   ["turno", "mediodia o noche", "noche"],
-  ["producto", "Como figura en la carta", "Napolitana"],
-  ["unidades", "Cuántas se vendieron, sin decimales", "42"],
+  ["producto", "Como figura en “Recetas”", "Napolitana"],
+  ["unidades", "Cuántas, sin decimales", "42"],
 ];
 // \uFEFF le avisa a Excel que el archivo es UTF-8, para que lea bien las tildes.
 const TEMPLATE_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${CSV_TEMPLATE}`)}`;
@@ -126,59 +126,57 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
 
   return (
     <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId}>
-      <div className="stack fields" aria-busy={busy}>
+      <div className="fields fit" aria-busy={busy}>
         {step.name !== "done" && <h2 id={titleId}>Importar ventas</h2>}
 
         {step.name === "guide" && (
           <>
-            <LastLoadNotice last={last} />
-            <p className="help">
-              Subí un archivo CSV con una fila por producto y turno. En Excel o Google Sheets se guarda con Archivo →
-              Descargar o Guardar como → CSV.
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Columna</th>
-                  <th scope="col">Qué va</th>
-                  <th scope="col">Ejemplo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {COLUMNS.map(([name, what, example]) => (
-                  <tr key={name}>
-                    <th scope="row">{name}</th>
-                    <td>{what}</td>
-                    <td>{example}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <a className="link" href={TEMPLATE_HREF} download="plantilla-ventas.csv">
-              Descargar la plantilla
-            </a>
-            <p className="help">
-              El clima y los feriados los completo yo. Entran ventas de hasta un año atrás. Si un sabor es nuevo,
-              agregalo antes en “Recetas”.
-            </p>
+            <div className="scroll">
+              {step.errors ? (
+                <div role="alert" className="stack">
+                  <h3>No guardé nada. Corregí esto y volvé a subirlo:</h3>
+                  <ul className="errors">
+                    {step.errors.slice(0, 10).map((e) => (
+                      <li key={e.message}>
+                        <b>{linesText(e.lines)}</b>
+                        {e.message}.
+                      </li>
+                    ))}
+                    {step.errors.length > 10 && <li>Y {step.errors.length - 10} problemas más.</li>}
+                  </ul>
+                </div>
+              ) : (
+                <>
+                  <LastLoadNotice last={last} />
+                  <p className="help">
+                    Subí un CSV con una fila por producto y turno, de hasta un año atrás. En Excel o Google Sheets,
+                    guardalo como CSV. El clima y los feriados los completo yo.
+                  </p>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Columna</th>
+                        <th scope="col">Qué va</th>
+                        <th scope="col">Ejemplo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {COLUMNS.map(([name, what, example]) => (
+                        <tr key={name}>
+                          <th scope="row">{name}</th>
+                          <td>{what}</td>
+                          <td>{example}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+            </div>
             {step.problem && (
               <p className="problem" role="alert">
                 {step.problem}
               </p>
-            )}
-            {step.errors && (
-              <div role="alert" className="stack">
-                <h3>No guardé nada. Corregí esto y volvé a subirlo:</h3>
-                <ul className="errors">
-                  {step.errors.slice(0, 10).map((e) => (
-                    <li key={e.message}>
-                      <b>{linesText(e.lines)}</b>
-                      {e.message}.
-                    </li>
-                  ))}
-                  {step.errors.length > 10 && <li>Y {step.errors.length - 10} problemas más.</li>}
-                </ul>
-              </div>
             )}
             {/* El input cubre todo el recuadro: así se puede tocar, usar con teclado o soltarle un archivo. */}
             <label className="pick">
@@ -192,6 +190,9 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
               <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} disabled={busy} />
             </label>
             <div className="actions">
+              <a className="link" href={TEMPLATE_HREF} download="plantilla-ventas.csv">
+                Descargar la plantilla
+              </a>
               <button type="button" className="plain" onClick={close}>
                 Cerrar
               </button>
@@ -201,52 +202,54 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
 
         {step.name === "preview" && (
           <>
-            <p>
-              Leí{" "}
-              <b>{step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}</b>
-              {step.result.summary.from === step.result.summary.to
-                ? ` del ${day(step.result.summary.from)}`
-                : `, del ${day(step.result.summary.from)} al ${day(step.result.summary.to)}`}
-              . Todavía no guardé nada.
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Producto</th>
-                  <th scope="col" className="num">
-                    Unidades
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {step.result.summary.products.map((p) => (
-                  <tr key={p.product}>
-                    <td>{p.product}</td>
-                    <td className="num">{formatNumber(p.units)}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <th scope="row">Total</th>
-                  <th className="num">{formatNumber(step.result.summary.totalPizzas)}</th>
-                </tr>
-              </tbody>
-            </table>
-            {step.result.summary.replaced.length > 0 && (
-              <p className="warn">
-                Ojo:{" "}
-                {step.result.summary.replaced.length === 1
-                  ? "1 turno ya estaba cargado y se reemplaza"
-                  : step.result.summary.replaced.length === step.result.summary.shiftsCount
-                    ? "todos los turnos de este archivo ya estaban cargados y se reemplazan"
-                    : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`}{" "}
-                (
-                {step.result.summary.replaced
-                  .slice(0, 3)
-                  .map((s) => `${day(s.date)} ${SHIFT_NAMES[s.shift]}`)
-                  .join(", ")}
-                {step.result.summary.replaced.length > 3 && "…"}). No se puede deshacer.
+            <div className="scroll">
+              <p>
+                Leí{" "}
+                <b>{step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}</b>
+                {step.result.summary.from === step.result.summary.to
+                  ? ` del ${day(step.result.summary.from)}`
+                  : `, del ${day(step.result.summary.from)} al ${day(step.result.summary.to)}`}
+                . Todavía no guardé nada.
               </p>
-            )}
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col" className="num">
+                      Unidades
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {step.result.summary.products.map((p) => (
+                    <tr key={p.product}>
+                      <td>{p.product}</td>
+                      <td className="num">{formatNumber(p.units)}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row">Total</th>
+                    <th className="num">{formatNumber(step.result.summary.totalPizzas)}</th>
+                  </tr>
+                </tbody>
+              </table>
+              {step.result.summary.replaced.length > 0 && (
+                <p className="warn">
+                  Ojo:{" "}
+                  {step.result.summary.replaced.length === 1
+                    ? "1 turno ya estaba cargado y se reemplaza"
+                    : step.result.summary.replaced.length === step.result.summary.shiftsCount
+                      ? "todos los turnos de este archivo ya estaban cargados y se reemplazan"
+                      : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`}{" "}
+                  (
+                  {step.result.summary.replaced
+                    .slice(0, 3)
+                    .map((s) => `${day(s.date)} ${SHIFT_NAMES[s.shift]}`)
+                    .join(", ")}
+                  {step.result.summary.replaced.length > 3 && "…"}). No se puede deshacer.
+                </p>
+              )}
+            </div>
             {step.problem && (
               <p className="problem" role="alert">
                 {step.problem}
