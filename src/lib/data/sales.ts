@@ -27,26 +27,27 @@ export type ShiftRecord = {
   sales: { productId: string; units: number }[];
 };
 
+function shiftRow(record: ShiftRecord) {
+  return {
+    restaurant_id: DEMO_RESTAURANT_ID,
+    shift_date: record.date,
+    shift: record.shift,
+    orders_count: record.ordersCount,
+    temperature_c: record.temperatureC,
+    precipitation_mm: record.precipitationMm,
+    is_holiday: record.isHoliday,
+    holiday_name: record.isHoliday ? record.holidayName : null,
+    is_big_match: record.isBigMatch,
+    weather_source: record.weatherSource,
+  };
+}
+
 /** Guarda (o reemplaza) el turno y sus ventas por sabor. */
 export async function saveShift(record: ShiftRecord): Promise<void> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("shift_history")
-    .upsert(
-      {
-        restaurant_id: DEMO_RESTAURANT_ID,
-        shift_date: record.date,
-        shift: record.shift,
-        orders_count: record.ordersCount,
-        temperature_c: record.temperatureC,
-        precipitation_mm: record.precipitationMm,
-        is_holiday: record.isHoliday,
-        holiday_name: record.isHoliday ? record.holidayName : null,
-        is_big_match: record.isBigMatch,
-        weather_source: record.weatherSource,
-      },
-      { onConflict: "restaurant_id,shift_date,shift" },
-    )
+    .upsert(shiftRow(record), { onConflict: "restaurant_id,shift_date,shift" })
     .select("id")
     .single();
   if (error) throw error;
@@ -54,6 +55,54 @@ export async function saveShift(record: ShiftRecord): Promise<void> {
   const rows = record.sales.map((s) => ({ shift_history_id: data.id, product_id: s.productId, units_sold: s.units }));
   const res = await supabase.from("shift_product_sales").upsert(rows, { onConflict: "shift_history_id,product_id" });
   if (res.error) throw res.error;
+}
+
+export type StoredShift = { id: string; date: string; shift: Shift; isBigMatch: boolean; productIds: string[] };
+
+/** Los turnos ya cargados entre dos fechas. Hasta un año, para no pasar las 1000 filas que devuelve Supabase. */
+export async function loadStoredShifts(from: string, to: string): Promise<StoredShift[]> {
+  const { data, error } = await getSupabase()
+    .from("shift_history")
+    .select("id, shift_date, shift, is_big_match, shift_product_sales(product_id)")
+    .eq("restaurant_id", DEMO_RESTAURANT_ID)
+    .gte("shift_date", from)
+    .lte("shift_date", to);
+  if (error) throw error;
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    date: r.shift_date,
+    shift: r.shift,
+    isBigMatch: r.is_big_match,
+    productIds: r.shift_product_sales.map((s) => s.product_id),
+  }));
+}
+
+/**
+ * Guarda muchos turnos en dos pasos: los turnos y después sus ventas. Si falla
+ * el segundo, borra los turnos nuevos (los que no están en `storedIds`): uno sin
+ * ventas contaría como un día en que no se vendió nada.
+ */
+export async function saveShifts(records: ShiftRecord[], storedIds: Set<string>): Promise<void> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("shift_history")
+    .upsert(records.map(shiftRow), { onConflict: "restaurant_id,shift_date,shift" })
+    .select("id, shift_date, shift");
+  if (error) throw error;
+
+  const ids = new Map(data.map((r) => [`${r.shift_date} ${r.shift}`, r.id as string]));
+  const rows = records.flatMap((r) =>
+    r.sales.map((s) => ({ shift_history_id: ids.get(`${r.date} ${r.shift}`), product_id: s.productId, units_sold: s.units })),
+  );
+  const res = await supabase.from("shift_product_sales").upsert(rows, { onConflict: "shift_history_id,product_id" });
+  if (res.error) {
+    const created = [...ids.values()].filter((id) => !storedIds.has(id));
+    // De a 100, porque los ids viajan en la URL.
+    for (let i = 0; i < created.length; i += 100) {
+      await supabase.from("shift_history").delete().in("id", created.slice(i, i + 100));
+    }
+    throw res.error;
+  }
 }
 
 /** Ventas por sabor de un turno ya cerrado, o null si no se cargó. */
