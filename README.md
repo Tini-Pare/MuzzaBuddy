@@ -281,6 +281,7 @@ supabase/                     migraciones y seed
 | `conversations` / `messages` | el chat, en el formato del AI SDK |
 | `message_feedback` | una calificación por mensaje |
 | `tool_runs` | cada llamada a una tool: argumentos, resultado, estado y duración |
+| `login_attempts` | intentos fallidos de contraseña de los últimos 10 minutos: IP, usuario y hora |
 | `football_matches` | quedó en el esquema, pero la app no la usa: los partidos salen solo de la API |
 
 Row Level Security está activado sin políticas: solo el servidor, con la service role key, lee y escribe. Las cuentas viven en Supabase Auth (`auth.users`), que guarda las contraseñas con hash.
@@ -335,8 +336,8 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 - **Cuentas en Supabase Auth, sesión propia.** Supabase guarda y comprueba la contraseña. Si es correcta, el servidor deja una cookie `HttpOnly` con el usuario y el vencimiento (7 días), firmada con HMAC-SHA256 (`src/lib/session.ts`): se puede leer, pero no cambiar sin romper la firma. Así no hay que renovar tokens ni consultar la base en cada pedido. El costo: una sesión no se puede anular antes de que venza, salvo cambiando `SESSION_SECRET`, que cierra todas.
 - **Todo cerrado por defecto.** `src/proxy.ts` pide sesión en cualquier ruta que no sea entrar, salir o la imagen de vista previa del link, así una ruta nueva nace protegida. Cada route handler con datos vuelve a comprobarla, para no depender de un solo control.
 - **Usuario y no email.** Supabase pide un email, así que `test_admin` es por dentro `test_admin@muzzabot.local`. No hay registro abierto: las cuentas se crean con `npm run create-user`.
-
-- **Cambiar la contraseña pide la actual.** El usuario sale de la cookie firmada, no del pedido, así nadie cambia la de otra cuenta. Tiene el mismo límite de intentos que el login. Las sesiones que ya estaban abiertas siguen hasta que vencen.
+- **Límite de intentos en la base.** 5 fallidos cada 10 minutos por IP y 20 por minuto por cuenta, para quien cambia de IP. Se cuentan en Supabase, no en memoria, así todas las instancias de Vercel ven lo mismo. Cada intento se anota antes de mirar la contraseña y se borra si era correcta; la función SQL los anota de a uno, para que muchos pedidos a la vez no pasen juntos. La espera por cuenta es corta a propósito: con una larga, cualquiera podría dejar afuera al dueño. Si no se puede contar, no se entra: el login depende de la misma base.
+- **Cambiar la contraseña pide la actual.** El usuario sale de la cookie firmada, no del pedido, así nadie cambia la de otra cuenta. Comparte el límite de intentos con el login. Las sesiones que ya estaban abiertas siguen hasta que vencen.
 
 ### Headers de seguridad
 
@@ -391,7 +392,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 | Producto nuevo que se confunde con otro ("Muzza") | Se rechaza y dice con cuál |
 | Sesión vencida | La pantalla lleva al login y la API responde 401 |
 | Turnos que se pisan o terminan antes de empezar | No se guardan y dice cuál corregir |
-| Más de 5 intentos de entrar o de cambiar la contraseña por minuto | 429 con los segundos a esperar |
+| Más de 5 contraseñas incorrectas en 10 minutos, al entrar o al cambiarla | 429 con el tiempo a esperar |
 | Demasiados mensajes seguidos | 429 con los segundos a esperar |
 | Pregunta fuera de tema | El bot reencauza sin llamar tools |
 
@@ -411,7 +412,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
 - [x] **Tests:** 326 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
-- [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 intentos por minuto en `/api/login` y `/api/password`.
+- [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 contraseñas incorrectas cada 10 minutos por IP en `/api/login` y `/api/password`, contadas en la base.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
 
@@ -436,7 +437,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - Un solo local: todas las cuentas ven las mismas conversaciones y ventas. No hay roles ni recuperación de contraseña: si se pierde, se define otra con `npm run create-user`.
 - Al cambiar una receta, el resumen de un turno viejo calcula sus insumos con la receta nueva: no se guardan versiones.
 - Al cambiar los horarios o la ubicación, los turnos ya guardados conservan el clima con el que se cargaron.
-- La caché y el rate limit son en memoria: en Vercel cada instancia lleva su cuenta.
+- La caché y el límite de mensajes del chat son en memoria: en Vercel cada instancia lleva su cuenta.
 
 ## Mejoras futuras
 
@@ -444,5 +445,5 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - Descontar el stock con cada venta.
 - Aprender qué partidos mueven la demanda a partir del historial.
 - Varios locales, con roles y políticas de Row Level Security.
-- Caché y rate limit compartidos (por ejemplo, Redis).
+- Caché y límite del chat compartidos (por ejemplo, Redis).
 - Mandar la lista de compras por WhatsApp al proveedor.

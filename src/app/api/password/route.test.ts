@@ -3,21 +3,26 @@ import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { POST } from "./route";
 
 const changePassword = vi.fn();
+const limit = vi.fn();
+vi.mock("@/lib/loginAttempts", async (original) => ({
+  ...(await original<typeof import("@/lib/loginAttempts")>()),
+  limitAttempts: (...a: unknown[]) => limit(...a),
+}));
 vi.mock("@/lib/auth", () => ({ changePassword: (...a: unknown[]) => changePassword(...a) }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ SESSION_SECRET: "a".repeat(32) }) }));
 
-let client = 0;
 const change = (body: unknown, cookie = `${SESSION_COOKIE}=${createSessionToken("test_admin")}`) =>
   POST(
     new Request("http://localhost", {
       method: "POST",
-      headers: { cookie, "x-forwarded-for": `10.0.1.${client}` },
+      headers: { cookie },
       body: JSON.stringify(body),
     }),
   );
 
 beforeEach(() => {
-  client++;
+  // Por defecto hay lugar: corre la comprobación. El límite se prueba en loginAttempts.test.ts.
+  limit.mockReset().mockImplementation(async (_req, _user, check) => ({ correct: await check() }));
   changePassword.mockReset().mockResolvedValue(true);
 });
 
@@ -33,10 +38,11 @@ describe("POST /api/password", () => {
     expect(changePassword).not.toHaveBeenCalled();
   });
 
-  it("si la actual no es correcta responde 403 y al sexto intento frena", async () => {
+  it("si la actual no es correcta responde 403 y pasado el límite, 429", async () => {
     changePassword.mockResolvedValue(false);
-    for (let i = 0; i < 5; i++) expect((await change({ current: "no", next: "nueva-clave" })).status).toBe(403);
+    expect((await change({ current: "no", next: "nueva-clave" })).status).toBe(403);
+    limit.mockResolvedValue({ retryAfterSeconds: 600 });
     expect((await change({ current: "no", next: "nueva-clave" })).status).toBe(429);
-    expect(changePassword).toHaveBeenCalledTimes(5);
+    expect(limit).toHaveBeenLastCalledWith(expect.any(Request), "test_admin", expect.any(Function));
   });
 });

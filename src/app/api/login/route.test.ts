@@ -3,18 +3,20 @@ import { POST } from "./route";
 
 const checkCredentials = vi.fn();
 const setCookie = vi.fn();
+const limit = vi.fn();
+vi.mock("@/lib/loginAttempts", async (original) => ({
+  ...(await original<typeof import("@/lib/loginAttempts")>()),
+  limitAttempts: (...a: unknown[]) => limit(...a),
+}));
 vi.mock("@/lib/auth", () => ({ checkCredentials: (...a: unknown[]) => checkCredentials(...a) }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ SESSION_SECRET: "a".repeat(32) }) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: (...a: unknown[]) => setCookie(...a) }) }));
 
-let client = 0;
-const login = (body: unknown, ip = `10.0.0.${client}`) =>
-  POST(
-    new Request("http://localhost", { method: "POST", headers: { "x-forwarded-for": ip }, body: JSON.stringify(body) }),
-  );
+const login = (body: unknown) => POST(new Request("http://localhost", { method: "POST", body: JSON.stringify(body) }));
 
 beforeEach(() => {
-  client++; // cada test es otro cliente para el límite de intentos
+  // Por defecto hay lugar: corre la comprobación. El límite se prueba en loginAttempts.test.ts.
+  limit.mockReset().mockImplementation(async (_req, _user, check) => ({ correct: await check() }));
   checkCredentials.mockReset().mockResolvedValue(true);
   setCookie.mockReset();
 });
@@ -37,12 +39,11 @@ describe("POST /api/login", () => {
     expect(setCookie).not.toHaveBeenCalled();
   });
 
-  it("frena al sexto intento en un minuto", async () => {
-    checkCredentials.mockResolvedValue(false);
-    for (let i = 0; i < 5; i++) await login({ username: "test_admin", password: "no" });
-    const res = await login({ username: "test_admin", password: "no" });
-    expect(res.status).toBe(429);
-    expect(checkCredentials).toHaveBeenCalledTimes(5);
+  it("pasado el límite responde 429 y no crea la sesión", async () => {
+    limit.mockResolvedValue({ retryAfterSeconds: 600 });
+    expect((await login({ username: "test_admin", password: "correcta" })).status).toBe(429);
+    expect(limit).toHaveBeenCalledWith(expect.any(Request), "test_admin", expect.any(Function));
+    expect(setCookie).not.toHaveBeenCalled();
   });
 
   it("si Supabase falla responde 500 sin el detalle", async () => {
