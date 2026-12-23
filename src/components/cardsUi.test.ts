@@ -7,6 +7,7 @@ import {
   listText,
   packsLabel,
   periodLabel,
+  reasonLines,
   shiftLabel,
   sourceLabel,
   sourceLinks,
@@ -85,5 +86,41 @@ describe("formato de tarjetas", () => {
       "1/12/2025 al 31/1/2026, viernes, mediodía",
     );
     expect(periodLabel({ from: "2026-12-20", to: "2026-12-20" }, "todos", "noche")).toBe("20/12/2026, noche");
+  });
+});
+
+describe("reasonLines", () => {
+  const shift = {
+    signals: {
+      weather: { ok: true, temperatureC: 22, precipitationMm: 0 },
+      holiday: { ok: true, isHoliday: false },
+      matches: { ok: true, matches: [] },
+    },
+    conditions: { rain: false, cold: false, holiday: false, bigMatch: false },
+    products: [{ factors: { rain: 1.2 } }],
+  } as unknown as Parameters<typeof reasonLines>[0];
+
+  it("sin escenario muestra los datos reales", () => {
+    expect(reasonLines(shift)).toEqual([
+      "Clima: 22 °C y 0 mm de lluvia",
+      "No es feriado",
+      "No hay partidos importantes",
+    ]);
+  });
+
+  it("lo supuesto reemplaza al dato real en vez de contradecirlo", () => {
+    const conditions = { ...shift.conditions, rain: true, bigMatch: true };
+    expect(reasonLines({ ...shift, conditions, scenario: { rain: true, bigMatch: true } })).toEqual([
+      "Clima: 22 °C",
+      "No es feriado",
+      "Con lluvia (supuesto): +20 % en promedio",
+      "Con partido importante (supuesto)",
+    ]);
+    expect(reasonLines({ ...shift, scenario: { rain: false, cold: false } })).toEqual([
+      "No es feriado",
+      "No hay partidos importantes",
+      "Sin lluvia (supuesto)",
+      "Sin frío (supuesto)",
+    ]);
   });
 });

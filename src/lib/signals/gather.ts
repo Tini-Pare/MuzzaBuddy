@@ -1,5 +1,5 @@
 import type { Shift } from "@/lib/domain/dates";
-import { COLD_BELOW_C, type Conditions } from "@/lib/domain/demand";
+import { COLD_BELOW_C, type Condition, type Conditions } from "@/lib/domain/demand";
 import { forecastForShift, type ForecastResult } from "@/lib/tools/getForecast";
 import { holidayOn, type HolidayResult } from "./holidays";
 import { matchesOn, type MatchesResult } from "./matches";
@@ -17,8 +17,11 @@ export type Signals = {
  * Junta clima, feriado y partidos de un turno en paralelo. Si una fuente falla,
  * esa condición queda en false y se agrega un aviso: la predicción sigue con
  * lo que hay en vez de cortarse.
+ *
+ * `assumed` son las condiciones de un escenario ("¿y si llueve?"): el dato real que
+ * reemplazan no se usa, así que tampoco se cita ni se avisa si falta.
  */
-export async function gatherSignals(date: string, shift: Shift): Promise<Signals> {
+export async function gatherSignals(date: string, shift: Shift, assumed: Partial<Conditions> = {}): Promise<Signals> {
   const [weather, holiday, matches] = await Promise.all([
     forecastForShift(date, shift),
     holidayOn(date),
@@ -27,12 +30,24 @@ export async function gatherSignals(date: string, shift: Shift): Promise<Signals
   const warnings: string[] = [];
   const sources: string[] = [];
 
-  if (weather.ok) sources.push(weather.source);
-  else warnings.push(`Sin clima: ${weather.reason}. Predigo como si no lloviera ni hiciera frío.`);
-  if (holiday.ok) sources.push(holiday.source);
-  else warnings.push(`Sin feriados: ${holiday.reason}. Tomo el día como no feriado.`);
-  if (matches.ok) sources.push(matches.source);
-  else warnings.push(`Sin partidos: ${matches.reason}. Predigo como si no hubiera partido.`);
+  const consulted: {
+    result: ForecastResult | HolidayResult | MatchesResult;
+    gives: Condition[];
+    ifMissing: [string, string];
+  }[] = [
+    {
+      result: weather,
+      gives: ["rain", "cold"],
+      ifMissing: ["Sin clima", "Predigo como si no lloviera ni hiciera frío."],
+    },
+    { result: holiday, gives: ["holiday"], ifMissing: ["Sin feriados", "Tomo el día como no feriado."] },
+    { result: matches, gives: ["bigMatch"], ifMissing: ["Sin partidos", "Predigo como si no hubiera partido."] },
+  ];
+  for (const { result, gives, ifMissing } of consulted) {
+    if (gives.every((c) => assumed[c] !== undefined)) continue;
+    if (result.ok) sources.push(result.source);
+    else warnings.push(`${ifMissing[0]}: ${result.reason}. ${ifMissing[1]}`);
+  }
 
   return {
     conditions: {

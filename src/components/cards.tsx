@@ -13,13 +13,12 @@ import {
   byShift,
   capitalize,
   commonShifts,
-  CONDITION_TEXT,
   daysLabel,
-  factorText,
   formatNumber,
   formatQty,
   listText,
   periodLabel,
+  reasonLines,
   shiftLabel,
   shiftName,
 } from "./cardsUi";
@@ -106,54 +105,13 @@ function Notes({ items }: { items: string[] }) {
 
 /** Clima, feriado, partidos y cuánto movió cada condición en un turno. */
 function Reasons({ data, title, notes }: { data: Ok<ForecastOutcome>; title: string; notes: string[] }) {
-  const active = Object.entries(data.conditions)
-    .filter(([, on]) => on)
-    .map(([k]) => k);
-  const { weather, holiday, matches } = data.signals;
-  const hypothetical = Object.keys(data.scenario ?? {}).length > 0;
   return (
     <div className="what">
       <h4>{title}</h4>
       <ul className="ver">
-        {weather.ok ? (
-          <li>
-            Clima: {formatNumber(weather.temperatureC)} °C y {formatNumber(weather.precipitationMm)} mm de lluvia
-          </li>
-        ) : (
-          <li>Clima: sin datos ({weather.reason})</li>
-        )}
-        {holiday.ok ? (
-          <li>{holiday.isHoliday ? `Feriado: ${holiday.name}` : "No es feriado"}</li>
-        ) : (
-          <li>Feriados: sin datos ({holiday.reason})</li>
-        )}
-        {matches.ok ? (
-          matches.matches.length ? (
-            matches.matches.map((m) => (
-              <li key={m.kickoffLocal + m.home}>
-                Partido: {m.home} vs {m.away}, {m.kickoffLocal.slice(11)} h ({m.competition}, importancia {m.importance}
-                )
-              </li>
-            ))
-          ) : (
-            <li>No hay partidos importantes</li>
-          )
-        ) : (
-          <li>Partidos: sin datos ({matches.reason})</li>
-        )}
-        {active.map((c) => {
-          const factors = data.products
-            .map((p) => p.factors[c as keyof typeof p.factors])
-            .filter((f): f is number => f !== undefined);
-          if (!factors.length) return null;
-          const avg = factors.reduce((a, b) => a + b, 0) / factors.length;
-          return (
-            <li key={c}>
-              {CONDITION_TEXT[c]}: {factorText(avg)} en promedio
-              {hypothetical && data.scenario[c as keyof typeof data.scenario] !== undefined ? " (supuesto)" : ""}
-            </li>
-          );
-        })}
+        {reasonLines(data).map((line) => (
+          <li key={line}>{line}</li>
+        ))}
       </ul>
       {notes.map((n) => (
         <p key={n} className="note">

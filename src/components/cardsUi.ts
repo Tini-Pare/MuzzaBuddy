@@ -1,4 +1,6 @@
 import { dayLabel, daysBetween } from "@/lib/domain/dates";
+import { CONDITION_LABELS, CONDITIONS } from "@/lib/domain/demand";
+import type { ForecastOutcome } from "@/lib/forecast";
 
 // Formato de las tarjetas, sin React, para poder testearlo.
 
@@ -94,6 +96,53 @@ export const CONDITION_TEXT: Record<string, string> = {
 export function factorText(f: number): string {
   const pct = Math.round((f - 1) * 100);
   return pct === 0 ? "sin cambio" : `${pct > 0 ? "+" : "−"}${Math.abs(pct)} %`;
+}
+
+type ShiftForecast = Pick<Extract<ForecastOutcome, { ok: true }>, "signals" | "conditions" | "products"> & {
+  /** Las conversaciones viejas no lo traen. */
+  scenario?: Extract<ForecastOutcome, { ok: true }>["scenario"];
+};
+
+/**
+ * Qué se tuvo en cuenta en un turno y cuánto movió cada condición. En un escenario ("¿y si
+ * llueve?"), lo supuesto reemplaza al dato real: mostrar los dos ("0 mm" y "con lluvia") confunde.
+ */
+export function reasonLines({ signals, conditions, products, scenario = {} }: ShiftForecast): string[] {
+  const { weather, holiday, matches } = signals;
+  const real = (c: (typeof CONDITIONS)[number]) => scenario[c] === undefined;
+  const lines: string[] = [];
+
+  if (weather.ok) {
+    const parts = [
+      ...(real("cold") ? [`${formatNumber(weather.temperatureC)} °C`] : []),
+      ...(real("rain") ? [`${formatNumber(weather.precipitationMm)} mm de lluvia`] : []),
+    ];
+    if (parts.length) lines.push(`Clima: ${parts.join(" y ")}`);
+  } else if (real("cold") || real("rain")) lines.push(`Clima: sin datos (${weather.reason})`);
+
+  if (real("holiday")) {
+    if (!holiday.ok) lines.push(`Feriados: sin datos (${holiday.reason})`);
+    else lines.push(holiday.isHoliday ? `Feriado: ${holiday.name}` : "No es feriado");
+  }
+
+  if (real("bigMatch")) {
+    if (!matches.ok) lines.push(`Partidos: sin datos (${matches.reason})`);
+    else if (matches.matches.length === 0) lines.push("No hay partidos importantes");
+    else
+      for (const m of matches.matches)
+        lines.push(
+          `Partido: ${m.home} vs ${m.away}, ${m.kickoffLocal.slice(11)} h (${m.competition}, importancia ${m.importance})`,
+        );
+  }
+
+  for (const c of CONDITIONS) {
+    const name = real(c) ? CONDITION_TEXT[c] : `${conditions[c] ? "Con" : "Sin"} ${CONDITION_LABELS[c]} (supuesto)`;
+    const factors = conditions[c] ? products.flatMap((p) => p.factors[c] ?? []) : [];
+    if (factors.length > 0)
+      lines.push(`${name}: ${factorText(factors.reduce((a, b) => a + b, 0) / factors.length)} en promedio`);
+    else if (!real(c)) lines.push(name);
+  }
+  return lines;
 }
 
 /** Nombre corto para mostrar una fuente: el dominio, o el texto tal cual. */

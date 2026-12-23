@@ -52,7 +52,10 @@ async function historyFor(date: string): Promise<HistoryRow[]> {
  * La usan predictDemand y buildShoppingList.
  */
 export async function forecastShift(date: string, shift: Shift, scenario: Scenario = {}): Promise<ForecastOutcome> {
-  const [history, signals] = await Promise.all([historyFor(date).catch(() => null), gatherSignals(date, shift)]);
+  const [history, signals] = await Promise.all([
+    historyFor(date).catch(() => null),
+    gatherSignals(date, shift, scenario),
+  ]);
   if (!history) return { ok: false, reason: "no pude leer el historial de ventas de la base" };
 
   const conditions = { ...signals.conditions };
