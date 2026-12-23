@@ -130,8 +130,15 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
                 </ul>
               </div>
             )}
-            <label>
-              {busy ? "Leyendo el archivo…" : "Archivo CSV"}
+            {/* El input cubre todo el recuadro: así se puede tocar, usar con teclado o soltarle un archivo. */}
+            <label className="pick">
+              <span className="save">
+                <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5" />
+                </svg>
+                {busy ? "Leyendo el archivo…" : "Elegir archivo CSV"}
+              </span>
+              <small>o arrastralo hasta acá</small>
               <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} disabled={busy} />
             </label>
             <div className="actions">

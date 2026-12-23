@@ -360,10 +360,69 @@ nav .sheet :focus-visible {
   color: var(--ink);
 }
 
-.sheet input[type="file"] {
-  height: auto;
-  padding: 12px 14px;
-  font-size: 14px;
+/* Selector de archivo: el input es invisible y ocupa todo el recuadro */
+.sheet .pick {
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  border: 2px dashed var(--mid);
+  border-radius: 14px;
+  background: var(--soft);
+  text-align: center;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.sheet .pick .save {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  transition: transform 0.25s var(--spring);
+}
+
+.sheet .pick small {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheet .pick input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sheet .pick input::file-selector-button {
+  cursor: pointer;
+}
+
+.sheet .pick:hover {
+  border-color: var(--fill);
+  background: color-mix(in oklab, var(--t) 14%, var(--card));
+}
+
+.sheet .pick:hover .save {
+  transform: translateY(-2px);
+}
+
+.sheet .pick:active .save {
+  transform: scale(0.97);
+}
+
+.sheet .pick:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.sheet .pick:has(:disabled) {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 @media (max-width: 560px) {
