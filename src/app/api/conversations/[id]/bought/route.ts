@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { saveBought } from "@/lib/chatStore";
-import { denyWithoutSession } from "@/lib/session";
 
 const BodySchema = z.object({
   messageId: z.string().min(1).max(100),
@@ -11,8 +10,6 @@ const BodySchema = z.object({
 
 /** Guarda qué insumos de una lista de compras ya se marcaron como comprados. */
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const id = z.uuid().safeParse((await params).id);
   const body = BodySchema.safeParse(await req.json().catch(() => null));
   if (!id.success || !body.success) {

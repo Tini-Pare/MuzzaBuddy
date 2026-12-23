@@ -1,7 +1,7 @@
+import { io } from "next/cache";
 import { z } from "zod";
 import { MAX_CSV_CHARS } from "@/lib/domain/csv";
 import { importSales, lastLoad } from "@/lib/salesImport";
-import { denyWithoutSession } from "@/lib/session";
 
 export const maxDuration = 30;
 
@@ -11,9 +11,8 @@ const BodySchema = z.object({
 });
 
 /** Hasta cuándo hay ventas y cuándo se cargaron. Se muestra antes de elegir el archivo. */
-export async function GET(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
+export async function GET() {
+  await io(); // sin esto, Next podría generar la respuesta una sola vez, al publicar
   try {
     return Response.json(await lastLoad(), { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
@@ -24,8 +23,6 @@ export async function GET(req: Request) {
 
 /** Con confirm: false devuelve la vista previa; con confirm: true guarda. */
 export async function POST(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const body = BodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "El archivo está vacío o pesa más de 1 MB." }, { status: 400 });
   try {

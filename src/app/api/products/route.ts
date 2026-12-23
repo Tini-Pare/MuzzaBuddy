@@ -1,11 +1,10 @@
+import { io } from "next/cache";
 import { NewProduct } from "@/lib/domain/recipe";
 import { createProduct, loadMenu } from "@/lib/products";
-import { denyWithoutSession } from "@/lib/session";
 
 /** Los productos de la carta con sus recetas, y los insumos para armarlas. */
-export async function GET(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
+export async function GET() {
+  await io(); // sin esto, Next podría generar la respuesta una sola vez, al publicar
   try {
     return Response.json(await loadMenu(), { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
@@ -15,8 +14,6 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const body = NewProduct.safeParse(await req.json().catch(() => null));
   if (!body.success)
     return Response.json(

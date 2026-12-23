@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { MAX_CSV_CHARS } from "@/lib/domain/csv";
-import { denyWithoutSession } from "@/lib/session";
 import { importStock } from "@/lib/stock";
 
 const BodySchema = z.object({
@@ -10,8 +9,6 @@ const BodySchema = z.object({
 
 /** Con confirm: false devuelve la vista previa; con confirm: true guarda. */
 export async function POST(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const body = BodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "El archivo está vacío o pesa más de 1 MB." }, { status: 400 });
   try {

@@ -5,8 +5,6 @@ const EnvSchema = z.object({
   OPENAI_MODEL: z.string().min(1).default("gpt-5.4-mini"),
   SUPABASE_URL: z.url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  // Firma la cookie de sesión: con menos de 32 caracteres sería más fácil de adivinar.
-  SESSION_SECRET: z.string().min(32),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

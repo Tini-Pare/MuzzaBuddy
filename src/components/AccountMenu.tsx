@@ -14,7 +14,7 @@ type Props = {
   onSettings: () => void;
 };
 
-/** El perfil de la barra lateral: abre un menú para importar ventas, contar el stock, ver, editar y agregar recetas, ir a la configuración o salir. */
+/** El perfil de la barra lateral: abre un menú para importar ventas, contar el stock, ver, editar y agregar recetas o ir a la configuración. */
 export function AccountMenu({ settingsHref, onSettings }: Props) {
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -100,14 +100,6 @@ export function AccountMenu({ settingsHref, onSettings }: Props) {
           </svg>
           Configuración
         </Link>
-        <form action="/api/logout" method="post">
-          <button type="submit">
-            <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4" />
-            </svg>
-            Salir de la cuenta
-          </button>
-        </form>
       </div>
 
       {/* Fuera del menú: al abrir una ventana el menú se cierra y escondería lo que tenga adentro. */}

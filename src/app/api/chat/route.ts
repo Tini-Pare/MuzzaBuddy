@@ -24,7 +24,6 @@ import { todayInBuenosAires } from "@/lib/domain/dates";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
-import { denyWithoutSession } from "@/lib/session";
 import { giveFormalTitle } from "@/lib/titles";
 import { createTools } from "@/lib/tools";
 import type { ToolContext } from "@/lib/tools/context";
@@ -54,8 +53,6 @@ function lastUserText(messages: UIMessage[]) {
 }
 
 export async function POST(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const limit = limiter.check(clientKey(req));
   if (!limit.ok) {
     return Response.json(

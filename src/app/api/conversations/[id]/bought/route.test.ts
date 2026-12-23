@@ -3,7 +3,6 @@ import { PUT } from "./route";
 
 const saveBought = vi.fn();
 vi.mock("@/lib/chatStore", () => ({ saveBought: (...a: unknown[]) => saveBought(...a) }));
-vi.mock("@/lib/session", () => ({ denyWithoutSession: () => null }));
 
 const ID = "3f0d2c1e-6b1a-4a57-9d7e-0c5b1f2a3b4c";
 const put = (body: unknown, id = ID) =>

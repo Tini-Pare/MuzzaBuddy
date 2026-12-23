@@ -33,18 +33,13 @@ main.admin {
   font-size: 14px;
 }
 
-/* Horarios a la izquierda; ubicación y cuenta, una debajo de la otra, a la derecha. */
+/* Horarios a la izquierda y ubicación a la derecha. */
 .admin-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto 1fr;
   gap: 16px;
   align-items: start;
   margin-top: 24px;
-}
-
-.hours-panel {
-  grid-row: span 2;
 }
 
 .panel {
@@ -177,10 +172,6 @@ main.admin {
 
   .admin-grid {
     grid-template: none;
-  }
-
-  .hours-panel {
-    grid-row: auto;
   }
 
   .panel {

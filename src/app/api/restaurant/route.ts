@@ -1,11 +1,8 @@
 import { saveRestaurant } from "@/lib/data/restaurant";
 import { hoursProblem, RestaurantSettings } from "@/lib/domain/restaurant";
-import { denyWithoutSession } from "@/lib/session";
 
 /** Guarda la ubicación y los horarios del local. */
 export async function POST(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const body = RestaurantSettings.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Revisá los horarios y la ubicación." }, { status: 400 });
   const problem = hoursProblem(body.data.hours);

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { saveFeedback } from "@/lib/chatStore";
-import { denyWithoutSession } from "@/lib/session";
 
 const BodySchema = z.object({
   messageId: z.string().min(1).max(100),
@@ -9,8 +8,6 @@ const BodySchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
     return Response.json({ error: "La calificación no tiene el formato esperado." }, { status: 400 });

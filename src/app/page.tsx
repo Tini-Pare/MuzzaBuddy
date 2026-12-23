@@ -1,14 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { UIMessage } from "ai";
 import { z } from "zod";
 import { Chat } from "@/components/Chat";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { listConversations, loadChat, type ConversationSummary, type Feedback } from "@/lib/chatStore";
-import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 
 type SearchParams = Promise<{ c?: string }>;
 
@@ -27,9 +25,6 @@ async function ConversationLoader({ searchParams }: { searchParams: SearchParams
   // Con partialPrefetching, searchParams también se resuelve en los prefetch. io() corta ahí:
   // el uuid nuevo y las consultas a Supabase corren solo en la navegación real.
   await io();
-  // El proxy ya redirige sin sesión; acá se vuelve a mirar antes de leer los datos.
-  const session = readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
-  if (!session) redirect("/login");
   // Sin id, o con un id que no es uuid, arrancamos una conversación nueva.
   if (!c || !z.uuid().safeParse(c).success) redirect(`/?c=${randomUUID()}`);
 

@@ -5,20 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Place } from "@/lib/clients/openMeteoPlaces";
 import { SHIFT_NAMES, SHIFTS, type Shift } from "@/lib/domain/dates";
-import { MIN_PASSWORD } from "@/lib/domain/password";
 import { hoursProblem, type RestaurantSettings } from "@/lib/domain/restaurant";
 import "./admin.css";
 import "./ConversationMenu.css";
 import "./forms.css";
-import { PasswordField } from "./PasswordField";
 import { postJson } from "./postJson";
 
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 
-type AdminPanelProps = { username: string; settings: RestaurantSettings | null; backTo: string };
+type AdminPanelProps = { settings: RestaurantSettings | null; backTo: string };
 
-/** La página "Administrador": horarios, ubicación y cuenta. `settings` es null si no se pudo leer. */
-export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
+/** La página "Administrador": horarios y ubicación. `settings` es null si no se pudo leer. */
+export function AdminPanel({ settings, backTo }: AdminPanelProps) {
   const router = useRouter();
   // Lo que está guardado. Cada tarjeta manda lo suyo y deja el resto como está.
   const [saved, setSaved] = useState(settings);
@@ -77,7 +75,6 @@ export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
               No pude leer los horarios ni la ubicación. Recargá la página para probar de nuevo.
             </p>
           )}
-          <AccountCard username={username} />
         </div>
       </div>
 
@@ -142,7 +139,7 @@ function HoursCard({ hours, save, onChanged }: HoursCardProps) {
   }
 
   return (
-    <section className="panel hours-panel" aria-labelledby="horarios">
+    <section className="panel" aria-labelledby="horarios">
       <h2 id="horarios">Horarios de los turnos</h2>
       <p className="help">
         Uso el clima de estas horas para predecir cada turno. Si cerrás después de medianoche, elegí 24 h.
@@ -298,72 +295,6 @@ function LocationCard({ settings, save }: { settings: RestaurantSettings; save: 
         </form>
       )}
       <Outcome problem={problem} done={done && "Ubicación guardada."} />
-    </section>
-  );
-}
-
-function AccountCard({ username }: { username: string }) {
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    if (data.get("next") !== data.get("repeat"))
-      return setProblem("Las contraseñas nuevas no coinciden. Escribilas de nuevo.");
-    setBusy(true);
-    setProblem(null);
-    const answer = await postJson("/api/password", { current: data.get("current"), next: data.get("next") });
-    setBusy(false);
-    if ("error" in answer) return setProblem(answer.error);
-    setOpen(false);
-    setDone(true);
-    toggleRef.current?.focus();
-  }
-
-  return (
-    <section className="panel" aria-labelledby="cuenta">
-      <h2 id="cuenta">Cuenta</h2>
-      <div className="row">
-        <p>
-          <b>{username}</b>
-          <small>El usuario con el que entraste.</small>
-        </p>
-        <button
-          ref={toggleRef}
-          type="button"
-          className="plain"
-          aria-expanded={open}
-          aria-label={open ? "Cancelar el cambio de contraseña" : undefined}
-          onClick={() => {
-            setOpen(!open);
-            setProblem(null);
-            setDone(false);
-          }}
-        >
-          {open ? "Cancelar" : "Cambiar contraseña"}
-        </button>
-      </div>
-      {open && (
-        <form className="fields" onSubmit={onSubmit}>
-          <p className="help">Cambia para todos los que entran con esta cuenta.</p>
-          <PasswordField label="Contraseña actual" name="current" autoComplete="current-password" autoFocus />
-          <PasswordField
-            label={`Contraseña nueva (mínimo ${MIN_PASSWORD} caracteres)`}
-            name="next"
-            autoComplete="new-password"
-            minLength={MIN_PASSWORD}
-          />
-          <PasswordField label="Repetí la contraseña nueva" name="repeat" autoComplete="new-password" />
-          <button type="submit" className="save" disabled={busy}>
-            {busy ? "Guardando…" : "Guardar contraseña"}
-          </button>
-        </form>
-      )}
-      <Outcome problem={problem} done={done && "Contraseña cambiada."} />
     </section>
   );
 }

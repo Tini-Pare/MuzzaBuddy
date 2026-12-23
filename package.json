@@ -9,7 +9,6 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "create-user": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/create-user.ts",
     "format": "prettier --write \"{src,scripts}/**/*.{ts,tsx,css}\""
   },
   "dependencies": {

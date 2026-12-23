@@ -1,14 +1,11 @@
 import { z } from "zod";
 import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
 import { deleteConversation, loadChat, renameConversation } from "@/lib/chatStore";
-import { denyWithoutSession } from "@/lib/session";
 
 type Context = { params: Promise<{ id: string }> };
 
 // La usa la barra lateral para precargar una conversación al pasar el mouse.
-export async function GET(req: Request, { params }: Context) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
+export async function GET(_req: Request, { params }: Context) {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) return Response.json({ error: "El id de la conversación no es válido." }, { status: 400 });
   try {
@@ -27,8 +24,6 @@ const RenameSchema = z.object({
 });
 
 export async function PATCH(req: Request, { params }: Context) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) return Response.json({ error: "El id de la conversación no es válido." }, { status: 400 });
   const body = RenameSchema.safeParse(await req.json().catch(() => null));
@@ -49,9 +44,7 @@ export async function PATCH(req: Request, { params }: Context) {
 }
 
 // Borrar dos veces da el mismo resultado: si la conversación ya no está, también responde ok.
-export async function DELETE(req: Request, { params }: Context) {
-  const denied = denyWithoutSession(req);
-  if (denied) return denied;
+export async function DELETE(_req: Request, { params }: Context) {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) return Response.json({ error: "El id de la conversación no es válido." }, { status: 400 });
   try {
