@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  flushBought,
   forgetChat,
   getDebugOpen,
   pendingChat,
   preloadChat,
+  recallBought,
   recallChat,
   recallRating,
   rememberChat,
   rememberRating,
+  saveBought,
   setDebugOpen,
   setOutbox,
   subscribeDebug,
@@ -86,5 +89,34 @@ describe("panel de debug", () => {
     unsubscribe();
     setDebugOpen(false);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("insumos comprados", () => {
+  const change = (bought: string[]) => ({ conversationId: "c", messageId: "m", toolCallId: "t", bought });
+
+  it("manda de a un pedido y, si se tildan varios seguidos, solo el último estado", async () => {
+    const sent: string[][] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)).bought);
+      return new Response();
+    });
+    const results = [saveBought(change(["a"])), saveBought(change(["a", "b"])), saveBought(change(["b"]))];
+    expect(await Promise.all(results)).toEqual([true, true, true]);
+    expect(sent).toEqual([["a"], ["b"]]);
+    expect(recallBought("t")).toEqual(["b"]);
+    vi.unstubAllGlobals();
+  });
+
+  it("al cerrar la página manda lo que esperaba", async () => {
+    const fetchMock = vi.fn(async () => new Response());
+    vi.stubGlobal("fetch", fetchMock);
+    const saving = saveBought(change(["a"]));
+    void saveBought(change(["a", "b"]));
+    flushBought();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await saving;
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
   });
 });

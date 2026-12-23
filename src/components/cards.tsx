@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DaySummaryResult, SummaryResult } from "@/lib/closing";
 import type { Shift } from "@/lib/domain/dates";
 import type { GroupedSales } from "@/lib/domain/salesHistory";
@@ -297,14 +297,40 @@ function withDays(data: Ok<ShoppingListResult> | OldShoppingList): Ok<ShoppingLi
   };
 }
 
-export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | OldShoppingList }) {
+type ShoppingCardProps = {
+  data: Ok<ShoppingListResult> | OldShoppingList;
+  /** Insumos que ya estaban marcados como comprados. */
+  bought: string[];
+  /** false mientras se escribe la respuesta: todavía no está en la base y lo marcado espera. */
+  ready: boolean;
+  onBought: (names: string[]) => Promise<boolean>;
+};
+
+export function ShoppingCard({ data: saved, bought, ready, onBought }: ShoppingCardProps) {
   const data = withDays(saved);
-  const [got, setGot] = useState<Record<string, boolean>>({});
+  const [got, setGot] = useState<ReadonlySet<string>>(() => new Set(bought));
+  const [unsaved, setUnsaved] = useState(false);
+  const changed = useRef(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const pending = data.buy.filter((i) => !got[i.ingredient]).length;
+  const pending = data.buy.filter((i) => !got.has(i.ingredient)).length;
   const { days } = data;
   const several = days.length > 1;
   const label = daysLabel(days);
+
+  function toggle(ingredient: string) {
+    changed.current = true;
+    setGot((current) => {
+      const next = new Set(current);
+      if (!next.delete(ingredient)) next.add(ingredient);
+      return next;
+    });
+  }
+
+  useEffect(() => {
+    if (!ready || !changed.current) return;
+    changed.current = false;
+    void onBought([...got]).then((ok) => setUnsaved(!ok));
+  }, [ready, got, onBought]);
 
   function copy() {
     const text = [
@@ -328,7 +354,7 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
       {data.buy.length > 0 && (
         <div className="shop">
           {data.buy.map((i) => {
-            const done = Boolean(got[i.ingredient]);
+            const done = got.has(i.ingredient);
             return (
               <div key={i.ingredient} className={done ? "ok" : undefined}>
                 <button
@@ -336,7 +362,7 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
                   className="tick"
                   aria-pressed={done}
                   aria-label={`Marcar ${i.ingredient.toLowerCase()} como comprado`}
-                  onClick={() => setGot((g) => ({ ...g, [i.ingredient]: !g[i.ingredient] }))}
+                  onClick={() => toggle(i.ingredient)}
                 >
                   <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 13l5 5L20 7" />
@@ -399,6 +425,7 @@ export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | O
                 : "Ya está todo comprado."}
           </b>
           {copied ? ` ${copied}.` : ""}
+          {unsaved ? " No pude guardar lo que marcaste." : ""}
         </p>
         {data.buy.length > 0 && (
           <button type="button" className="pill dark" onClick={copy}>

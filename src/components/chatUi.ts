@@ -106,6 +106,12 @@ export function readMetadata(metadata: unknown): ResponseMetadata {
   };
 }
 
+/** Insumos ya comprados de una lista, guardados en el mensaje por id de la tool. */
+export function readBought(metadata: unknown, toolCallId: string): string[] {
+  const saved = (metadata as { bought?: Record<string, unknown> } | undefined)?.bought?.[toolCallId];
+  return Array.isArray(saved) ? saved.filter((name): name is string => typeof name === "string") : [];
+}
+
 /**
  * La metadata llega recién con el cierre de la respuesta: si falta, se frenó, se cortó
  * o es un mensaje viejo, y no se puede afirmar que esté completa.

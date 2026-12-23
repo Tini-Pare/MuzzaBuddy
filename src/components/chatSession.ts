@@ -64,6 +64,56 @@ export function recallRating(messageId: string, feedback: Record<string, Feedbac
   return ratings.get(messageId) ?? feedback[messageId]?.rating ?? 0;
 }
 
+type BoughtChange = { conversationId: string; messageId: string; toolCallId: string; bought: string[] };
+
+const bought = new Map<string, string[]>();
+// Cambios que esperan a que termine el pedido en curso: de cada lista solo importa el último.
+const waiting = new Map<string, BoughtChange>();
+let sending: Promise<boolean> | null = null;
+
+/** Los insumos marcados de una lista en esta sesión, si se tocó. */
+export function recallBought(toolCallId: string): string[] | null {
+  return bought.get(toolCallId) ?? null;
+}
+
+async function sendBought({ conversationId, ...change }: BoughtChange): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/conversations/${conversationId}/bought`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(change),
+      keepalive: true, // termina aunque se cierre la página
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function sendWaiting(): Promise<boolean> {
+  let ok = true;
+  for (const [key, change] of waiting) {
+    waiting.delete(key);
+    ok = (await sendBought(change)) && ok;
+  }
+  sending = null;
+  return ok;
+}
+
+/** Guarda los insumos marcados, de a un pedido por vez para que no se pisen. */
+export function saveBought(change: BoughtChange): Promise<boolean> {
+  bought.set(change.toolCallId, change.bought);
+  waiting.set(change.toolCallId, change);
+  sending ??= sendWaiting();
+  return sending;
+}
+
+/** Al recargar o cerrar la página sale enseguida lo que estaba esperando. */
+export function flushBought() {
+  for (const change of waiting.values()) void sendBought(change);
+  waiting.clear();
+}
+
 // Lo que se escribe mientras la conversación nueva está en camino pasa al Chat que se monta después.
 let draft = "";
 export const getDraft = () => draft;

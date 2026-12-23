@@ -95,6 +95,26 @@ export async function saveMessages(conversationId: string, messages: UIMessage[]
   if (res.error) throw res.error;
 }
 
+/**
+ * Anota en el mensaje qué insumos de una de sus listas ya se compraron (`bought`, por id de la tool).
+ * Devuelve false si el mensaje no existe en esa conversación.
+ */
+export async function saveBought(conversationId: string, messageId: string, toolCallId: string, bought: string[]) {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("messages")
+    .select("metadata")
+    .eq("id", messageId)
+    .eq("conversation_id", conversationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return false;
+  const metadata = { ...data.metadata, bought: { ...data.metadata.bought, [toolCallId]: bought } };
+  const res = await supabase.from("messages").update({ metadata }).eq("id", messageId);
+  if (res.error) throw res.error;
+  return true;
+}
+
 export type Feedback = { rating: 1 | -1; comment: string | null };
 
 /** Calificaciones de los mensajes de una conversación, por id de mensaje. */

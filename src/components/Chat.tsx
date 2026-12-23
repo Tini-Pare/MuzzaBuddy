@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   Fragment,
   startTransition,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -21,15 +22,18 @@ import { AccountMenu } from "./AccountMenu";
 import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, SummaryCard } from "./cards";
 import { MessagesSkeleton } from "./ChatSkeleton";
 import {
+  flushBought,
   forgetChat,
   getDebugOpen,
   getDraft,
   getOutbox,
   pendingChat,
   preloadChat,
+  recallBought,
   recallChat,
   recallRating,
   rememberChat,
+  saveBought,
   setDebugOpen,
   setDraft,
   setOutbox,
@@ -45,6 +49,7 @@ import {
   inputHint,
   isComplete,
   joinTexts,
+  readBought,
   splitWords,
   statusLabel,
   stripBold,
@@ -163,6 +168,11 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     });
     return () => clearTimeout(timer);
   }, [id, sendMessage]);
+
+  useEffect(() => {
+    window.addEventListener("pagehide", flushBought);
+    return () => window.removeEventListener("pagehide", flushBought);
+  }, []);
 
   useEffect(() => {
     if (messages.length > 0) rememberChat(id, { messages, feedback: initialFeedback });
@@ -663,7 +673,14 @@ function BotMessage({ conversationId, message, done, failed, rating, onTrace }: 
           </p>
         )}
         {tools.map((part) => (
-          <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />
+          <ToolCard
+            key={part.toolCallId}
+            name={getToolName(part)}
+            part={part}
+            conversationId={conversationId}
+            message={message}
+            done={done}
+          />
         ))}
         {stopped && <StoppedNote maybeSaved={maySaved(message)} />}
         {done && (!stopped || text || tools.length > 0) && (
@@ -682,7 +699,20 @@ function BotMessage({ conversationId, message, done, failed, rating, onTrace }: 
 }
 
 /** Las tools que devuelven datos estructurados se muestran como tarjeta, no como texto. */
-function ToolCard({ name, part }: { name: string; part: { state: string; output?: unknown } }) {
+type ToolCardProps = {
+  name: string;
+  part: { toolCallId: string; state: string; output?: unknown };
+  conversationId: string;
+  message: UIMessage;
+  done: boolean;
+};
+
+function ToolCard({ name, part, conversationId, message, done }: ToolCardProps) {
+  const { toolCallId } = part;
+  const onBought = useCallback(
+    (bought: string[]) => saveBought({ conversationId, messageId: message.id, toolCallId, bought }),
+    [conversationId, message.id, toolCallId],
+  );
   if (part.state !== "output-available") return null;
   const output = part.output as { ok?: boolean } | undefined;
   if (!output?.ok) return null;
@@ -691,7 +721,15 @@ function ToolCard({ name, part }: { name: string; part: { state: string; output?
   if (name === "predictDemand" && wholeDay)
     return <DayPlanCard data={output as Parameters<typeof DayPlanCard>[0]["data"]} />;
   if (name === "predictDemand") return <PlanCard data={output as Parameters<typeof PlanCard>[0]["data"]} />;
-  if (name === "buildShoppingList") return <ShoppingCard data={output as Parameters<typeof ShoppingCard>[0]["data"]} />;
+  if (name === "buildShoppingList")
+    return (
+      <ShoppingCard
+        data={output as Parameters<typeof ShoppingCard>[0]["data"]}
+        bought={recallBought(toolCallId) ?? readBought(message.metadata, toolCallId)}
+        ready={done}
+        onBought={onBought}
+      />
+    );
   if (name === "getSalesHistory") return <HistoryCard data={output as Parameters<typeof HistoryCard>[0]["data"]} />;
   if (name === "getDailySummary" && wholeDay)
     return <DaySummaryCard data={output as Parameters<typeof DaySummaryCard>[0]["data"]} />;
