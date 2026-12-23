@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type KeyboardEvent } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
+import type { RestaurantSettings } from "@/lib/domain/restaurant";
 import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, SummaryCard } from "./cards";
 import { MessagesSkeleton } from "./ChatSkeleton";
 import {
@@ -33,6 +34,7 @@ import { Mascot } from "./Mascot";
 import { LookControls } from "./LookControls";
 import { MessageFoot } from "./MessageFoot";
 import { ProductDialog } from "./ProductDialog";
+import { ProfileDialog } from "./ProfileDialog";
 import { ToolTicks } from "./ToolTicks";
 import "./forms.css";
 
@@ -48,9 +50,10 @@ type ChatProps = {
   conversations: ConversationSummary[];
   loadError: boolean;
   initialFeedback: Record<string, Feedback>;
+  restaurant: RestaurantSettings | null;
 };
 
-export function Chat({ id, initialMessages, conversations, loadError, initialFeedback }: ChatProps) {
+export function Chat({ id, initialMessages, conversations, loadError, initialFeedback, restaurant }: ChatProps) {
   const [notice, setNotice] = useState<string | null>(
     loadError ? "No pude cargar el historial. Podés seguir chateando, pero esta conversación puede no guardarse." : null,
   );
@@ -344,11 +347,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
           <ImportDialog />
           <ProductDialog />
         </div>
-        <p className="local">
-          <b>Pomodoro &amp; Basilico</b>
-          <br />
-          <span>Palermo, CABA. Datos de ventas simulados.</span>
-        </p>
+        <ProfileDialog settings={restaurant} />
         <form action="/api/logout" method="post" className="leave">
           <button type="submit">Salir</button>
         </form>

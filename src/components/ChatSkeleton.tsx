@@ -38,7 +38,7 @@ export function ChatSkeleton() {
         <p className="local">
           <b>Pomodoro &amp; Basilico</b>
           <br />
-          <span>Palermo, CABA. Datos de ventas simulados.</span>
+          <span>Datos de ventas simulados.</span>
         </p>
       </nav>
 
