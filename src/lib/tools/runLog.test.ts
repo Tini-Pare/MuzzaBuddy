@@ -24,6 +24,17 @@ describe("withRunLog", () => {
     );
   });
 
+  it("con pending no espera a que se guarde el registro", async () => {
+    let finish = () => {};
+    saveToolRun.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    const ctx: ToolContext = { conversationId: "c1", runs: [], pending: [] };
+    const out = await withRunLog("demo", make({ ok: true }), ctx).execute!({ a: 1 }, { toolCallId: "c" } as never);
+    expect(out).toEqual({ ok: true });
+    expect(ctx.pending).toHaveLength(1);
+    finish();
+    await Promise.all(ctx.pending!);
+  });
+
   it("un ok: false cuenta como error con su motivo", async () => {
     const ctx: ToolContext = { conversationId: "c1", runs: [] };
     await withRunLog("demo", make({ ok: false, reason: "timeout" }), ctx).execute!({ a: 1 }, {

@@ -44,7 +44,7 @@ export function withRunLog<T extends Tool>(name: string, t: T, ctx: ToolContext,
         }),
       );
       if (ctx.conversationId) {
-        await saveToolRun({
+        const saving = saveToolRun({
           conversationId: ctx.conversationId,
           toolCallId: options.toolCallId,
           toolName: name,
@@ -55,6 +55,8 @@ export function withRunLog<T extends Tool>(name: string, t: T, ctx: ToolContext,
           errorMessage,
           sourceUrl: firstSource(output),
         }).catch((err) => console.error("[tool_runs] no se pudo guardar", err));
+        if (ctx.pending) ctx.pending.push(saving);
+        else await saving;
       }
     }
   };

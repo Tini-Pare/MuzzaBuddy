@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
 import { saveMessages } from "@/lib/chatStore";
+import { loadHistory } from "@/lib/data/history";
 import { loadRestaurant } from "@/lib/data/restaurant";
 import { loadProducts } from "@/lib/data/sales";
 import { getEnv } from "@/lib/env";
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const ctx: ToolContext = { conversationId: id, runs: [] };
+  const ctx: ToolContext = { conversationId: id, runs: [], pending: [] };
   const startedAt = Date.now();
   let titled: Promise<void> | undefined;
 
@@ -107,22 +108,28 @@ export async function POST(req: Request) {
       // antes de guardarlo.
       writer.write({ type: "start", messageId: generateId() });
 
+      // Casi todas las consultas usan el historial: se empieza a leer ya, y queda en
+      // caché mientras el modelo elige la tool. Si falla, la tool lo vuelve a pedir.
+      loadHistory().catch(() => {});
+
       // Guardamos el mensaje del usuario antes de llamar al modelo. Si Supabase
       // falla, avisamos y seguimos: la respuesta se muestra igual.
-      try {
-        await saveMessages(id, messages);
-        // Con el primer mensaje, el título se genera en paralelo: no demora la respuesta.
-        if (messages.length === 1) titled = giveFormalTitle(model, id, messages);
-      } catch (err) {
-        console.error("[chat] no se pudo guardar el mensaje del usuario", err);
-        writer.write({
-          type: "data-notice",
-          data: {
-            message: "No pude guardar esta conversación. La respuesta se muestra, pero puede no estar al recargar.",
-          },
-          transient: true,
-        });
-      }
+      const saveQuestion = async () => {
+        try {
+          await saveMessages(id, messages);
+          // Con el primer mensaje, el título se genera en paralelo: no demora la respuesta.
+          if (messages.length === 1) titled = giveFormalTitle(model, id, messages);
+        } catch (err) {
+          console.error("[chat] no se pudo guardar el mensaje del usuario", err);
+          writer.write({
+            type: "data-notice",
+            data: {
+              message: "No pude guardar esta conversación. La respuesta se muestra, pero puede no estar al recargar.",
+            },
+            transient: true,
+          });
+        }
+      };
 
       // La carta sale de la base, así el modelo conoce los sabores agregados.
       // Los datos del local también: los horarios y la ubicación se pueden cambiar.
@@ -135,6 +142,7 @@ export async function POST(req: Request) {
           console.error("[chat] no se pudieron leer los datos del local", err);
           return null;
         }),
+        saveQuestion(),
       ]);
 
       const result = streamText({
@@ -186,6 +194,8 @@ export async function POST(req: Request) {
       }
       // El stream cierra con el título ya guardado, así el cliente lo encuentra al refrescar la lista.
       await titled;
+      // Los registros de las tools ya suelen estar guardados; se espera por si falta alguno.
+      await Promise.all(ctx.pending ?? []);
     },
     // Mensaje entendible para el usuario; el detalle queda en los logs del servidor.
     onError: (error) => {

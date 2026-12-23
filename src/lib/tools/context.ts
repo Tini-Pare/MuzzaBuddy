@@ -11,4 +11,6 @@ export type ToolContext = {
   conversationId: string | null;
   /** Se llena a medida que corren las tools. */
   runs?: ToolRun[];
+  /** Registros que se están guardando. El pedido los espera al final, así no demoran la respuesta. */
+  pending?: Promise<void>[];
 };
