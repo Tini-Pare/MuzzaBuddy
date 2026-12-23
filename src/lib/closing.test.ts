@@ -14,6 +14,9 @@ vi.mock("@/lib/data/sales", () => ({
   saveShift: (...a: unknown[]) => saveShift(...a),
   loadShiftSales: (...a: unknown[]) => loadShiftSales(...a),
 }));
+vi.mock("@/lib/data/restaurant", () => ({
+  loadRestaurant: async () => ({ hours: { mediodia: [11, 16], noche: [19, 24] } }),
+}));
 vi.mock("@/lib/data/shoppingStore", () => ({
   loadLatestShoppingList: (...a: unknown[]) => loadLatestShoppingList(...a),
 }));
@@ -33,7 +36,10 @@ vi.mock("@/lib/signals/gather", () => ({
   }),
 }));
 
-beforeEach(() => saveShift.mockReset());
+beforeEach(() => {
+  saveShift.mockReset();
+  loadShiftSales.mockReset().mockResolvedValue(null);
+});
 
 describe("resolveSales", () => {
   it("suma el mismo sabor dicho dos veces y separa lo que no reconoce", () => {
@@ -62,7 +68,7 @@ describe("saveShiftSales", () => {
       [{ product: "muzzas", units: 34 }],
       undefined,
       false,
-      "2026-12-21",
+      new Date("2026-12-21T15:00:00Z"),
     );
     expect(r).toMatchObject({ ok: true, saved: false, totalPizzas: 34, ordersCount: 20, ordersEstimated: true });
     expect(saveShift).not.toHaveBeenCalled();
@@ -70,12 +76,47 @@ describe("saveShiftSales", () => {
 
   it("no acepta turnos futuros", async () => {
     expect(
-      await saveShiftSales("2026-12-30", "noche", [{ product: "muzza", units: 1 }], 1, true, "2026-12-21"),
+      await saveShiftSales(
+        "2026-12-30",
+        "noche",
+        [{ product: "muzza", units: 1 }],
+        1,
+        true,
+        new Date("2026-12-21T15:00:00Z"),
+      ),
     ).toMatchObject({ ok: false });
   });
 
+  it("no acepta la noche de hoy antes de que empiece, pero sí el mediodía", async () => {
+    const now = new Date("2026-12-21T20:00:00Z"); // 17 h en Buenos Aires
+    const sales = [{ product: "muzza", units: 1 }];
+    expect(await saveShiftSales("2026-12-21", "noche", sales, 1, false, now)).toMatchObject({ ok: false });
+    expect(await saveShiftSales("2026-12-21", "mediodia", sales, 1, false, now)).toMatchObject({ ok: true });
+  });
+
+  it("si el turno ya tenía ventas avisa, y al corregir deja en 0 los sabores que ya no están", async () => {
+    loadShiftSales.mockResolvedValue({ Muzzarella: 40, Napolitana: 25 });
+    const now = new Date("2026-12-21T15:00:00Z");
+    const preview = await saveShiftSales("2026-12-20", "noche", [{ product: "muzza", units: 30 }], 20, false, now);
+    expect(preview).toMatchObject({
+      warnings: ["Ese turno ya tenía 65 pizzas cargadas: si se confirma, estas ventas las reemplazan."],
+    });
+    await saveShiftSales("2026-12-20", "noche", [{ product: "muzza", units: 30 }], 20, true, now);
+    expect(saveShift.mock.calls[0][0].sales).toEqual([
+      { productId: "p1", units: 30 },
+      { productId: "p2", units: 0 },
+    ]);
+  });
+
   it("confirmado guarda con feriado y clima simulado si Open-Meteo falla", async () => {
-    const r = await saveShiftSales("2026-12-20", "noche", [{ product: "muzzas", units: 34 }], 25, true, "2026-12-21");
+    const r = await saveShiftSales(
+      "2026-12-20",
+      "noche",
+      [{ product: "muzzas", units: 34 }],
+      25,
+      true,
+      new Date("2026-12-21T15:00:00Z"),
+    );
     expect(r).toMatchObject({ ok: true, saved: true });
     expect(saveShift.mock.calls[0][0]).toMatchObject({
       ordersCount: 25,

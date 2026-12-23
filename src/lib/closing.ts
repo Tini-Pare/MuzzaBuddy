@@ -1,8 +1,9 @@
 import { clearHistoryCache } from "@/lib/data/history";
 import { loadIngredients, loadRecipes } from "@/lib/data/inventory";
+import { loadRestaurant } from "@/lib/data/restaurant";
 import { loadProducts, loadShiftSales, saveShift, type Product } from "@/lib/data/sales";
 import { loadLatestShoppingList } from "@/lib/data/shoppingStore";
-import { daysBetween, SHIFT_NAMES, SHIFTS, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
+import { notStarted, SHIFT_NAMES, SHIFTS, type Shift, type ShiftHours } from "@/lib/domain/dates";
 import { matchName, PRODUCT_ALIASES } from "@/lib/domain/names";
 import { buildDailySummary, buildDaySummary, type DailySummary, type DaySummary } from "@/lib/domain/summary";
 import { forecastShift } from "@/lib/forecast";
@@ -56,17 +57,17 @@ export async function saveShiftSales(
   sales: SaleInput[],
   orders: number | undefined,
   confirm: boolean,
-  today = todayInBuenosAires(),
+  now = new Date(),
 ): Promise<SaveSalesResult> {
-  if (daysBetween(today, date) > 0)
-    return { ok: false, reason: "no se pueden cargar ventas de un turno que todavía no pasó" };
-
-  let products: Product[];
+  let products: Product[], hours: ShiftHours, stored: Record<string, number> | null;
   try {
-    products = await loadProducts();
+    [products, { hours }, stored] = await Promise.all([loadProducts(), loadRestaurant(), loadShiftSales(date, shift)]);
   } catch {
-    return { ok: false, reason: "no pude leer los sabores de la base" };
+    return { ok: false, reason: "no pude leer los datos del local" };
   }
+  if (notStarted(date, shift, hours, now))
+    return { ok: false, reason: "no se pueden cargar ventas de un turno que todavía no empezó" };
+
   const { lines, notRecognized } = resolveSales(sales, products);
   const totalPizzas = lines.reduce((a, l) => a + l.units, 0);
   const ordersEstimated = orders === undefined;
@@ -75,13 +76,18 @@ export async function saveShiftSales(
   const base = { date, shift, understood, notRecognized, totalPizzas, ordersCount, ordersEstimated };
 
   if (!confirm || lines.length === 0) {
+    const warnings: string[] = [];
+    if (stored) {
+      const before = Object.values(stored).reduce((a, units) => a + units, 0);
+      warnings.push(`Ese turno ya tenía ${before} pizzas cargadas: si se confirma, estas ventas las reemplazan.`);
+    }
+    if (ordersEstimated)
+      warnings.push(`No me dijiste los pedidos: estimo ${ordersCount} (${PIZZAS_PER_ORDER} pizzas por pedido).`);
     return {
       ok: true,
       saved: false,
       ...base,
-      warnings: ordersEstimated
-        ? [`No me dijiste los pedidos: estimo ${ordersCount} (${PIZZAS_PER_ORDER} pizzas por pedido).`]
-        : [],
+      warnings,
       nextStep:
         lines.length === 0
           ? "No entendí ningún sabor: pedí que lo diga de otra forma."
@@ -95,6 +101,10 @@ export async function saveShiftSales(
   const warnings = [...signals.warnings];
   if (!weather.ok) warnings.push("Guardé el turno con temperatura de 18 °C y sin lluvia, marcado como clima simulado.");
 
+  // Al reemplazar un turno, los sabores que ya no están quedan en 0 (igual que al importar).
+  const listed = new Set(lines.map((l) => l.product));
+  const removed = products.filter((p) => stored?.[p.name] && !listed.has(p.name));
+
   try {
     await saveShift({
       date,
@@ -106,7 +116,10 @@ export async function saveShiftSales(
       holidayName: signals.holiday.ok ? signals.holiday.name : null,
       isBigMatch: signals.conditions.bigMatch,
       weatherSource: weather.ok ? "open-meteo" : "simulated",
-      sales: lines.map((l) => ({ productId: l.id, units: l.units })),
+      sales: [
+        ...lines.map((l) => ({ productId: l.id, units: l.units })),
+        ...removed.map((p) => ({ productId: p.id, units: 0 })),
+      ],
     });
   } catch {
     return { ok: false, reason: "no pude guardar las ventas en la base" };
