@@ -73,7 +73,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const [navOpen, setNavOpen] = useState(false);
   // Fuera del componente: sigue abierto al cambiar de conversación.
   const debugOpen = useSyncExternalStore(subscribeDebug, getDebugOpen, () => false);
-  // Mensaje que muestra el panel de debug; si no se eligió ninguno, el último del bot.
+  // Mensaje que muestra el panel de debug; si no se eligió ninguno, el último del bot. Al preguntar de nuevo se vuelve al último.
   const [tracedId, setTracedId] = useState<string | null>(null);
   const router = useRouter();
   const [leaving, startLeaving] = useTransition();
@@ -256,6 +256,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
       setQueued(result.text);
       setDraft("");
     } else {
+      setTracedId(null);
       sendMessage({ text: result.text });
     }
     setInput("");
@@ -416,7 +417,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               {error && (
                 <div className="err" role="alert">
                   <p>{friendlyError(error)}</p>
-                  <button type="button" className="pill" onClick={() => regenerate()} disabled={busy}>
+                  <button type="button" className="pill" onClick={() => { setTracedId(null); void regenerate(); }} disabled={busy}>
                     Reintentar
                   </button>
                 </div>
