@@ -335,7 +335,7 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 
 - **Cuentas en Supabase Auth, sesión propia.** Supabase guarda y comprueba la contraseña. Si es correcta, el servidor deja una cookie `HttpOnly` con el usuario y el vencimiento (7 días), firmada con HMAC-SHA256 (`src/lib/session.ts`): se puede leer, pero no cambiar sin romper la firma. Así no hay que renovar tokens ni consultar la base en cada pedido. El costo: una sesión no se puede anular antes de que venza, salvo cambiando `SESSION_SECRET`, que cierra todas.
 - **Todo cerrado por defecto.** `src/proxy.ts` pide sesión en cualquier ruta que no sea entrar, salir o la imagen de vista previa del link, así una ruta nueva nace protegida. Cada route handler con datos vuelve a comprobarla, para no depender de un solo control.
-- **Usuario y no email.** Supabase pide un email, así que `test_admin` es por dentro `test_admin@muzzabot.local`. No hay registro abierto: las cuentas se crean con `npm run create-user`.
+- **Usuario y no email.** Supabase pide un email, así que `test_admin` es por dentro `test_admin@muzzabot.local`. No hay registro abierto: las cuentas se crean con `npm run create-user`, que usa la service role key. En Supabase hay que apagar "Allow new users to sign up" (Authentication → Sign In / Providers); si no, su API acepta registros con la clave pública aunque la app no tenga esa pantalla.
 - **Límite de intentos en la base.** 5 fallidos cada 10 minutos por IP y 20 por minuto por cuenta, para quien cambia de IP. Se cuentan en Supabase, no en memoria, así todas las instancias de Vercel ven lo mismo. Cada intento se anota antes de mirar la contraseña y se borra si era correcta; la función SQL los anota de a uno, para que muchos pedidos a la vez no pasen juntos. La espera por cuenta es corta a propósito: con una larga, cualquiera podría dejar afuera al dueño. Si no se puede contar, no se entra: el login depende de la misma base.
 - **Cambiar la contraseña pide la actual.** El usuario sale de la cookie firmada, no del pedido, así nadie cambia la de otra cuenta. Comparte el límite de intentos con el login. Las sesiones que ya estaban abiertas siguen hasta que vencen.
 
@@ -411,7 +411,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 326 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 331 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 contraseñas incorrectas cada 10 minutos por IP en `/api/login` y `/api/password`, contadas en la base.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
