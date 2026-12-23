@@ -1697,12 +1697,18 @@ a.src:hover {
   box-shadow: inset 0 0 0 2.5px var(--ink);
 }
 
+/* Se abren en fila, un poco más chicos: quedan separados sin mover el texto. Se transforman los tres,
+   porque el que no lo hace queda pintado debajo de los otros. */
+#pal:hover .sws i {
+  transform: scale(0.8);
+}
+
 #pal:hover .sws i:first-child {
-  transform: translateX(-2px) rotate(-10deg);
+  transform: translateX(-5px) scale(0.8);
 }
 
 #pal:hover .sws i:last-child {
-  transform: translateX(2px) rotate(10deg);
+  transform: translateX(5px) scale(0.8);
 }
 
 /* Los dos dibujos están superpuestos y el color decide cuál se ve: así ya sale bien antes de que cargue React */
