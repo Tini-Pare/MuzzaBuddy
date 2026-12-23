@@ -27,6 +27,14 @@ describe("forecastForShift", () => {
     });
   });
 
+  it("los dos turnos de un día comparten un solo pedido a la API", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ hourly }));
+    vi.stubGlobal("fetch", fetchMock);
+    const results = await Promise.all([forecastForShift("2026-12-25", "mediodia", "2026-12-21"), forecastForShift("2026-12-25", "noche", "2026-12-21")]);
+    expect(results).toMatchObject([{ ok: true, precipitationMm: 0 }, { ok: true, precipitationMm: 4 }]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("usa la ubicación y el horario que configuró el local", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ hourly }));
     vi.stubGlobal("fetch", fetchMock);
