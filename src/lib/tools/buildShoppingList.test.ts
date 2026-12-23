@@ -32,6 +32,6 @@ describe("input de buildShoppingList", () => {
   it("al modelo le muestra solo el formato nuevo", () => {
     const schema = z.toJSONSchema(ShoppingInput, { io: "input" });
     expect(schema.type).toBe("object");
-    expect(Object.keys(schema.properties ?? {})).toEqual(["periods", "margin", "ingredient"]);
+    expect(Object.keys(schema.properties ?? {})).toEqual(["periods", "changes", "margin", "ingredient"]);
   });
 });

@@ -14,7 +14,8 @@ const forecast = (date: string, shift: string) => {
     warnings: ["Sin clima: x."], notes: [], sources: ["https://api.open-meteo.com/v1/forecast"],
   };
 };
-vi.mock("@/lib/forecast", () => ({ forecastShift: async (date: string, shift: string) => forecast(date, shift) }));
+const forecastShift = vi.fn(async (date: string, shift: string, scenario: object) => ({ ...forecast(date, shift), scenario }));
+vi.mock("@/lib/forecast", () => ({ forecastShift: (date: string, shift: string, scenario = {}) => forecastShift(date, shift, scenario) }));
 vi.mock("@/lib/data/inventory", () => ({
   loadIngredients: async () => [{ id: "h", name: "Harina", unit: "kg", packSize: 25, packLabel: "bolsa de 25 kg", stock: 10, stockCountedAt: null }],
   loadRecipes: async () => ({ Muzzarella: { Harina: 0.25 } }),
@@ -69,7 +70,7 @@ describe("shoppingList", () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.days).toMatchObject([
       { label: "miércoles 23/12", totalPizzas: 60, normalPizzas: 60, reasons: [], prep: { doughBalls: 66 } },
-      { label: "jueves 24/12", totalPizzas: 60, reasons: ["lluvia (noche)"] },
+      { label: "jueves 24/12", pizzasByFlavor: { Muzzarella: 60 }, totalPizzas: 60, reasons: ["lluvia (noche)"] },
       { label: "viernes 25/12", totalPizzas: 180, normalPizzas: 60, reasons: ["feriado (Navidad)"], prep: { doughBalls: 198 } },
     ]);
     expect(result.warnings).toContain("viernes 25/12: Sin clima: x.");
@@ -91,6 +92,36 @@ describe("shoppingList", () => {
     const result = await shoppingList([{ date: "2026-12-25", shifts: ["noche"] }]);
     expect(result).toMatchObject({ ok: true, listId: null });
     if (result.ok) expect(result.warnings.join(" ")).toContain("No pude guardar la lista");
+  });
+
+  it("saca los turnos en que cierran y lo dice", async () => {
+    save.mockClear().mockResolvedValue("lista-1");
+    const result = await shoppingList(threeDays(["mediodia", "noche"]), 0.1, null, undefined, [{ date: "2026-12-25", shift: "noche", closed: true }]);
+    if (!result.ok) throw new Error(result.reason);
+    // 300 pizzas menos las 120 de la noche del 25.
+    expect(result.totalPizzas).toBe(180);
+    expect(result.days[2]).toMatchObject({ date: "2026-12-25", shifts: ["mediodia"], totalPizzas: 60 });
+    expect(result.warnings).toContain("viernes 25/12, noche: cerrado, no lo incluí.");
+    expect(save.mock.calls[0][0].days[2].shifts).toEqual(["mediodia"]);
+  });
+
+  it("con condiciones supuestas predice con ellas y no guarda la lista", async () => {
+    save.mockClear();
+    forecastShift.mockClear();
+    const result = await shoppingList(threeDays(["noche"]), 0.1, null, undefined, [{ date: "2026-12-24", rain: false }]);
+    expect(forecastShift.mock.calls.map((c) => c[2])).toEqual([{}, { rain: false }, {}]);
+    expect(result).toMatchObject({ ok: true, listId: null });
+    if (result.ok) expect(result.warnings).toContain("jueves 24/12: supuse sin lluvia.");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("avisa si un cambio no toca la lista o si no queda ningún turno abierto", async () => {
+    save.mockResolvedValue("lista-1");
+    const day = [{ date: "2026-12-24", shifts: ["noche" as const] }];
+    const other = await shoppingList(day, 0.1, null, undefined, [{ date: "2026-12-25", closed: true }]);
+    if (!other.ok) throw new Error(other.reason);
+    expect(other.warnings).toContain("El cambio para el viernes 25/12 no afecta a los turnos de esta lista.");
+    expect(await shoppingList(day, 0.1, null, undefined, [{ date: "2026-12-24", closed: true }])).toMatchObject({ ok: false, reason: expect.stringContaining("cerrado") });
   });
 
   it("acepta días salteados con turnos distintos y no cuenta dos veces una fecha repetida", async () => {

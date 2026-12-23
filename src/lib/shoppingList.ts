@@ -2,19 +2,23 @@ import { loadIngredients, loadRecipes } from "@/lib/data/inventory";
 import { loadRestaurant } from "@/lib/data/restaurant";
 import { saveShoppingList } from "@/lib/data/shoppingStore";
 import { dayLabel, finishedToday, SHIFT_NAMES, SHIFTS, type Shift } from "@/lib/domain/dates";
-import { CONDITION_LABELS, CONDITIONS } from "@/lib/domain/demand";
+import { CONDITION_LABELS, CONDITIONS, type Condition } from "@/lib/domain/demand";
 import { buildShoppingPlan, DEFAULT_MARGIN, stockAnswer, sumPizzas, type ShoppingPlan } from "@/lib/domain/shopping";
-import { forecastShift, type ForecastOutcome } from "@/lib/forecast";
+import { forecastShift, type ForecastOutcome, type Scenario } from "@/lib/forecast";
 
 type ShiftForecast = Extract<ForecastOutcome, { ok: true }>;
 
 /** Un día a cubrir y sus turnos. El modelo elige cuáles según lo que le piden. */
 export type DayShifts = { date: string; shifts: Shift[] };
 
+/** Algo que la persona cuenta y las fuentes no saben: que cierran, o que suponga otra condición. Sin shift vale para todo el día. */
+export type DayChange = { date: string; shift?: Shift; closed?: boolean } & Scenario;
+
 /** Lo previsto para un día de la lista y qué lo mueve. */
 export type ShoppingDay = DayShifts & {
   /** "viernes 25/12" */
   label: string;
+  pizzasByFlavor: Record<string, number>;
   totalPizzas: number;
   /** Pizzas de un día igual sin lluvia, frío, feriado ni partido. */
   normalPizzas: number;
@@ -62,6 +66,25 @@ async function skipFinished(days: DayShifts[]): Promise<{ pending: DayShifts[]; 
   };
 }
 
+const applies = (change: DayChange, date: string, shift: Shift) => change.date === date && (change.shift === undefined || change.shift === shift);
+
+/** Las condiciones que la persona pidió suponer para un turno. */
+function scenarioFor(changes: DayChange[], date: string, shift: Shift): Scenario {
+  const own = changes.filter((c) => applies(c, date, shift));
+  return Object.fromEntries(CONDITIONS.flatMap((k): [Condition, boolean][] => own.flatMap((c) => (c[k] === undefined ? [] : [[k, c[k]]]))));
+}
+
+/** Dice qué se tuvo en cuenta de cada cambio, y avisa si alguno no toca ningún turno de la lista: ignorarlo en silencio daría un número equivocado. */
+function changeNotes(changes: DayChange[], days: DayShifts[]): string[] {
+  return changes.map((c) => {
+    const when = c.shift ? `${dayLabel(c.date)}, ${SHIFT_NAMES[c.shift]}` : dayLabel(c.date);
+    if (!days.some((d) => d.shifts.some((s) => applies(c, d.date, s)))) return `El cambio para el ${when} no afecta a los turnos de esta lista.`;
+    if (c.closed) return `${when}: cerrado, no lo incluí.`;
+    const assumed = CONDITIONS.flatMap((k) => (c[k] === undefined ? [] : [`${c[k] ? "con" : "sin"} ${CONDITION_LABELS[k]}`]));
+    return `${when}: supuse ${assumed.join(" y ") || "lo mismo que antes"}.`;
+  });
+}
+
 /** Condiciones que se dan en un día. Aclara el turno si no se dan en todos. */
 function dayReasons(forecasts: ShiftForecast[]): string[] {
   return CONDITIONS.flatMap((c) => {
@@ -89,10 +112,15 @@ export async function shoppingList(
   margin = DEFAULT_MARGIN,
   conversationId: string | null = null,
   ingredient?: string,
+  changes: DayChange[] = [],
 ): Promise<ShoppingListResult> {
-  const { pending: wanted, notes } = await skipFinished(normalizeDays(requested));
-  if (wanted.length === 0) return { ok: false, reason: "los turnos pedidos ya terminaron" };
-  const forecasts = await Promise.all(wanted.flatMap((d) => d.shifts.map((s) => forecastShift(d.date, s))));
+  const { pending, notes } = await skipFinished(normalizeDays(requested));
+  if (pending.length === 0) return { ok: false, reason: "los turnos pedidos ya terminaron" };
+  notes.push(...changeNotes(changes, pending));
+  const isClosed = (date: string, shift: Shift) => changes.some((c) => c.closed && applies(c, date, shift));
+  const wanted = pending.map((d) => ({ ...d, shifts: d.shifts.filter((s) => !isClosed(d.date, s)) })).filter((d) => d.shifts.length > 0);
+  if (wanted.length === 0) return { ok: false, reason: "el local está cerrado en todos los turnos pedidos" };
+  const forecasts = await Promise.all(wanted.flatMap((d) => d.shifts.map((s) => forecastShift(d.date, s, scenarioFor(changes, d.date, s)))));
   const failed = forecasts.find((f) => !f.ok);
   if (failed && !failed.ok) return { ok: false, reason: failed.reason };
   const ok = forecasts.flatMap((f) => (f.ok ? [f] : []));
@@ -108,9 +136,10 @@ export async function shoppingList(
   const plan = buildShoppingPlan(pizzasByFlavor, recipes, ingredients, margin);
   const byDay = wanted.map((d) => ({ ...d, forecasts: ok.filter((f) => f.date === d.date) }));
   const days = byDay.map(({ date, shifts, forecasts: own }): ShoppingDay => {
-    const { totalPizzas, prep } = buildShoppingPlan(sumPizzas(own), recipes, ingredients, margin);
+    const pizzasByFlavor = sumPizzas(own);
+    const { totalPizzas, prep } = buildShoppingPlan(pizzasByFlavor, recipes, ingredients, margin);
     const normalPizzas = Math.round(own.flatMap((f) => f.products).reduce((a, p) => a + p.base, 0));
-    return { date, shifts, label: dayLabel(date), totalPizzas, normalPizzas, reasons: dayReasons(own), prep };
+    return { date, shifts, label: dayLabel(date), pizzasByFlavor, totalPizzas, normalPizzas, reasons: dayReasons(own), prep };
   });
   // Con varios días, cada aviso dice de cuál es.
   const warnings = [...notes, ...new Set(ok.flatMap((f) => [...f.warnings, ...f.notes].map((w) => (wanted.length > 1 ? `${dayLabel(f.date)}: ${w}` : w))))];
@@ -119,9 +148,11 @@ export async function shoppingList(
   const stockCountedAt = counted.at(-1) ?? null;
   if (!stockCountedAt) warnings.push("Nadie cargó el stock todavía: uso el stock inicial de la base. Decime qué tenés para afinar la lista.");
 
+  // Una lista con condiciones supuestas ("¿y si no llueve?") no se guarda: el cierre compararía contra una hipótesis.
+  const hypothetical = ok.some((f) => Object.keys(f.scenario).length > 0);
   let listId: string | null = null;
   try {
-    listId = await saveShoppingList({
+    if (!hypothetical) listId = await saveShoppingList({
       conversationId,
       days: byDay.map((d) => ({
         date: d.date,

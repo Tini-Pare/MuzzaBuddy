@@ -230,8 +230,8 @@ type OldShoppingList = Omit<Ok<ShoppingListResult>, "days"> & { days?: undefined
 
 function withDays(data: Ok<ShoppingListResult> | OldShoppingList): Ok<ShoppingListResult> {
   if (data.days) return data;
-  const { date, shifts, totalPizzas, prep } = data;
-  return { ...data, days: [{ date, shifts, label: "", totalPizzas, normalPizzas: totalPizzas, reasons: [], prep }] };
+  const { date, shifts, pizzasByFlavor, totalPizzas, prep } = data;
+  return { ...data, days: [{ date, shifts, label: "", pizzasByFlavor, totalPizzas, normalPizzas: totalPizzas, reasons: [], prep }] };
 }
 
 export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | OldShoppingList }) {
