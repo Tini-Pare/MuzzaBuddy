@@ -64,6 +64,10 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
         if (typeof data?.message === "string") setNotice(data.message);
       }
     },
+    // Una conversación nueva entra en la barra lateral, con su título, al terminar la primera respuesta.
+    onFinish: () => {
+      if (!conversations.some((c) => c.id === id)) startTransition(() => router.refresh());
+    },
   });
   const [input, setInput] = useState("");
   const [triedEmpty, setTriedEmpty] = useState(false);
