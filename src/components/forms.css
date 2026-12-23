@@ -1,4 +1,4 @@
-/* Formularios: login, producto nuevo e importación de ventas */
+/* Formularios: login, recetas e importación de ventas */
 .fields {
   display: flex;
   flex-direction: column;
@@ -200,7 +200,7 @@ button.local[aria-expanded="true"] .chev {
   color: var(--ort);
 }
 
-/* Ventanas de producto nuevo e importación */
+/* Ventanas de recetas e importación */
 .sheet {
   margin: auto;
   width: min(560px, calc(100% - 24px));
@@ -571,7 +571,35 @@ nav .sheet :focus-visible {
   }
 }
 
-/* Recetas */
+/* Recetas: el título y los botones quedan fijos y se desplaza solo lo del medio.
+   48px son el relleno de .sheet; 24px, su distancia al borde de la pantalla. */
+.sheet .fit {
+  max-height: calc(100dvh - 24px - 48px);
+}
+
+.sheet .fit > * {
+  flex: none;
+}
+
+.sheet .fit > .scroll {
+  flex: 0 1 auto;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* El margen negativo deja lugar para el borde de foco, que si no se corta */
+  margin: -8px;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-mask: linear-gradient(transparent, #000 8px calc(100% - 8px), transparent);
+  mask: linear-gradient(transparent, #000 8px calc(100% - 8px), transparent);
+}
+
+.sheet .fit .scroll > * {
+  flex: none;
+}
+
 .sheet .recipes {
   display: flex;
   flex-direction: column;
@@ -658,6 +686,10 @@ nav .sheet :focus-visible {
 @media (max-width: 560px) {
   .sheet {
     padding: 18px;
+  }
+
+  .sheet .fit {
+    max-height: calc(100dvh - 24px - 36px);
   }
 
   /* Los textos ocupan más renglones: se reserva el lugar para que la ventana no salte al cargar */

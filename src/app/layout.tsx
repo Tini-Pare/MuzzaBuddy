@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Nunito_Sans } from "next/font/google";
 import { LOOK_SCRIPT } from "@/components/look";
 import "./globals.css";
@@ -20,6 +20,9 @@ export const metadata: Metadata = {
   openGraph: { title, description, siteName: title, locale: "es_AR", type: "website" },
   twitter: { card: "summary_large_image" },
 };
+
+// En Android, al abrir el teclado la página se achica: así los botones de las ventanas quedan arriba de él.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
