@@ -1,11 +1,13 @@
-import type { ModelMessage, ToolResultPart } from "ai";
-import type { ForecastOutcome, DayForecastOutcome } from "@/lib/forecast";
+import type { JSONValue, ModelMessage, ToolResultPart } from "ai";
+import { CONDITIONS } from "@/lib/domain/demand";
+import { farAverageNote } from "@/lib/domain/farAverage";
+import type { DayForecastOutcome, ForecastOutcome } from "@/lib/forecast";
 import type { ShoppingListResult } from "@/lib/shoppingList";
 
-// Cada pregunta vuelve a mandar toda la charla al modelo, y lo que más pesa son los
-// resultados de las tools. De las respuestas anteriores alcanza con lo que se puede
-// volver a nombrar (fechas, cantidades, condiciones y avisos): el detalle del cálculo
-// ya lo vio la persona en la tarjeta. En la base se guarda todo.
+// Qué ve el modelo de la predicción y de la compra, los resultados que más pesan. La
+// tarjeta y la base tienen todo; para redactar alcanza con lo que se puede nombrar
+// (fechas, cantidades, condiciones y avisos). En la pregunta actual se suma lo que hace
+// falta para explicarlo y citarlo (`current`); en las siguientes ya no viaja.
 
 type Ok<T> = Extract<T, { ok: true }>;
 
@@ -27,14 +29,28 @@ function shiftForecast(f: Ok<ForecastOutcome>) {
   };
 }
 
+/** Cuánto movió cada condición, en promedio entre los sabores: { rain: "+12 %" }. */
+function effects(f: Ok<ForecastOutcome>) {
+  return Object.fromEntries(
+    CONDITIONS.flatMap((c) => {
+      const factors = f.products.flatMap((p) => p.factors[c] ?? []);
+      if (factors.length === 0) return [];
+      const pct = Math.round((factors.reduce((a, b) => a + b, 0) / factors.length - 1) * 100);
+      return [[c, `${pct > 0 ? "+" : ""}${pct} %`]];
+    }),
+  );
+}
+
 function prediction(output: Ok<ForecastOutcome> | Ok<DayForecastOutcome>) {
-  if (!("shifts" in output)) return { ok: true, ...shiftForecast(output), warnings: output.warnings };
+  const { dayName, farAverage } = output;
+  const warnings = [...(farAverage ? [farAverageNote(dayName, farAverage)] : []), ...output.warnings];
+  if (!("shifts" in output)) return { ok: true, ...shiftForecast(output), warnings };
   return {
     ok: true,
     totalPizzas: output.totalPizzas,
     pizzasByFlavor: Object.fromEntries(output.products.map((p) => [p.product, p.predicted])),
     shifts: output.shifts.map(shiftForecast),
-    warnings: output.warnings,
+    warnings,
   };
 }
 
@@ -55,20 +71,49 @@ function shopping(output: Ok<ShoppingListResult>) {
   };
 }
 
-const COMPACT: Record<string, (output: never) => object> = { predictDemand: prediction, buildShoppingList: shopping };
+type Asked = { finalQuestion?: string };
 
-function compactResult(part: ToolResultPart): ToolResultPart {
-  const compact = COMPACT[part.toolName];
-  if (!compact || part.output.type !== "json") return part;
-  const output = part.output.value as { ok?: boolean } | null;
-  if (!output?.ok) return part;
+function currentPrediction(output: (Ok<ForecastOutcome> | Ok<DayForecastOutcome>) & Asked) {
+  const shifts = "shifts" in output ? output.shifts : [output];
+  return {
+    ...prediction(output),
+    effects: Object.fromEntries(shifts.map((s) => [s.shift, effects(s)])),
+    notes: [...new Set(shifts.flatMap((s) => s.notes))],
+    sources: output.sources,
+    finalQuestion: output.finalQuestion,
+  };
+}
+
+function currentShopping(output: Ok<ShoppingListResult> & Asked) {
+  const { stockCountedAt, sources, finalQuestion } = output;
+  return { ...shopping(output), stockCountedAt, sources, finalQuestion };
+}
+
+const COMPACT: Record<string, { past: (output: never) => object; current: (output: never) => object }> = {
+  predictDemand: { past: prediction, current: currentPrediction },
+  buildShoppingList: { past: shopping, current: currentShopping },
+};
+
+/** Si falló o tiene otra forma (una conversación vieja), va entero. */
+function compact(toolName: string, when: "past" | "current", output: unknown): JSONValue {
+  const summarize = COMPACT[toolName]?.[when];
+  if (!summarize || !(output as { ok?: boolean } | null)?.ok) return output as JSONValue;
   try {
     // Por JSON se van los undefined, que el modelo no acepta.
-    return { ...part, output: { type: "json", value: JSON.parse(JSON.stringify(compact(output as never))) } };
+    return JSON.parse(JSON.stringify(summarize(output as never)));
   } catch {
-    // Una conversación vieja puede tener otra forma: va entera.
-    return part;
+    return output as JSONValue;
   }
+}
+
+/** Para `toModelOutput` de una tool: lo que recibe el modelo en la pregunta actual. */
+export const modelOutput =
+  (toolName: "predictDemand" | "buildShoppingList") =>
+  ({ output }: { output: unknown }) => ({ type: "json" as const, value: compact(toolName, "current", output) });
+
+function compactResult(part: ToolResultPart): ToolResultPart {
+  if (part.output.type !== "json") return part;
+  return { ...part, output: { type: "json", value: compact(part.toolName, "past", part.output.value) } };
 }
 
 /**

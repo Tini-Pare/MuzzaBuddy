@@ -1,6 +1,6 @@
 import type { ModelMessage } from "ai";
 import { describe, expect, it } from "vitest";
-import { compactHistory } from "./compactHistory";
+import { compactHistory, modelOutput } from "./compactHistory";
 
 const user = (content: string): ModelMessage => ({ role: "user", content });
 const result = (toolName: string, value: object): ModelMessage => ({
@@ -76,6 +76,24 @@ describe("compactHistory", () => {
       warnings: list.warnings,
     });
     expect(valueOf(bought)).not.toHaveProperty("listId");
+  });
+
+  it("en la pregunta actual suma cuánto movió cada condición, las fuentes y la pregunta final", () => {
+    const output = { ...forecast, notes: ["Solo hay 1 turno con frío"], finalQuestion: "¿Abren en Navidad?" };
+    const { value } = modelOutput("predictDemand")({ output });
+    expect(value).toMatchObject({
+      totalPizzas: 24,
+      effects: { noche: { rain: "+20 %" } },
+      notes: output.notes,
+      sources: forecast.sources,
+      finalQuestion: output.finalQuestion,
+    });
+    expect(value).not.toHaveProperty("signals");
+
+    const far = { ...forecast, notes: [], farAverage: { low: 18, high: 31 } };
+    expect(JSON.stringify(modelOutput("predictDemand")({ output: far }).value)).toContain("de 18 a 31 pizzas");
+    const failed = { ok: false, reason: "sin base" };
+    expect(modelOutput("predictDemand")({ output: failed }).value).toEqual(failed);
   });
 
   it("no toca lo de la pregunta actual ni lo que hace falta para confirmar un guardado", () => {

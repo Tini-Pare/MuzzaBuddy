@@ -6,6 +6,7 @@ import { daysBetween, todayInBuenosAires, type Shift } from "@/lib/domain/dates"
 import type { RestaurantSettings } from "@/lib/domain/restaurant";
 import { summarizeShiftWeather } from "@/lib/domain/weather";
 import { describeFailure } from "@/lib/http";
+import { dateInput } from "./dateInput";
 
 /** Open-Meteo pronostica hasta 16 días y guarda los últimos ~90. */
 export const MAX_FORECAST_DAYS = 16;
@@ -72,7 +73,7 @@ export const getForecast = tool({
     "Usala antes de predecir la demanda de un día concreto, porque la lluvia cambia cuántas pizzas se venden. " +
     "No sirve para fechas a más de 16 días: en ese caso seguí sin clima y avisá.",
   inputSchema: z.object({
-    date: z.iso.date().describe("Fecha del turno, formato YYYY-MM-DD"),
+    date: dateInput("Fecha del turno"),
     shift: z.enum(["mediodia", "noche"]).describe("Turno: mediodia o noche"),
   }),
   execute: async ({ date, shift }) => forecastForShift(date, shift),

@@ -115,7 +115,13 @@ describe("stripBold", () => {
 
 describe("metadata y fuentes", () => {
   it("lee la metadata y tolera mensajes sin ella", () => {
-    expect(readMetadata(undefined)).toEqual({ inputTokens: null, outputTokens: null, durationMs: null, toolRuns: [] });
+    expect(readMetadata(undefined)).toEqual({
+      inputTokens: null,
+      cachedTokens: null,
+      outputTokens: null,
+      durationMs: null,
+      toolRuns: [],
+    });
     expect(readMetadata({ inputTokens: 10, outputTokens: 5, durationMs: 900, toolRuns: [] }).inputTokens).toBe(10);
   });
 

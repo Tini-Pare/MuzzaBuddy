@@ -383,14 +383,15 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 | Producto nuevo que se confunde con otro ("Muzza") | Se rechaza y dice con cuál |
 | Turnos que se pisan o terminan antes de empezar | No se guardan y dice cuál corregir |
 | Demasiados mensajes seguidos | 429 con los segundos a esperar |
-| Pregunta fuera de tema | El bot reencauza sin llamar tools |
+| Pregunta fuera de tema | El bot no la hace, ni en parte, y vuelve al local sin llamar tools |
 
 ### Estrategia de prompts
 
 - **Instrucciones** (`src/lib/prompts/system.ts`): rol, fecha de hoy en Buenos Aires, turnos y sabores, y reglas: no inventar números, citar fuentes, pasar fechas relativas a YYYY-MM-DD, mostrar los dos turnos y el total si no se aclara cuál (al cargar ventas, preguntarlo), explicar los `ok: false`.
-- **Qué tool usar** para cada tipo de pregunta, y **ejemplos few-shot** (un turno, un escenario hipotético, una pregunta fuera de tema).
+- **Qué tool usar** para cada tipo de pregunta, y **ejemplos few-shot** (una compra de varios días, un cambio sobre esa compra, un pedido fuera de tema).
 - **Confirmación en dos pasos** para todo lo que escribe en la base (stock y ventas): primero `confirm: false`, después `confirm: true`.
 - **Historial:** los últimos 20 mensajes. De las preguntas anteriores, los resultados de la predicción y de las compras van resumidos (`src/lib/compactHistory.ts`): cantidades, condiciones y avisos, sin el detalle del cálculo. En una charla de 8 preguntas, lo que se reenvía de la charla baja entre 40 % y 57 %. En la base se guarda todo.
+- **Consumo:** una consulta con una tool usa unos 10.300 tokens de entrada, contra 13.600 antes de recortar las instrucciones, los schemas de las tools y lo que el modelo recibe de cada resultado (`toModelOutput`). Las instrucciones y las tools van siempre iguales y al principio, así OpenAI las toma de su caché y las cobra más baratas: el panel de debug muestra cuántos fueron.
 - **Salida estructurada:** las tools devuelven objetos tipados; el resumen del turno además se valida con Zod antes de mostrarse.
 
 ---
@@ -400,7 +401,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 313 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 317 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.

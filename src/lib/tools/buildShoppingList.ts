@@ -1,17 +1,19 @@
 import { tool } from "ai";
 import { z } from "zod";
+import { modelOutput } from "@/lib/compactHistory";
 import { addDays, daysBetween } from "@/lib/domain/dates";
 import { shoppingList, type DayShifts } from "@/lib/shoppingList";
 import type { ToolContext } from "./context";
 import { OpenConfirmed, withOpenQuestion } from "./openQuestion";
+import { dateInput } from "./dateInput";
 
 /** Cada día consulta clima, feriados y partidos: una semana por lista cuida el límite de uso de esas APIs. */
 const MAX_DAYS = 7;
 
 const Period = z
   .object({
-    from: z.iso.date().describe("Primer día, formato YYYY-MM-DD"),
-    to: z.iso.date().describe("Último día, incluido. Para un solo día, igual a from"),
+    from: dateInput("Primer día"),
+    to: dateInput("Último día, incluido. Para un solo día, igual a from"),
     shifts: z
       .array(z.enum(["mediodia", "noche"]))
       .min(1)
@@ -32,7 +34,7 @@ export function expandPeriods(periods: Period[]): DayShifts[] {
 }
 
 const Change = z.object({
-  date: z.iso.date().describe("Fecha del cambio, formato YYYY-MM-DD"),
+  date: dateInput("Fecha del cambio"),
   shift: z.enum(["mediodia", "noche"]).optional().describe("Turno que cambia. Sin shift vale para todo el día"),
   closed: z.boolean().optional().describe("true si el local cierra: ese turno no se compra ni se prepara"),
   rain: z.boolean().optional().describe("Suponer que llueve o que no"),
@@ -83,13 +85,11 @@ export const ShoppingInput = z.preprocess(upgradeOldInput, Input);
 export function makeBuildShoppingList(ctx: ToolContext) {
   return tool({
     description:
-      "Arma UNA lista de compras y de preparación para todos los días y turnos que haga falta cubrir. Calcula sola la demanda por sabor de cada turno, " +
-      "con su clima, feriados y partidos, la multiplica por las recetas, suma un margen de seguridad, resta el stock y redondea a bolsas, barras o latas. " +
+      "Arma y guarda UNA lista de compras y de preparación para todos los días y turnos que haga falta cubrir, con la demanda de cada turno (su clima, feriados y partidos), las recetas, un margen de seguridad y el stock. " +
       "El stock se resta una sola vez sobre el total: para varios días mandá todo junto, porque una llamada por día lo restaría de nuevo en cada una. " +
-      "También dice cuántos bollos de masa y cuánta salsa dejar listos, cuántas pizzas de cada sabor se esperan en todos los días juntos (pizzasByFlavor), y en days, qué se espera cada día: pizzasByFlavor, totalPizzas, normalPizzas (un día igual sin nada especial) y reasons (qué lo mueve). " +
-      "En buy, toBuy está en la unidad de unit; packs es la cantidad de paquetes. La lista se guarda para el cierre del turno. " +
-      "Si la persona cambia algo de una lista anterior (cierran un turno, no llueve, suman un día), volvé a llamarla con lo mismo de antes más ese cambio. " +
-      "También sirve para saber cuántas pizzas, en total o de un sabor, se venden en varios días, y si un insumo alcanza para turnos que todavía no pasaron: mandá ingredient y la respuesta viene en stockAnswer.",
+      "También sirve para saber cuántas pizzas, en total o de un sabor, se venden en varios días (totalPizzas y pizzasByFlavor), y si un insumo alcanza para turnos que todavía no pasaron: mandá ingredient y la respuesta viene en stockAnswer. " +
+      "En days viene cada día: normalPizzas es lo de un día igual sin nada especial y reasons, qué lo mueve. " +
+      "Si la persona cambia algo de una lista anterior (cierran un turno, no llueve, suman un día), volvé a llamarla con lo mismo de antes más ese cambio.",
     inputSchema: ShoppingInput,
     execute: async ({ periods, changes, margin, ingredient, openConfirmed }, { abortSignal, messages }) =>
       withOpenQuestion(
@@ -97,5 +97,6 @@ export function makeBuildShoppingList(ctx: ToolContext) {
         openConfirmed,
         messages,
       ),
+    toModelOutput: modelOutput("buildShoppingList"),
   });
 }

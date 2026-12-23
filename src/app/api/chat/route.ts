@@ -185,6 +185,7 @@ export async function POST(req: Request) {
             if (part.type !== "finish") return undefined;
             const metadata = {
               inputTokens: part.totalUsage.inputTokens ?? null,
+              cachedTokens: part.totalUsage.inputTokenDetails.cacheReadTokens ?? null,
               outputTokens: part.totalUsage.outputTokens ?? null,
               durationMs: Date.now() - startedAt,
               toolRuns: ctx.runs ?? [],

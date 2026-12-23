@@ -9,6 +9,7 @@ import {
   type SalesFilters,
   type SalesSummary,
 } from "@/lib/domain/salesHistory";
+import { dateInput } from "./dateInput";
 
 const DAYS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"] as const;
 
@@ -45,8 +46,8 @@ export const getSalesHistory = tool({
     "Con groupBy también compara días de la semana (por promedio) o meses (por total); best es el más alto y ranking el orden de mayor a menor. " +
     "period dice qué fechas abarcó de verdad. Para comparar un turno con lo previsto está getDailySummary.",
   inputSchema: z.object({
-    from: z.iso.date().optional().describe("Desde esta fecha inclusive, formato YYYY-MM-DD"),
-    to: z.iso.date().optional().describe("Hasta esta fecha inclusive, formato YYYY-MM-DD"),
+    from: dateInput("Desde esta fecha inclusive").optional(),
+    to: dateInput("Hasta esta fecha inclusive").optional(),
     shift: z.enum(["mediodia", "noche"]).optional().describe("Solo este turno"),
     day: z.enum(DAYS).optional().describe("Solo este día de la semana"),
     groupBy: z

@@ -89,6 +89,8 @@ export function splitWords(text: string): string[] {
 
 export type ResponseMetadata = {
   inputTokens: number | null;
+  /** Parte de los de entrada que OpenAI ya tenía procesada y cobra más barata. */
+  cachedTokens: number | null;
   outputTokens: number | null;
   durationMs: number | null;
   toolRuns: { toolCallId: string; toolName: string; status: string; latencyMs: number }[];
@@ -100,6 +102,7 @@ export function readMetadata(metadata: unknown): ResponseMetadata {
   const num = (x: unknown) => (typeof x === "number" ? x : null);
   return {
     inputTokens: num(m.inputTokens),
+    cachedTokens: num(m.cachedTokens),
     outputTokens: num(m.outputTokens),
     durationMs: num(m.durationMs),
     toolRuns: Array.isArray(m.toolRuns) ? m.toolRuns : [],

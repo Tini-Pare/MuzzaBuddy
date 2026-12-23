@@ -7,7 +7,7 @@ export const updateStock = tool({
   description:
     'Carga el stock que cuenta el encargado ("me quedan 12 kg de muzza y media bolsa de harina"). ' +
     "Armá un item por insumo con la cantidad como número (media = 0.5) y la unidad tal como la dijo (kg, gramos, bolsa, barra, lata, paquete, unidades). " +
-    "Primero llamala con confirm: false y repetí lo que entendió; solo cuando el usuario confirme, llamala de nuevo con los mismos items y confirm: true.",
+    "Primero llamala con confirm: false, sin preguntar antes, y repetí lo que entendió; cuando el usuario confirme, llamala de nuevo con los mismos items y confirm: true.",
   inputSchema: z.object({
     items: z
       .array(

@@ -36,6 +36,7 @@ export function DebugPanel({ message, onClose }: { message: UIMessage | null; on
               <div className="nums">
                 <div>
                   <b>{meta.inputTokens === null ? "–" : formatNumber(meta.inputTokens)}</b>tokens de entrada
+                  {meta.cachedTokens ? ` (${formatNumber(meta.cachedTokens)} en caché)` : ""}
                 </div>
                 <div>
                   <b>{meta.outputTokens === null ? "–" : formatNumber(meta.outputTokens)}</b>tokens de salida

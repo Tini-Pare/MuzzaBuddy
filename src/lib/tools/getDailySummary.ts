@@ -2,6 +2,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { dailySummary, daySummary } from "@/lib/closing";
 import { toPastDate } from "@/lib/domain/dates";
+import { dateInput } from "./dateInput";
 
 /** Va junto al resultado porque, solo en las instrucciones, el modelo igual decía que "sobró" un insumo. */
 const INGREDIENTS_NOTE =
@@ -13,7 +14,7 @@ export const getDailySummary = tool({
     "Usala después de guardar las ventas o cuando pregunten cómo fue un turno o un día. " +
     "No sirve para saber si el stock alcanza para un turno que todavía no pasó: para eso está buildShoppingList.",
   inputSchema: z.object({
-    date: z.iso.date(),
+    date: dateInput(),
     shift: z
       .enum(["mediodia", "noche"])
       .optional()
