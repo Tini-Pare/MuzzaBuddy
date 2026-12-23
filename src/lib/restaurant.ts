@@ -1,5 +1,5 @@
 // El local de la demo. Es el mismo que carga supabase/seed.sql (tabla restaurants).
-// La app es de un solo local y sin login, así que estos datos viven en el código
+// La app es de un solo local, así que estos datos viven en el código
 // para no consultar la base en cada llamada a una API externa.
 export const DEMO_RESTAURANT = {
   id: "00000000-0000-4000-8000-000000000001",

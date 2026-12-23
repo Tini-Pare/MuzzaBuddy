@@ -3,6 +3,7 @@
 MuzzaBot es un chat con IA que le dice al encargado de una pizzería cuántas pizzas de cada sabor va a vender en el próximo turno y, con eso, qué tiene que comprar y preparar. La estimación tiene en cuenta el día, el clima, los feriados y los partidos de fútbol importantes. La demo corre sobre **Pomodoro & Basilico**, una pizzería ficticia de Palermo (CABA).
 
 - **App:** [PENDIENTE: link de Vercel]
+- **Para entrar:** usuario `test_admin`. [PENDIENTE: decidir cómo se comparte la contraseña]
 - **Video demo (2-3 min):** [PENDIENTE]
 
 ---
@@ -93,6 +94,17 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] Las conversaciones se pueden renombrar desde el menú `⋯` de la barra lateral.
 - [x] Las conversaciones se pueden eliminar desde el menú `⋯` de la barra lateral, con confirmación. Las listas de compras se conservan.
 
+### 6. Usar mis propias ventas y mi carta
+
+**Como** dueño, **quiero** importar las ventas que ya tengo y agregar mis sabores, **para** que la predicción salga de mi local y no de datos de ejemplo.
+
+- [x] "Importar ventas" explica las columnas del CSV y trae una plantilla para descargar.
+- [x] Antes de guardar muestra un resumen y qué turnos se reemplazan. Si hay errores, dice en qué filas y no guarda nada.
+- [x] El clima y los feriados de cada turno los completa el código.
+- [x] "Nuevo producto" pide el nombre y la receta por pizza, con insumos existentes o nuevos.
+- [x] Un sabor nuevo se predice con sus primeras ventas, y el bot avisa de cuántos turnos sale el número.
+- [x] Todo pide usuario y contraseña, también las rutas de la API.
+
 ---
 
 ## Qué hace MuzzaBot
@@ -134,6 +146,7 @@ Base de datos (en el SQL Editor de Supabase, en este orden):
 2. `supabase/seed.sql`: carga el local, la carta, las recetas, el stock inicial y el historial.
 
 ```bash
+npm run create-user -- test_admin   # crea la cuenta y pide la contraseña
 npm run dev    # http://localhost:3000
 npm test       # Vitest, sin red
 npx tsx scripts/evaluate-demand.ts            # error de la predicción
@@ -148,9 +161,10 @@ npx tsx scripts/generate-seed.ts > supabase/seed.sql   # regenerar los datos
 | `OPENAI_MODEL` | Modelo a usar. Por defecto `gpt-5.4-mini` | |
 | `SUPABASE_URL` | URL del proyecto | Supabase > Project Settings > API |
 | `SUPABASE_SERVICE_ROLE_KEY` | Acceso desde el servidor. Nunca llega al navegador | Supabase > Project Settings > API |
+| `SESSION_SECRET` | Firma la cookie de sesión. Mínimo 32 caracteres | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `FOOTBALLDATA_API_KEY` | Partidos de fútbol | footballdata.io/signup (plan gratis) |
 
-Las primeras cuatro se validan con Zod (`src/lib/env.ts`): si falta una, el error dice cuál. Sin `FOOTBALLDATA_API_KEY` la app funciona y avisa que no pudo consultar partidos. Open-Meteo y Nager.Date no piden key.
+Todas menos `FOOTBALLDATA_API_KEY` se validan con Zod (`src/lib/env.ts`): si falta una, el error dice cuál. Sin `FOOTBALLDATA_API_KEY` la app funciona y avisa que no pudo consultar partidos. Open-Meteo y Nager.Date no piden key.
 
 ---
 
@@ -187,16 +201,20 @@ src/
   app/api/chat/route.ts       endpoint del chat
   app/api/feedback/route.ts   calificaciones
   app/api/conversations/[id]/route.ts   leer, renombrar o eliminar una conversación
+  app/api/products/route.ts   carta e insumos; alta de un producto con su receta
+  app/api/sales/import/route.ts   importar ventas: vista previa y confirmación
+  app/api/login, app/api/logout, app/login   entrar y salir
+  proxy.ts                    pide sesión en todas las pantallas y rutas
   components/                 Chat, tarjetas, panel de debug (lógica de formato en *Ui.ts, con tests)
   lib/
     clients/                  un cliente por API (openMeteo, nagerDate, footballData)
     signals/                  feriados, partidos y la junta de señales de un turno
-    domain/                   lógica pura: fechas, clima, demanda, nombres, unidades, compras, resumen
+    domain/                   lógica pura: fechas, clima, demanda, nombres, unidades, compras, resumen, CSV de ventas, recetas
     data/                     acceso a Supabase
     tools/                    definición de cada tool para el AI SDK
     forecast.ts, shoppingList.ts, stock.ts, closing.ts   orquestan dominio + datos + APIs
     http.ts                   fetch con timeout, reintento, 429 y validación
-scripts/                      generador del seed y evaluación de la predicción
+scripts/                      generador del seed, evaluación de la predicción y alta de cuentas
 supabase/                     migración y seed
 ```
 
@@ -216,7 +234,7 @@ supabase/                     migración y seed
 | `tool_runs` | cada llamada a una tool: argumentos, resultado, estado y duración |
 | `football_matches` | quedó en el esquema, pero la app no la usa: los partidos salen solo de la API |
 
-Row Level Security está activado sin políticas: solo el servidor, con la service role key, lee y escribe.
+Row Level Security está activado sin políticas: solo el servidor, con la service role key, lee y escribe. Las cuentas viven en Supabase Auth (`auth.users`), que guarda las contraseñas con hash.
 
 ---
 
@@ -262,6 +280,21 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 
 **Por qué los dos turnos y no la media.** Si la pregunta no dice el turno, el bot muestra mediodía, noche y el total. A la noche se vende varias veces más que al mediodía, así que la media no serviría para preparar ninguno de los dos.
 
+### Login
+
+- **Cuentas en Supabase Auth, sesión propia.** Supabase guarda y comprueba la contraseña. Si es correcta, el servidor deja una cookie `HttpOnly` con el usuario y el vencimiento (7 días), firmada con HMAC-SHA256 (`src/lib/session.ts`): se puede leer, pero no cambiar sin romper la firma. Así no hay que renovar tokens ni consultar la base en cada pedido. El costo: una sesión no se puede anular antes de que venza, salvo cambiando `SESSION_SECRET`, que cierra todas.
+- **Todo cerrado por defecto.** `src/proxy.ts` pide sesión en cualquier ruta que no sea entrar o salir, así una ruta nueva nace protegida. Cada route handler con datos vuelve a comprobarla, para no depender de un solo control.
+- **Usuario y no email.** Supabase pide un email, así que `test_admin` es por dentro `test_admin@muzzabot.local`. No hay registro abierto: las cuentas se crean con `npm run create-user`.
+
+### Importar ventas y productos nuevos
+
+- **Sin el modelo.** Leer un CSV es una tarea exacta: la hace el código (`domain/salesCsv.ts`). Acepta coma o punto y coma, `18/12/2026` o `2026-12-18`, y la codificación de Excel.
+- **Todo o nada.** Con un error en cualquier fila no se guarda nada. Al confirmar, el servidor vuelve a validar el archivo: no confía en la vista previa.
+- **Pocas consultas.** El clima se pide por período y no por turno: un año son dos pedidos, uno al archivo de Open-Meteo y otro al pronóstico. Los partidos se consultan solo si el archivo tiene hasta 7 fechas, por el límite de 1.000 consultas por mes; si no, el turno queda sin partido (o con el que ya tenía) y se avisa.
+- **Pedidos estimados.** El CSV no los trae: se calculan como pizzas / 1,7, igual que en el chat. La predicción no los usa.
+- **Sabor nuevo.** Se promedia solo desde su primera venta: contar los turnos anteriores como cero lo haría parecer mucho menos vendido.
+- **Sin transacciones.** La API de Supabase no las tiene entre tablas: si falla el segundo paso, el código borra lo que creó en el primero.
+
 ### Estados del chat y paletas
 
 - **Carga:** la mascota piensa hasta que termina la respuesta y cada pastilla gira mientras se consulta su dato. **Error:** un aviso con botón para reintentar. **Éxito:** cada respuesta que llegó al cierre dice "Respuesta completa"; si se frenó o falló, no lo dice.
@@ -287,6 +320,10 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 | Ventas de un turno futuro | Se rechazan |
 | No se pudo guardar la lista o la conversación | La respuesta se muestra igual y avisa |
 | Mensaje vacío, largo o mal formado | Se rechaza en el cliente y en el servidor (400) |
+| CSV con errores | No se guarda nada y dice qué corregir en cada fila |
+| Producto nuevo que se confunde con otro ("Muzza") | Se rechaza y dice con cuál |
+| Sesión vencida | La pantalla lleva al login y la API responde 401 |
+| Más de 5 intentos de entrar por minuto | 429 con los segundos a esperar |
 | Demasiados mensajes seguidos | 429 con los segundos a esperar |
 | Pregunta fuera de tema | El bot reencauza sin llamar tools |
 
@@ -305,8 +342,8 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 159 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
-- [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
+- [x] **Tests:** 192 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 intentos por minuto en `/api/login`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
 
@@ -322,18 +359,21 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 
 - El historial es sintético: muestra el flujo, no valida la precisión.
 - El plan gratis de footballdata.io no trae la Liga Profesional ni la Libertadores, así que un Boca-River por la liga no se detecta.
-- No hay integración con la caja: las ventas se cargan a mano en el chat.
+- No hay integración con la caja: las ventas se cargan en el chat o con un CSV.
+- Se importa hasta un año de ventas, y la predicción lee los 1.000 turnos más nuevos.
+- Los productos se pueden agregar, pero no editar ni borrar desde la app, y todos cuentan como pizzas (un bollo cada uno).
 - El stock es una foto que carga el encargado, no un inventario.
 - El pronóstico llega hasta 16 días y el clima pasado, hasta unos 90.
 - Si al cerrar un turno no hay clima, se guarda con 18 °C y sin lluvia, marcado como simulado.
-- Un solo local y sin login: cualquiera que tenga el link puede ver, renombrar y eliminar las conversaciones.
+- Un solo local: todas las cuentas ven las mismas conversaciones y ventas. No hay roles ni recuperación de contraseña.
 - La caché y el rate limit son en memoria: en Vercel cada instancia lleva su cuenta.
 
 ## Mejoras futuras
 
-- Importar las ventas desde el sistema de caja.
+- Conectar el sistema de caja, sin pasar por un CSV.
+- Editar recetas y dar de baja productos.
 - Descontar el stock con cada venta.
 - Aprender qué partidos mueven la demanda a partir del historial.
-- Login y varios locales, con políticas de Row Level Security.
+- Varios locales, con roles y políticas de Row Level Security.
 - Caché y rate limit compartidos (por ejemplo, Redis).
 - Mandar la lista de compras por WhatsApp al proveedor.
