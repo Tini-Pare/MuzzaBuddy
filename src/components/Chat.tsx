@@ -114,6 +114,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const newRef = useRef<HTMLAnchorElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
 
   const busy = status === "submitted" || status === "streaming";
   const check = checkInput(input);
@@ -140,6 +141,19 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   }, [status]);
 
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  // En pantallas angostas la barra lateral tapa el chat: Escape la cierra, como a cualquier ventana.
+  useEffect(() => {
+    if (!navOpen) return;
+    const onEscape = (e: globalThis.KeyboardEvent) => {
+      // Si hay un menú o una ventana abiertos encima, Escape cierra solo eso.
+      if (e.key !== "Escape" || document.querySelector("dialog[open], :popover-open")) return;
+      setNavOpen(false);
+      menuRef.current?.focus();
+    };
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, [navOpen]);
 
   // El timeout evita que el doble montaje de desarrollo corte el envío recién hecho.
   useEffect(() => {
@@ -381,6 +395,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
           <button
             className="round"
             id="menu"
+            ref={menuRef}
             type="button"
             aria-label="Abrir conversaciones"
             onClick={() => setNavOpen(true)}
