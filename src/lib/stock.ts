@@ -37,6 +37,15 @@ export function resolveStock(items: StockItemInput[], ingredients: Ingredient[])
   return { understood, problems };
 }
 
+/** Guarda el conteo hecho en la ventana "Stock". Devuelve qué está mal, o null si se guardó. Lanza si falla la base. */
+export async function saveStockCounts(counts: { id: string; quantity: number }[]): Promise<string | null> {
+  const known = new Set((await loadIngredients()).map((i) => i.id));
+  if (!counts.every((c) => known.has(c.id)))
+    return "Uno de los insumos ya no existe. Cerrá y volvé a abrir la ventana.";
+  await saveStock(counts);
+  return null;
+}
+
 export type StockResult =
   | { ok: true; saved: boolean; understood: StockLine[]; notRecognized: StockProblem[]; nextStep: string }
   | { ok: false; reason: string };

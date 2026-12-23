@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Ingredient } from "@/lib/data/inventory";
-import { resolveStock, updateStock } from "./stock";
+import { resolveStock, saveStockCounts, updateStock } from "./stock";
 
 const ingredients: Ingredient[] = [
   { id: "h", name: "Harina", unit: "kg", packSize: 25, packLabel: "bolsa de 25 kg", stock: 40, stockCountedAt: null },
@@ -52,5 +52,20 @@ describe("updateStock", () => {
     );
     expect(result).toMatchObject({ ok: true, saved: true, notRecognized: [{ input: "1 kg de anchoas" }] });
     expect(saveStock).toHaveBeenCalledWith([{ id: "m", quantity: 12 }]);
+  });
+});
+
+describe("saveStockCounts", () => {
+  it("guarda el conteo, pero nada si un insumo no existe", async () => {
+    saveStock.mockClear();
+    expect(await saveStockCounts([{ id: "h", quantity: 0 }])).toBeNull();
+    expect(saveStock).toHaveBeenCalledExactlyOnceWith([{ id: "h", quantity: 0 }]);
+    expect(
+      await saveStockCounts([
+        { id: "h", quantity: 5 },
+        { id: "otro", quantity: 5 },
+      ]),
+    ).toContain("ya no existe");
+    expect(saveStock).toHaveBeenCalledOnce();
   });
 });

@@ -6,6 +6,7 @@ import "./ConversationMenu.css";
 import type { DialogHandle } from "./dialogHandle";
 import { ImportDialog } from "./ImportDialog";
 import { RecipesDialog } from "./RecipesDialog";
+import { StockDialog } from "./StockDialog";
 
 type Props = {
   settingsHref: string;
@@ -13,12 +14,13 @@ type Props = {
   onSettings: () => void;
 };
 
-/** El perfil de la barra lateral: abre un menú para importar ventas, ver, editar y agregar recetas, ir a la configuración o salir. */
+/** El perfil de la barra lateral: abre un menú para importar ventas, contar el stock, ver, editar y agregar recetas, ir a la configuración o salir. */
 export function AccountMenu({ settingsHref, onSettings }: Props) {
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const importRef = useRef<DialogHandle>(null);
+  const stockRef = useRef<DialogHandle>(null);
   const recipesRef = useRef<DialogHandle>(null);
   const [open, setOpen] = useState(false);
 
@@ -78,6 +80,12 @@ export function AccountMenu({ settingsHref, onSettings }: Props) {
           </svg>
           Importar ventas
         </button>
+        <button type="button" onClick={() => openDialog(stockRef)}>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" />
+          </svg>
+          Stock
+        </button>
         <button type="button" onClick={() => openDialog(recipesRef)}>
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6M9 16h3" />
@@ -104,6 +112,7 @@ export function AccountMenu({ settingsHref, onSettings }: Props) {
 
       {/* Fuera del menú: al abrir una ventana el menú se cierra y escondería lo que tenga adentro. */}
       <ImportDialog ref={importRef} />
+      <StockDialog ref={stockRef} />
       <RecipesDialog ref={recipesRef} />
     </>
   );

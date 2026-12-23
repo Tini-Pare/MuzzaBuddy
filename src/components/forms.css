@@ -200,7 +200,7 @@ button.local[aria-expanded="true"] .chev {
   color: var(--ort);
 }
 
-/* Ventanas de recetas e importación */
+/* Ventanas de stock, recetas e importación */
 .sheet {
   margin: auto;
   width: min(560px, calc(100% - 24px));
@@ -526,6 +526,14 @@ nav .sheet :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.success .changes {
+  max-height: 32vh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
 /* Última carga, arriba de "Importar ventas" */
 .sheet .last {
   display: grid;
@@ -677,6 +685,45 @@ nav .sheet :focus-visible {
 
 .sheet .recipes .sk:first-child {
   width: 40%;
+}
+
+/* Stock: un renglón por insumo */
+.sheet .stock {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet .stock li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 26px;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet .stock li:last-child {
+  border: 0;
+}
+
+.sheet .stock small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheet .stock input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet .stock .unit {
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .sheet h2:focus {
