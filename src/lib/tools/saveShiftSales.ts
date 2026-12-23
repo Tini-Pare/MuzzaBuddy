@@ -22,14 +22,14 @@ export const saveShiftSales = tool({
     orders: z.number().int().min(0).max(5000).optional(),
     confirm: z.boolean(),
   }),
-  execute: async ({ date: asked, shift, sales, orders, confirm }, { messages }) => {
+  execute: async ({ date: asked, shift, sales, orders, confirm }, { messages, abortSignal }) => {
     if (!shift) return { ok: false as const, reason: "falta saber el turno: preguntá si fue al mediodía o a la noche" };
     const { date, note } = toPastDate(asked);
     const preview = await run(date, shift, sales, orders, false);
     if (note && preview.ok) preview.warnings.push(note);
-    // Lo decide el código: sin haberlo mostrado antes, confirm: true no guarda.
+    // Lo decide el código: sin haberlo mostrado antes, confirm: true no guarda. Tampoco si se frenó la respuesta.
     if (!confirm || !preview.ok) return preview;
-    return wasShownBefore(messages, "saveShiftSales", preview)
+    return !abortSignal?.aborted && wasShownBefore(messages, "saveShiftSales", preview)
       ? run(date, shift, sales, orders, true)
       : { ...preview, nextStep: NOT_SAVED_YET };
   },

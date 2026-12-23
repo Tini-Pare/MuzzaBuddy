@@ -1609,6 +1609,10 @@ textarea::placeholder {
   color: var(--ort);
 }
 
+.fin.stopped {
+  margin: 0;
+}
+
 .foot .src {
   display: inline-flex;
   align-items: center;

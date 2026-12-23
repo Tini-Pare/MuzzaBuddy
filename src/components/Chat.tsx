@@ -5,6 +5,7 @@ import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Fragment,
   startTransition,
   useEffect,
   useRef,
@@ -15,6 +16,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
+import { isStopped, markStopped, maySaved } from "@/lib/stopped";
 import { AccountMenu } from "./AccountMenu";
 import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, SummaryCard } from "./cards";
 import { MessagesSkeleton } from "./ChatSkeleton";
@@ -76,7 +78,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
       ? "No pude cargar el historial. Podés seguir chateando, pero esta conversación puede no guardarse."
       : null,
   );
-  const { messages, sendMessage, status, error, stop, regenerate } = useChat({
+  const { messages, setMessages, sendMessage, status, error, stop, regenerate } = useChat({
     id,
     messages: initialMessages,
     // Avisos del servidor que no forman parte de la conversación (por ejemplo, que no se pudo guardar).
@@ -112,6 +114,8 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
   // Nombres recién cambiados: se ven al instante; si el servidor falla, vuelve el anterior.
   const [newTitles, setNewTitles] = useState<Readonly<Record<string, string>>>({});
+  // Preguntas que se frenaron antes de que empezara la respuesta.
+  const [stoppedIds, setStoppedIds] = useState<ReadonlySet<string>>(new Set());
   const newRef = useRef<HTMLAnchorElement>(null);
   const [logRef, goToEnd] = useFollowEnd();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -295,6 +299,15 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     inputRef.current?.focus();
   }
 
+  async function onStop() {
+    inputRef.current?.focus();
+    const asked = messages.findLast((m) => m.role === "user");
+    // Corta el pedido; el servidor se entera y deja de llamar al modelo.
+    await stop();
+    if (asked) setStoppedIds((ids) => new Set(ids).add(asked.id));
+    setMessages((all) => all.map((m, i) => (i === all.length - 1 && m.role === "assistant" ? markStopped(m) : m)));
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     send(input);
@@ -313,6 +326,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
     ) : (
       <BotMessage
         key={m.id}
+        conversationId={shownId ?? id}
         message={m}
         done={done}
         failed={failed}
@@ -448,14 +462,17 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               {messages.length === 0 && <Welcome onAsk={send} />}
 
               {/* Mientras se escribe la respuesta no hay pie: todavía no se guardó. */}
-              {messages.map((m, i) =>
-                renderMessage(
-                  m,
-                  !(busy && i === messages.length - 1),
-                  initialFeedback[m.id]?.rating ?? 0,
-                  Boolean(error) && i === messages.length - 1,
-                ),
-              )}
+              {messages.map((m, i) => (
+                <Fragment key={m.id}>
+                  {renderMessage(
+                    m,
+                    !(busy && i === messages.length - 1),
+                    initialFeedback[m.id]?.rating ?? 0,
+                    Boolean(error) && i === messages.length - 1,
+                  )}
+                  {stoppedIds.has(m.id) && messages[i + 1]?.role !== "assistant" && <StoppedNote />}
+                </Fragment>
+              ))}
 
               {/* Apenas llega el id de la respuesta ya hay un mensaje del bot (vacío) y los puntos los
                   muestra él, aunque el estado siga en "submitted". Si no, saldrían dos mascotas. */}
@@ -508,15 +525,22 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
                 aria-describedby="hint"
                 aria-invalid={hint.bad}
               />
+              {/* Las key separan los dos botones: si React reusara el mismo, el clic en "Frenar" terminaría enviando el formulario. */}
               {busy ? (
-                <button id="send" type="button" aria-label="Frenar la respuesta" onClick={() => stop()}>
+                <button key="stop" id="send" type="button" aria-label="Frenar la respuesta" onClick={onStop}>
                   <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 19V5M6 11l6-6 6 6" />
                   </svg>
                   <b />
                 </button>
               ) : (
-                <button id="send" type="submit" aria-label="Enviar" disabled={!check.ok && check.reason === "too_long"}>
+                <button
+                  key="send"
+                  id="send"
+                  type="submit"
+                  aria-label="Enviar"
+                  disabled={!check.ok && check.reason === "too_long"}
+                >
                   <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 19V5M6 11l6-6 6 6" />
                   </svg>
@@ -585,12 +609,34 @@ function Dots() {
   );
 }
 
-type BotMessageProps = { message: UIMessage; done: boolean; failed: boolean; rating: 1 | -1 | 0; onTrace: () => void };
+/** La respuesta se frenó con el botón. */
+function StoppedNote({ maybeSaved = false }: { maybeSaved?: boolean }) {
+  return (
+    <p className="fin stopped">
+      <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="6" y="6" width="12" height="12" rx="2" />
+      </svg>
+      Respuesta detenida
+      {maybeSaved && ". Puede que los datos ya se hayan guardado: si los volvés a cargar, no se duplican."}
+    </p>
+  );
+}
 
-function BotMessage({ message, done, failed, rating, onTrace }: BotMessageProps) {
+type BotMessageProps = {
+  conversationId: string;
+  message: UIMessage;
+  done: boolean;
+  failed: boolean;
+  rating: 1 | -1 | 0;
+  onTrace: () => void;
+};
+
+function BotMessage({ conversationId, message, done, failed, rating, onTrace }: BotMessageProps) {
   // Solo se anima lo que se escribe en vivo: una conversación guardada aparece entera.
   const [live] = useState(!done);
-  const tools = message.parts.filter(isToolUIPart);
+  const stopped = isStopped(message);
+  // Lo que no llegó a consultarse porque se frenó no es una falla: no se muestra.
+  const tools = message.parts.filter(isToolUIPart).filter((p) => !stopped || p.state === "output-available");
   const text = stripBold(joinTexts(message.parts.map((p) => (p.type === "text" ? p.text : ""))));
   const outputs = tools.flatMap((p) => (p.state === "output-available" ? [p.output] : []));
   const thinking = !done && !text && tools.length === 0;
@@ -619,7 +665,8 @@ function BotMessage({ message, done, failed, rating, onTrace }: BotMessageProps)
         {tools.map((part) => (
           <ToolCard key={part.toolCallId} name={getToolName(part)} part={part} />
         ))}
-        {done && (
+        {stopped && <StoppedNote maybeSaved={maySaved(message)} />}
+        {done && (!stopped || text || tools.length > 0) && (
           <MessageFoot
             messageId={message.id}
             text={text}

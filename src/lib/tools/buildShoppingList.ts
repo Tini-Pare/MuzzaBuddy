@@ -89,7 +89,7 @@ export function makeBuildShoppingList(ctx: ToolContext) {
       "Si la persona cambia algo de una lista anterior (cierran un turno, no llueve, suman un día), volvé a llamarla con lo mismo de antes más ese cambio. " +
       "También sirve para saber cuántas pizzas, en total o de un sabor, se venden en varios días, y si un insumo alcanza para turnos que todavía no pasaron: mandá ingredient y la respuesta viene en stockAnswer.",
     inputSchema: ShoppingInput,
-    execute: async ({ periods, changes, margin, ingredient }) =>
-      shoppingList(expandPeriods(periods), margin, ctx.conversationId, ingredient, changes),
+    execute: async ({ periods, changes, margin, ingredient }, { abortSignal }) =>
+      shoppingList(expandPeriods(periods), margin, ctx.conversationId, ingredient, changes, abortSignal),
   });
 }

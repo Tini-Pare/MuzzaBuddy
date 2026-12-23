@@ -128,6 +128,7 @@ export async function shoppingList(
   conversationId: string | null = null,
   ingredient?: string,
   changes: DayChange[] = [],
+  signal?: AbortSignal,
 ): Promise<ShoppingListResult> {
   const { pending, notes } = await skipFinished(normalizeDays(requested));
   if (pending.length === 0) return { ok: false, reason: "los turnos pedidos ya terminaron" };
@@ -188,10 +189,11 @@ export async function shoppingList(
     );
 
   // Una lista con condiciones supuestas ("¿y si no llueve?") no se guarda: el cierre compararía contra una hipótesis.
+  // Tampoco si se frenó la respuesta: la persona nunca la vio.
   const hypothetical = ok.some((f) => Object.keys(f.scenario).length > 0);
   let listId: string | null = null;
   try {
-    if (!hypothetical)
+    if (!hypothetical && !signal?.aborted)
       listId = await saveShoppingList({
         conversationId,
         days: byDay.map((d) => ({

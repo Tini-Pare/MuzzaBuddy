@@ -18,7 +18,7 @@ function firstSource(output: Output | undefined): string | null {
 export function withRunLog<T extends Tool>(name: string, t: T, ctx: ToolContext, now = () => performance.now()): T {
   const execute = t.execute;
   if (!execute) return t;
-  const wrapped = async (input: unknown, options: { toolCallId: string }) => {
+  const run = async (input: unknown, options: { toolCallId: string }, onLog: (log: Promise<void>) => void) => {
     const start = now();
     let output: Output | undefined;
     let errorMessage: string | null = null;
@@ -44,7 +44,7 @@ export function withRunLog<T extends Tool>(name: string, t: T, ctx: ToolContext,
         }),
       );
       if (ctx.conversationId) {
-        const saving = saveToolRun({
+        const log = saveToolRun({
           conversationId: ctx.conversationId,
           toolCallId: options.toolCallId,
           toolName: name,
@@ -55,10 +55,21 @@ export function withRunLog<T extends Tool>(name: string, t: T, ctx: ToolContext,
           errorMessage,
           sourceUrl: firstSource(output),
         }).catch((err) => console.error("[tool_runs] no se pudo guardar", err));
-        if (ctx.pending) ctx.pending.push(saving);
-        else await saving;
+        if (ctx.pending) onLog(log);
+        else await log;
       }
     }
+  };
+  const wrapped = (input: unknown, options: { toolCallId: string }) => {
+    let log: Promise<void> | undefined;
+    const running = run(input, options, (saving) => (log = saving));
+    ctx.pending?.push(
+      running.then(
+        () => log,
+        () => log,
+      ),
+    );
+    return running;
   };
   return { ...t, execute: wrapped } as T;
 }

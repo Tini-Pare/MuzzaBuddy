@@ -42,6 +42,11 @@ describe("tools que guardan", () => {
     expect(await updateStock.execute!(stock, options(shown))).toMatchObject({ saved: true });
   });
 
+  it("si la respuesta se frenó antes de guardar, no guarda", async () => {
+    const stopped = { ...(options(shown) as object), abortSignal: AbortSignal.abort() } as never;
+    expect(await updateStock.execute!(stock, stopped)).toMatchObject({ saved: false });
+  });
+
   it("sin turno no carga ventas: pide preguntarlo", async () => {
     const out = await saveShiftSales.execute!(
       { date: "2026-12-23", sales: [{ product: "muzza", units: 40 }], confirm: false },

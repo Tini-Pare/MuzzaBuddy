@@ -21,11 +21,11 @@ export const updateStock = tool({
       .max(20),
     confirm: z.boolean().describe("false para mostrar lo que entendiste, true para guardar"),
   }),
-  execute: async ({ items, confirm }, { messages }) => {
+  execute: async ({ items, confirm }, { messages, abortSignal }) => {
     const preview = await run(items, false);
-    // Lo decide el código: sin haberlo mostrado antes, confirm: true no guarda.
+    // Lo decide el código: sin haberlo mostrado antes, confirm: true no guarda. Tampoco si se frenó la respuesta.
     if (!confirm || !preview.ok) return preview;
-    return wasShownBefore(messages, "updateStock", preview)
+    return !abortSignal?.aborted && wasShownBefore(messages, "updateStock", preview)
       ? run(items, true)
       : { ...preview, nextStep: NOT_SAVED_YET };
   },

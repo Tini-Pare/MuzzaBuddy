@@ -1,5 +1,7 @@
 import { openai } from "@ai-sdk/openai";
+import { after } from "next/server";
 import {
+  consumeStream,
   convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
@@ -22,6 +24,7 @@ import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
 import { denyWithoutSession } from "@/lib/session";
+import { markStopped } from "@/lib/stopped";
 import { giveFormalTitle } from "@/lib/titles";
 import { createTools } from "@/lib/tools";
 import type { ToolContext } from "@/lib/tools/context";
@@ -109,6 +112,10 @@ export async function POST(req: Request) {
   const startedAt = Date.now();
   let titled: Promise<void> | undefined;
 
+  // Aunque el navegador ya se haya ido, el servidor espera a que quede todo guardado.
+  const saved = Promise.withResolvers<void>();
+  after(() => saved.promise);
+
   const stream = createUIMessageStream({
     originalMessages: messages,
     execute: async ({ writer }) => {
@@ -161,9 +168,12 @@ export async function POST(req: Request) {
           restaurant,
           ctx.wrongDays,
         ),
-        messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
+        // Una respuesta frenada puede tener una tool sin resultado: el modelo no la acepta y se saca.
+        messages: await convertToModelMessages(messages.slice(-MAX_HISTORY), { ignoreIncompleteToolCalls: true }),
         tools: createTools(ctx),
         stopWhen: stepCountIs(6),
+        // Al tocar "Frenar" el navegador corta el pedido, y con esto se corta también la llamada al modelo.
+        abortSignal: req.signal,
       });
 
       writer.merge(
@@ -195,9 +205,11 @@ export async function POST(req: Request) {
       );
     },
     // Cuando termina el stream, guardamos la conversación completa (con la respuesta).
-    onEnd: async ({ messages: all }) => {
+    // Si se frenó, se guarda lo que llegó a escribir, marcado como detenido.
+    onEnd: async ({ messages: all, responseMessage, isAborted }) => {
+      if (isAborted) console.log(JSON.stringify({ event: "chat_stopped", conversationId: id }));
       try {
-        await saveMessages(id, all);
+        await saveMessages(id, isAborted ? [...all.slice(0, -1), markStopped(responseMessage)] : all);
       } catch (err) {
         console.error("[chat] no se pudo guardar la respuesta", err);
       }
@@ -205,6 +217,7 @@ export async function POST(req: Request) {
       await titled;
       // Los registros de las tools ya suelen estar guardados; se espera por si falta alguno.
       await Promise.all(ctx.pending ?? []);
+      saved.resolve();
     },
     // Mensaje entendible para el usuario; el detalle queda en los logs del servidor.
     onError: (error) => {
@@ -213,5 +226,6 @@ export async function POST(req: Request) {
     },
   });
 
-  return createUIMessageStreamResponse({ stream });
+  // consumeStream lee el stream hasta el final aunque el navegador corte: sin eso, onEnd no se entera de que se frenó.
+  return createUIMessageStreamResponse({ stream, consumeSseStream: consumeStream });
 }
