@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { sourceLinks } from "./cardsUi";
 import { rememberRating } from "./chatSession";
 
@@ -23,6 +23,22 @@ export function MessageFoot({ messageId, text, complete, sources, initialRating,
   const [rating, setRating] = useState(initialRating);
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"ok" | "error" | null>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      setCopied("error");
+    }
+  }
 
   async function rate(next: 1 | -1 | 0, comment: string | null = null) {
     const previous = rating;
@@ -69,17 +85,21 @@ export function MessageFoot({ messageId, text, complete, sources, initialRating,
           );
         })}
         <span className="acts">
-          <button
-            type="button"
-            className="round"
-            aria-label="Copiar respuesta"
-            onClick={() => navigator.clipboard.writeText(text).catch(() => {})}
-          >
-            <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="9" y="9" width="11" height="11" rx="3" />
-              <path d="M5 15a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1" />
-            </svg>
-          </button>
+          <span className="copy">
+            <span role="status">{copied && <span>{copied === "ok" ? "Copiado" : "No se pudo copiar"}</span>}</span>
+            <button type="button" className="round" aria-label="Copiar respuesta" onClick={copy}>
+              <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+                {copied === "ok" ? (
+                  <path d="M5 13l5 5L20 7" />
+                ) : (
+                  <>
+                    <rect x="9" y="9" width="11" height="11" rx="3" />
+                    <path d="M5 15a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1" />
+                  </>
+                )}
+              </svg>
+            </button>
+          </span>
           <button type="button" className="round" aria-label="Ver cómo lo resolvió" onClick={onTrace}>
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
