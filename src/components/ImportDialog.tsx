@@ -1,0 +1,216 @@
+"use client";
+
+import { useId, useRef, useState, type ChangeEvent } from "react";
+import { SHIFT_NAMES } from "@/lib/domain/dates";
+import { CSV_TEMPLATE, decodeCsv, MAX_CSV_CHARS, type CsvError } from "@/lib/domain/salesCsv";
+import type { ImportResult } from "@/lib/salesImport";
+import { formatNumber } from "./cardsUi";
+import "./forms.css";
+import { postJson } from "./postJson";
+
+const COLUMNS = [
+  ["fecha", "El día del turno", "18/12/2026"],
+  ["turno", "mediodia o noche", "noche"],
+  ["producto", "Como figura en la carta", "Napolitana"],
+  ["unidades", "Cuántas se vendieron, sin decimales", "42"],
+];
+// \uFEFF le avisa a Excel que el archivo es UTF-8, para que lea bien las tildes.
+const TEMPLATE_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${CSV_TEMPLATE}`)}`;
+const MAX_LINES = 8;
+
+type Preview = Extract<ImportResult, { ok: true }>;
+type Step = { name: "guide"; errors?: CsvError[]; problem?: string } | { name: "preview"; csv: string; result: Preview; problem?: string } | { name: "done"; result: Preview };
+
+const day = (iso: string) => iso.split("-").reverse().map(Number).join("/");
+
+function linesText(lines: number[]) {
+  if (lines.length === 0) return "";
+  const more = lines.length > MAX_LINES ? ` y ${lines.length - MAX_LINES} más` : "";
+  return `Fila${lines.length > 1 ? "s" : ""} ${lines.slice(0, MAX_LINES).join(", ")}${more}: `;
+}
+
+/** "Importar ventas": guía del archivo, vista previa y confirmación. */
+export function ImportDialog() {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState<Step>({ name: "guide" });
+  const [busy, setBusy] = useState(false);
+
+  async function onFile(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > MAX_CSV_CHARS) return setStep({ name: "guide", problem: "El archivo pesa más de 1 MB. Partilo en dos." });
+    setBusy(true);
+    const csv = decodeCsv(await file.arrayBuffer());
+    const answer = await postJson<ImportResult>("/api/sales/import", { csv, confirm: false });
+    // Se vacía para poder elegir el mismo archivo después de corregirlo.
+    input.value = "";
+    setBusy(false);
+    if ("error" in answer) setStep({ name: "guide", problem: answer.error });
+    else if (!answer.data.ok) setStep({ name: "guide", errors: answer.data.errors });
+    else setStep({ name: "preview", csv, result: answer.data });
+  }
+
+  async function save(csv: string, result: Preview) {
+    setBusy(true);
+    const answer = await postJson<ImportResult>("/api/sales/import", { csv, confirm: true });
+    setBusy(false);
+    if ("error" in answer) setStep({ name: "preview", csv, result, problem: answer.error });
+    else if (!answer.data.ok) setStep({ name: "guide", errors: answer.data.errors });
+    else setStep({ name: "done", result: answer.data });
+  }
+
+  const close = () => dialogRef.current?.close();
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setStep({ name: "guide" });
+          dialogRef.current?.showModal();
+        }}
+      >
+        <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5" />
+        </svg>
+        Importar ventas
+      </button>
+
+      <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId}>
+        <div className="stack fields" aria-busy={busy}>
+          <h2 id={titleId}>{step.name === "done" ? "Ventas guardadas" : "Importar ventas"}</h2>
+
+          {step.name === "guide" && (
+            <>
+              <p className="help">Subí un archivo CSV con una fila por producto y turno. En Excel o Google Sheets se guarda con Archivo → Descargar o Guardar como → CSV.</p>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Columna</th>
+                    <th scope="col">Qué va</th>
+                    <th scope="col">Ejemplo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COLUMNS.map(([name, what, example]) => (
+                    <tr key={name}>
+                      <th scope="row">{name}</th>
+                      <td>{what}</td>
+                      <td>{example}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <a className="link" href={TEMPLATE_HREF} download="plantilla-ventas.csv">
+                Descargar la plantilla
+              </a>
+              <p className="help">El clima y los feriados los completo yo. Entran ventas de hasta un año atrás. Si un sabor es nuevo, agregalo antes con “Nuevo producto”.</p>
+              {step.problem && (
+                <p className="problem" role="alert">
+                  {step.problem}
+                </p>
+              )}
+              {step.errors && (
+                <div role="alert" className="stack">
+                  <h3>No guardé nada. Corregí esto y volvé a subirlo:</h3>
+                  <ul className="errors">
+                    {step.errors.slice(0, 10).map((e) => (
+                      <li key={e.message}>
+                        <b>{linesText(e.lines)}</b>
+                        {e.message}.
+                      </li>
+                    ))}
+                    {step.errors.length > 10 && <li>Y {step.errors.length - 10} problemas más.</li>}
+                  </ul>
+                </div>
+              )}
+              <label>
+                {busy ? "Leyendo el archivo…" : "Archivo CSV"}
+                <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} disabled={busy} />
+              </label>
+              <div className="actions">
+                <button type="button" className="plain" onClick={close}>
+                  Cerrar
+                </button>
+              </div>
+            </>
+          )}
+
+          {step.name === "preview" && (
+            <>
+              <p>
+                Leí <b>{step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}</b>
+                {step.result.summary.from === step.result.summary.to ? ` del ${day(step.result.summary.from)}` : `, del ${day(step.result.summary.from)} al ${day(step.result.summary.to)}`}. Todavía no guardé nada.
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col" className="num">
+                      Unidades
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {step.result.summary.products.map((p) => (
+                    <tr key={p.product}>
+                      <td>{p.product}</td>
+                      <td className="num">{formatNumber(p.units)}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row">Total</th>
+                    <th className="num">{formatNumber(step.result.summary.totalPizzas)}</th>
+                  </tr>
+                </tbody>
+              </table>
+              {step.result.summary.replaced.length > 0 && (
+                <p className="warn">
+                  Ojo: {step.result.summary.replaced.length === 1 ? "1 turno ya estaba cargado y se reemplaza" : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`} (
+                  {step.result.summary.replaced
+                    .slice(0, 3)
+                    .map((s) => `${day(s.date)} ${SHIFT_NAMES[s.shift]}`)
+                    .join(", ")}
+                  {step.result.summary.replaced.length > 3 && "…"}). No se puede deshacer.
+                </p>
+              )}
+              {step.problem && (
+                <p className="problem" role="alert">
+                  {step.problem}
+                </p>
+              )}
+              <div className="actions">
+                <button type="button" className="plain" disabled={busy} onClick={() => setStep({ name: "guide" })}>
+                  Elegir otro archivo
+                </button>
+                <button type="button" className="save" disabled={busy} onClick={() => save(step.csv, step.result)}>
+                  {busy ? "Guardando…" : "Guardar ventas"}
+                </button>
+              </div>
+            </>
+          )}
+
+          {step.name === "done" && (
+            <>
+              <p role="status">
+                Guardé {step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`} con {formatNumber(step.result.summary.totalPizzas)} pizzas. Las próximas predicciones ya los usan.
+              </p>
+              {step.result.warnings.map((w) => (
+                <p key={w} className="help">
+                  {w}
+                </p>
+              ))}
+              <div className="actions">
+                <button type="button" className="save" onClick={close}>
+                  Listo
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </dialog>
+    </>
+  );
+}

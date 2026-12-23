@@ -28,6 +28,7 @@ import {
 import { checkInput, collectSources, friendlyError, inputHint, isComplete, statusLabel, stripBold } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
+import { ImportDialog } from "./ImportDialog";
 import { Mascot } from "./Mascot";
 import { LookControls } from "./LookControls";
 import { MessageFoot } from "./MessageFoot";
@@ -340,6 +341,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
           ))}
         </ul>
         <div className="tools-nav">
+          <ImportDialog />
           <ProductDialog />
         </div>
         <p className="local">
