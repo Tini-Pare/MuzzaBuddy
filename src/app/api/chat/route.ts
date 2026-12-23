@@ -15,6 +15,7 @@ import {
 import { z } from "zod";
 import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
 import { saveMessages, saveStopped } from "@/lib/chatStore";
+import { compactHistory } from "@/lib/compactHistory";
 import { loadHistory } from "@/lib/data/history";
 import { loadRestaurant } from "@/lib/data/restaurant";
 import { loadProducts } from "@/lib/data/sales";
@@ -30,7 +31,7 @@ import type { ToolContext } from "@/lib/tools/context";
 
 export const maxDuration = 30;
 
-// Al modelo le mandamos solo los últimos mensajes, para acotar tokens.
+// Al modelo le mandamos solo los últimos mensajes, y los resultados anteriores resumidos, para acotar tokens.
 // En la base se guardan todos.
 const MAX_HISTORY = 20;
 
@@ -168,7 +169,9 @@ export async function POST(req: Request) {
           ctx.wrongDays,
         ),
         // Una respuesta frenada puede tener una tool sin resultado: el modelo no la acepta y se saca.
-        messages: await convertToModelMessages(messages.slice(-MAX_HISTORY), { ignoreIncompleteToolCalls: true }),
+        messages: compactHistory(
+          await convertToModelMessages(messages.slice(-MAX_HISTORY), { ignoreIncompleteToolCalls: true }),
+        ),
         tools: createTools(ctx),
         stopWhen: stepCountIs(6),
         // Al tocar "Frenar" el navegador corta el pedido, y con esto se corta también la llamada al modelo.
