@@ -2,30 +2,36 @@ import type { Shift } from "@/lib/domain/dates";
 import type { ShoppingPlan } from "@/lib/domain/shopping";
 import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
+/**
+ * Guarda una lista. Si cubre varios días va una fila por fecha, cada una con su
+ * predicción, para que el cierre de cualquiera de esos turnos la encuentre. Los
+ * insumos son de la compra completa: quedan una sola vez, en el primer día.
+ */
 export async function saveShoppingList(input: {
   conversationId: string | null;
-  targetDate: string;
-  shifts: Shift[];
-  forecast: Record<string, unknown>;
+  days: { date: string; shifts: Shift[]; forecast: Record<string, unknown> }[];
   plan: ShoppingPlan;
   ingredientIds: Record<string, string>;
 }): Promise<string> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("shopping_lists")
-    .insert({
-      restaurant_id: DEMO_RESTAURANT_ID,
-      conversation_id: input.conversationId,
-      target_date: input.targetDate,
-      shifts: input.shifts,
-      forecast: input.forecast,
-    })
-    .select("id")
-    .single();
+    .insert(
+      input.days.map((d) => ({
+        restaurant_id: DEMO_RESTAURANT_ID,
+        conversation_id: input.conversationId,
+        target_date: d.date,
+        shifts: d.shifts,
+        forecast: d.forecast,
+      })),
+    )
+    .select("id, target_date");
   if (error) throw error;
+  const listId = data.find((row) => row.target_date === input.days[0].date)?.id;
+  if (!listId) throw new Error("la base no devolvió la lista guardada");
 
   const items = [...input.plan.buy, ...input.plan.covered].map((i) => ({
-    shopping_list_id: data.id,
+    shopping_list_id: listId,
     ingredient_id: input.ingredientIds[i.ingredient],
     required_qty: i.withMargin,
     stock_qty: i.stock,
@@ -36,7 +42,7 @@ export async function saveShoppingList(input: {
     const res = await supabase.from("shopping_list_items").insert(items);
     if (res.error) throw res.error;
   }
-  return data.id;
+  return listId;
 }
 
 /** Última lista guardada para una fecha y turno, para el cierre del turno. */

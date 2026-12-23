@@ -1,7 +1,8 @@
+import { dayLabel, daysBetween } from "@/lib/domain/dates";
+
 // Formato de las tarjetas, sin React, para poder testearlo.
 
 const nf = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
-const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
 export function formatNumber(n: number): string {
   return nf.format(n);
@@ -18,11 +19,26 @@ export function byShift<T extends { shift: string }>(shifts: T[], value: (s: T) 
 
 /** "2026-12-25", "noche" → "Viernes 25/12, noche". */
 export function shiftLabel(date: string, shift?: string | string[]): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  const day = DAYS[d.getUTCDay()];
-  const label = `${day[0].toUpperCase()}${day.slice(1)} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+  const label = capitalize(dayLabel(date));
   const shifts = (Array.isArray(shift) ? shift : shift ? [shift] : []).map(shiftName);
   return shifts.length ? `${label}, ${shifts.join(" y ")}` : label;
+}
+
+type DayShifts = { date: string; shifts: string[] };
+
+/** Los turnos si son los mismos todos los días; si cambian, null y se muestran en cada día. */
+export function commonShifts(days: DayShifts[]): string[] | null {
+  return days.every((d) => d.shifts.join() === days[0].shifts.join()) ? days[0].shifts : null;
+}
+
+/** "Miércoles 23/12 al viernes 25/12, noche" si son días seguidos; si no, los nombra uno por uno. */
+export function daysLabel(days: DayShifts[]): string {
+  const dates = days.map((d) => d.date);
+  const last = dates[dates.length - 1];
+  const inARow = days.length > 2 && daysBetween(dates[0], last) === days.length - 1;
+  const label = capitalize(inARow ? `${dayLabel(dates[0])} al ${dayLabel(last)}` : listText(dates.map(dayLabel)));
+  const shifts = commonShifts(days);
+  return shifts ? `${label}, ${shifts.map(shiftName).join(" y ")}` : label;
 }
 
 export function capitalize(text: string): string {

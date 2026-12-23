@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import type { DaySummaryResult, SummaryResult } from "@/lib/closing";
+import type { Shift } from "@/lib/domain/dates";
 import type { GroupedSales } from "@/lib/domain/salesHistory";
 import type { DayForecastOutcome, ForecastOutcome } from "@/lib/forecast";
 import type { ShoppingListResult } from "@/lib/shoppingList";
 import type { SalesHistoryResult } from "@/lib/tools/getSalesHistory";
-import { buyLabel, byShift, capitalize, CONDITION_TEXT, factorText, formatNumber, formatQty, listText, periodLabel, shiftLabel, shiftName } from "./cardsUi";
+import { buyLabel, byShift, capitalize, commonShifts, CONDITION_TEXT, daysLabel, factorText, formatNumber, formatQty, listText, periodLabel, shiftLabel, shiftName } from "./cardsUi";
 
 type Ok<T> = Extract<T, { ok: true }>;
 
@@ -224,11 +225,23 @@ export function DayPlanCard({ data }: { data: Ok<DayForecastOutcome> }) {
   );
 }
 
-export function ShoppingCard({ data }: { data: Ok<ShoppingListResult> }) {
+/** Las listas de conversaciones viejas traen { date, shifts } en vez de days. */
+type OldShoppingList = Omit<Ok<ShoppingListResult>, "days"> & { days?: undefined; date: string; shifts: Shift[] };
+
+function withDays(data: Ok<ShoppingListResult> | OldShoppingList): Ok<ShoppingListResult> {
+  if (data.days) return data;
+  const { date, shifts, totalPizzas, prep } = data;
+  return { ...data, days: [{ date, shifts, label: "", totalPizzas, normalPizzas: totalPizzas, reasons: [], prep }] };
+}
+
+export function ShoppingCard({ data: saved }: { data: Ok<ShoppingListResult> | OldShoppingList }) {
+  const data = withDays(saved);
   const [got, setGot] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const pending = data.buy.filter((i) => !got[i.ingredient]).length;
-  const label = shiftLabel(data.date, data.shifts);
+  const { days } = data;
+  const several = days.length > 1;
+  const label = daysLabel(days);
 
   function copy() {
     const text = [`Compras para el ${label.toLowerCase()}`, ...data.buy.map((i) => `- ${i.ingredient}: ${buyLabel(i)}`)].join("\n");
@@ -280,7 +293,20 @@ export function ShoppingCard({ data }: { data: Ok<ShoppingListResult> }) {
       )}
       {data.covered.length > 0 && <p className="note">Alcanza con el stock: {data.covered.map((i) => i.ingredient.toLowerCase()).join(", ")}.</p>}
       <div className="what">
-        <h4>Para preparar antes del turno</h4>
+        {several && (
+          <>
+            <h4>Qué se espera cada día</h4>
+            <ul className="ver">
+              {days.map((d) => (
+                <li key={d.date}>
+                  {capitalize(d.label)}{commonShifts(days) ? "" : `, ${d.shifts.map(shiftName).join(" y ")}`}: {d.totalPizzas} pizzas{d.reasons.length > 0 && `, por ${listText(d.reasons)} (lo normal son ${d.normalPizzas})`}. Preparar{" "}
+                  {d.prep.doughBalls} bollos y {formatNumber(d.prep.sauceKg)} kg de salsa.
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <h4>{several ? "Para preparar en total" : "Para preparar antes del turno"}</h4>
         <p className="ver">
           {data.prep.doughBalls} bollos de masa y {formatNumber(data.prep.sauceKg)} kg de salsa. Incluye un margen del {Math.round(data.margin * 100)} %.
         </p>
@@ -292,7 +318,7 @@ export function ShoppingCard({ data }: { data: Ok<ShoppingListResult> }) {
       </div>
       <div className="end">
         <p className="ver" role="status">
-          <b>{data.buy.length === 0 ? "Tenés todo para el turno." : pending ? `Falta comprar ${pending} ${pending === 1 ? "insumo" : "insumos"}.` : "Ya está todo comprado."}</b>
+          <b>{data.buy.length === 0 ? several ? "Tenés todo para esos días." : "Tenés todo para el turno." : pending ? `Falta comprar ${pending} ${pending === 1 ? "insumo" : "insumos"}.` : "Ya está todo comprado."}</b>
           {copied ? ` ${copied}.` : ""}
         </p>
         {data.buy.length > 0 && (

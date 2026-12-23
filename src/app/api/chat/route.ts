@@ -90,8 +90,6 @@ export async function POST(req: Request) {
     return Response.json({ error: "El servidor no está bien configurado. Avisale a quien administra MuzzaBot." }, { status: 500 });
   }
 
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
-
   const ctx: ToolContext = { conversationId: id, runs: [] };
   const startedAt = Date.now();
   let titled: Promise<void> | undefined;
@@ -133,7 +131,7 @@ export async function POST(req: Request) {
 
       const result = streamText({
         model,
-        instructions: buildInstructions(today, products.map((p) => p.name), restaurant),
+        instructions: buildInstructions(new Date(), products.map((p) => p.name), restaurant),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
         tools: createTools(ctx),
         stopWhen: stepCountIs(6),

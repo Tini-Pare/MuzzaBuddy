@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { buyLabel, byShift, factorText, listText, packsLabel, periodLabel, shiftLabel, sourceLabel, sourceLinks } from "./cardsUi";
+import { buyLabel, byShift, daysLabel, factorText, listText, packsLabel, periodLabel, shiftLabel, sourceLabel, sourceLinks } from "./cardsUi";
 
 describe("formato de tarjetas", () => {
   it("arma la etiqueta del turno", () => {
     expect(shiftLabel("2026-12-25", "noche")).toBe("Viernes 25/12, noche");
     expect(shiftLabel("2026-12-23", ["mediodia", "noche"])).toBe("Miércoles 23/12, mediodía y noche");
+  });
+
+  it("arma la etiqueta de varios días", () => {
+    const day = (date: string, ...shifts: string[]) => ({ date: `2026-12-${date}`, shifts });
+    expect(daysLabel([day("23", "noche"), day("24", "noche"), day("25", "noche")])).toBe("Miércoles 23/12 al viernes 25/12, noche");
+    expect(daysLabel([day("23", "noche"), day("25", "noche"), day("27", "noche")])).toBe("Miércoles 23/12, viernes 25/12 y domingo 27/12, noche");
+    expect(daysLabel([day("23", "noche"), day("24", "mediodia", "noche")])).toBe("Miércoles 23/12 y jueves 24/12");
+    expect(daysLabel([day("25", "mediodia", "noche")])).toBe("Viernes 25/12, mediodía y noche");
   });
 
   it("muestra cada sitio consultado una sola vez", () => {
