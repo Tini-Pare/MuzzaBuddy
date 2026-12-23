@@ -5,7 +5,9 @@ import {
   friendlyError,
   inputHint,
   isComplete,
+  isUserScrollingUp,
   joinTexts,
+  nextScrollTop,
   readMetadata,
   splitWords,
   statusLabel,
@@ -119,5 +121,21 @@ describe("metadata y fuentes", () => {
 
   it("junta las fuentes sin repetir", () => {
     expect(collectSources([{ source: "a" }, { sources: ["a", "b"] }, undefined])).toEqual(["a", "b"]);
+  });
+});
+
+describe("seguir el final del chat", () => {
+  it("se acerca de a poco y llega justo", () => {
+    let [top, frames] = [0, 0];
+    for (; top < 500; frames++) top = nextScrollTop(top, 500 - top);
+    expect(top).toBe(500);
+    expect(frames).toBeGreaterThan(5);
+    expect(frames).toBeLessThan(60);
+  });
+
+  it("deja de seguir si la persona sube, no si se achicó el contenido", () => {
+    expect(isUserScrollingUp(400, 380, 20)).toBe(true);
+    expect(isUserScrollingUp(400, 420, 80)).toBe(false);
+    expect(isUserScrollingUp(400, 300, 0)).toBe(false);
   });
 });

@@ -137,3 +137,13 @@ const whenFormat = new Intl.DateTimeFormat("es-AR", {
 export function formatWhen(iso: string): string {
   return whenFormat.format(new Date(iso));
 }
+
+/** Posición siguiente al acercarse al final: un quinto de lo que falta, y al menos 2 píxeles para llegar. */
+export function nextScrollTop(top: number, distance: number): number {
+  return top + Math.min(distance, Math.max(2, distance / 5));
+}
+
+/** ¿La vista subió porque la movió la persona? Si quedó en el final, subió porque se achicó el contenido. */
+export function isUserScrollingUp(lastTop: number, top: number, distance: number): boolean {
+  return top < lastTop - 1 && distance > 1;
+}

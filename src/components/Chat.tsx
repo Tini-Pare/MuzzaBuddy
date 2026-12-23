@@ -53,6 +53,7 @@ import { Mascot } from "./Mascot";
 import { LookControls } from "./LookControls";
 import { MessageFoot } from "./MessageFoot";
 import { ToolTicks } from "./ToolTicks";
+import { useFollowEnd } from "./useFollowEnd";
 import "./forms.css";
 
 const SUGGESTIONS = [
@@ -112,7 +113,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   // Nombres recién cambiados: se ven al instante; si el servidor falla, vuelve el anterior.
   const [newTitles, setNewTitles] = useState<Readonly<Record<string, string>>>({});
   const newRef = useRef<HTMLAnchorElement>(null);
-  const logRef = useRef<HTMLDivElement>(null);
+  const [logRef, goToEnd] = useFollowEnd();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
 
@@ -128,17 +129,12 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
   const traced = visible.find((m) => m.id === tracedId) ?? visible.findLast((m) => m.role === "assistant") ?? null;
 
   // Al abrir una conversación o mostrar un aviso se va al final.
-  useEffect(() => {
-    const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [notice, leaving, preview, queued]);
+  useEffect(() => goToEnd(), [goToEnd, notice, leaving, preview, queued]);
 
-  // Al mandar un mensaje también, para que se vea. Después la vista queda quieta: la respuesta
-  // crece hacia abajo y se lee desde el principio.
+  // Al mandar un mensaje también, aunque se estuviera leyendo más arriba. De ahí en más la vista acompaña a la respuesta.
   useEffect(() => {
-    const log = logRef.current;
-    if (log && status === "submitted") log.scrollTop = log.scrollHeight;
-  }, [status]);
+    if (status === "submitted") goToEnd();
+  }, [goToEnd, status]);
 
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
