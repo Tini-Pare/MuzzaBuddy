@@ -41,6 +41,7 @@ import {
   friendlyError,
   inputHint,
   isComplete,
+  joinTexts,
   splitWords,
   statusLabel,
   stripBold,
@@ -590,7 +591,7 @@ function BotMessage({ message, done, failed, rating, onTrace }: BotMessageProps)
   // Solo se anima lo que se escribe en vivo: una conversación guardada aparece entera.
   const [live] = useState(!done);
   const tools = message.parts.filter(isToolUIPart);
-  const text = stripBold(message.parts.map((p) => (p.type === "text" ? p.text : "")).join(""));
+  const text = stripBold(joinTexts(message.parts.map((p) => (p.type === "text" ? p.text : ""))));
   const outputs = tools.flatMap((p) => (p.state === "output-available" ? [p.output] : []));
   const thinking = !done && !text && tools.length === 0;
   return (

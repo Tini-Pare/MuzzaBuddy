@@ -70,6 +70,16 @@ export function stripBold(text: string): string {
 }
 
 /**
+ * Une los textos de una respuesta. A veces el modelo manda el mismo texto dos veces seguidas:
+ * la copia no se muestra, tampoco mientras se está escribiendo (cuando es el comienzo del anterior).
+ */
+export function joinTexts(texts: string[]): string {
+  const kept: string[] = [];
+  for (const text of texts) if (text.trim() && !kept.some((k) => k.trim().startsWith(text.trim()))) kept.push(text);
+  return kept.join("\n\n");
+}
+
+/**
  * Parte el texto en palabras, cada una con los espacios que la siguen. Mientras la respuesta
  * crece, las palabras anteriores conservan su posición y solo se agregan al final.
  */

@@ -5,6 +5,7 @@ import {
   friendlyError,
   inputHint,
   isComplete,
+  joinTexts,
   readMetadata,
   splitWords,
   statusLabel,
@@ -66,6 +67,18 @@ describe("friendlyError", () => {
   it("no muestra HTML ni mensajes en inglés del SDK", () => {
     expect(friendlyError(new Error("<html>500</html>"))).toMatch(/probá de nuevo/);
     expect(friendlyError(new Error("Failed to fetch the chat response."))).toMatch(/probá de nuevo/);
+  });
+});
+
+describe("joinTexts", () => {
+  it("no repite un texto que el modelo mandó dos veces, ni mientras se escribe", () => {
+    expect(joinTexts(["No calculo cadetes.", "No calculo cadetes."])).toBe("No calculo cadetes.");
+    expect(joinTexts(["No calculo cadetes.", "No calc"])).toBe("No calculo cadetes.");
+  });
+
+  it("separa dos textos distintos y saltea los vacíos", () => {
+    expect(joinTexts(["Lo reviso.", "", "Son 448 pizzas."])).toBe("Lo reviso.\n\nSon 448 pizzas.");
+    expect(joinTexts([])).toBe("");
   });
 });
 
