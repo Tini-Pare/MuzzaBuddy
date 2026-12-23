@@ -5,6 +5,8 @@ import { MAX_TITLE_CHARS } from "@/lib/chatLimits";
 import "./ConversationMenu.css";
 
 const MENU_WIDTH = 136;
+/** Lo que dura la salida de las ventanas (`dialog` en globals.css). */
+const FADE_OUT_MS = 200;
 
 type Props = {
   title: string;
@@ -72,6 +74,12 @@ export function ConversationMenu({ title, disabled, onDelete, onRename }: Props)
     }
     renameRef.current?.close();
     if (next !== title) onRename(next);
+  }
+
+  function confirmDelete() {
+    dialogRef.current?.close();
+    // Esta ventana desaparece junto con la conversación: se espera a que termine su fundido.
+    setTimeout(onDelete, FADE_OUT_MS);
   }
 
   return (
@@ -156,15 +164,7 @@ export function ConversationMenu({ title, disabled, onDelete, onRename }: Props)
           <button type="button" onClick={() => dialogRef.current?.close()}>
             Cancelar
           </button>
-          <button
-            type="button"
-            className="danger"
-            disabled={disabled}
-            onClick={() => {
-              dialogRef.current?.close();
-              onDelete();
-            }}
-          >
+          <button type="button" className="danger" disabled={disabled} onClick={confirmDelete}>
             Eliminar
           </button>
         </div>

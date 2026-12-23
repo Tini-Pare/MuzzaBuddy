@@ -2038,6 +2038,51 @@ pre {
   }
 }
 
+/* Todas las ventanas entran y salen con un fundido. display y overlay las mantienen
+   visibles, con su fondo, hasta que termina la salida. */
+dialog,
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out,
+    display 0.2s allow-discrete,
+    overlay 0.2s allow-discrete;
+}
+
+dialog {
+  transform: translateY(10px) scale(0.98);
+}
+
+/* Mientras se va ya no recibe clics: evita guardar o eliminar dos veces */
+dialog:not([open]) {
+  pointer-events: none;
+}
+
+dialog[open],
+dialog[open]::backdrop {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.28s;
+}
+
+@starting-style {
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+
+  dialog[open] {
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog::backdrop {
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Esqueleto de carga: siluetas en el lugar de lo que está por llegar */
 .sk {
   display: block;
