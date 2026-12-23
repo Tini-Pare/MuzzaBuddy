@@ -8,6 +8,7 @@ import { formatNumber } from "./cardsUi";
 import "./forms.css";
 import type { DialogHandle } from "./dialogHandle";
 import { postJson } from "./postJson";
+import { SuccessNotice } from "./SuccessNotice";
 
 const COLUMNS = [
   ["fecha", "El día del turno", "18/12/2026"],
@@ -78,7 +79,7 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
   return (
     <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId}>
       <div className="stack fields" aria-busy={busy}>
-        <h2 id={titleId}>{step.name === "done" ? "Ventas guardadas" : "Importar ventas"}</h2>
+        {step.name !== "done" && <h2 id={titleId}>Importar ventas</h2>}
 
         {step.name === "guide" && (
           <>
@@ -212,22 +213,28 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
         )}
 
         {step.name === "done" && (
-          <>
-            <p role="status">
-              Guardé {step.result.summary.shiftsCount === 1 ? "1 turno" : `${step.result.summary.shiftsCount} turnos`}{" "}
-              con {formatNumber(step.result.summary.totalPizzas)} pizzas. Las próximas predicciones ya los usan.
-            </p>
+          <SuccessNotice
+            titleId={titleId}
+            title="Ventas guardadas"
+            stats={[
+              [
+                formatNumber(step.result.summary.shiftsCount),
+                step.result.summary.shiftsCount === 1 ? "turno" : "turnos",
+              ],
+              [
+                formatNumber(step.result.summary.totalPizzas),
+                step.result.summary.totalPizzas === 1 ? "pizza" : "pizzas",
+              ],
+            ]}
+            onClose={close}
+          >
+            <p>Las próximas predicciones ya usan estas ventas.</p>
             {step.result.warnings.map((w) => (
               <p key={w} className="help">
                 {w}
               </p>
             ))}
-            <div className="actions">
-              <button type="button" className="save" onClick={close}>
-                Listo
-              </button>
-            </div>
-          </>
+          </SuccessNotice>
         )}
       </div>
     </dialog>

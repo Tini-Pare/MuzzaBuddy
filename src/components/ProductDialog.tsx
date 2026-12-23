@@ -6,6 +6,7 @@ import type { BaseUnit } from "@/lib/domain/units";
 import "./forms.css";
 import type { DialogHandle } from "./dialogHandle";
 import { postJson } from "./postJson";
+import { SuccessNotice } from "./SuccessNotice";
 
 type Ingredient = { id: string; name: string; unit: BaseUnit };
 type Item = { key: number; ingredientId: string; newName: string; newUnit: BaseUnit; amount: string };
@@ -85,18 +86,12 @@ export function ProductDialog({ ref }: { ref: Ref<DialogHandle> }) {
   return (
     <dialog ref={dialogRef} className="sheet" aria-labelledby={titleId}>
       {saved ? (
-        <div className="stack">
-          <h2 id={titleId}>{saved} ya está en la carta</h2>
-          <p role="status">
+        <SuccessNotice titleId={titleId} title={`${saved} ya está en la carta`} onClose={close}>
+          <p>
             Cargá sus ventas en el chat o con “Importar ventas”. Con las primeras ya lo empiezo a predecir y a sumar en
             las compras.
           </p>
-          <div className="actions">
-            <button type="button" className="save" onClick={close}>
-              Listo
-            </button>
-          </div>
-        </div>
+        </SuccessNotice>
       ) : (
         <form className="fields" onSubmit={onSubmit}>
           <h2 id={titleId}>Nuevo producto</h2>
