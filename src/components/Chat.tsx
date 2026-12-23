@@ -19,7 +19,7 @@ import {
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
 import { isStopped, markStopped, maySaved } from "@/lib/stopped";
 import { AccountMenu } from "./AccountMenu";
-import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, SummaryCard } from "./cards";
+import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, StockCard, SummaryCard } from "./cards";
 import { MessagesSkeleton } from "./ChatSkeleton";
 import {
   flushBought,
@@ -726,6 +726,7 @@ function ToolCard({ name, part, conversationId, message, done }: ToolCardProps) 
         onBought={onBought}
       />
     );
+  if (name === "getStock") return <StockCard data={output as Parameters<typeof StockCard>[0]["data"]} />;
   if (name === "getSalesHistory") return <HistoryCard data={output as Parameters<typeof HistoryCard>[0]["data"]} />;
   if (name === "getDailySummary" && wholeDay)
     return <DaySummaryCard data={output as Parameters<typeof DaySummaryCard>[0]["data"]} />;

@@ -6,6 +6,7 @@ import { getForecast } from "./getForecast";
 import { getHolidays } from "./getHolidays";
 import { getMatches } from "./getMatches";
 import { getSalesHistory } from "./getSalesHistory";
+import { getStock } from "./getStock";
 import { predictDemand } from "./predictDemand";
 import { withRunLog } from "./runLog";
 import { saveShiftSales } from "./saveShiftSales";
@@ -21,6 +22,7 @@ export function createTools(ctx: ToolContext) {
     getHolidays,
     getMatches,
     predictDemand,
+    getStock,
     updateStock,
     buildShoppingList: makeBuildShoppingList(ctx),
     saveShiftSales,

@@ -1462,6 +1462,12 @@ textarea::placeholder {
   transition: opacity 0.3s;
 }
 
+/* Sin la columna para tildar */
+.shop.read > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 18px;
+}
+
 .shop .ok .nm,
 .shop .ok .q {
   color: var(--mut);

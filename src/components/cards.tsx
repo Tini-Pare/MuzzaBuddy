@@ -7,6 +7,7 @@ import type { GroupedSales } from "@/lib/domain/salesHistory";
 import type { DayForecastOutcome, ForecastOutcome } from "@/lib/forecast";
 import type { ShoppingListResult } from "@/lib/shoppingList";
 import type { SalesHistoryResult } from "@/lib/tools/getSalesHistory";
+import type { StockListResult } from "@/lib/tools/getStock";
 import {
   buyLabel,
   byShift,
@@ -433,6 +434,30 @@ export function ShoppingCard({ data: saved, bought, ready, onBought }: ShoppingC
           </button>
         )}
       </div>
+    </section>
+  );
+}
+
+/** El stock cargado. Es para mirar: se cambia contándolo en el chat o desde "Administrador". */
+export function StockCard({ data }: { data: Ok<StockListResult> }) {
+  return (
+    <section className="card" aria-label="Stock">
+      <div className="top">
+        <h3>Stock</h3>
+        <span>{data.items.length === 1 ? "1 insumo" : `${data.items.length} insumos`}</span>
+      </div>
+      <div className="shop read">
+        {data.items.map((i) => (
+          <div key={i.ingredient}>
+            <span className="nm">
+              {i.ingredient}
+              <small>{i.countedOn ? `Contado el ${i.countedOn}` : "Todavía no se contó"}</small>
+            </span>
+            <b className="q">{formatQty(i.quantity, i.unit)}</b>
+          </div>
+        ))}
+      </div>
+      <p className="note">{data.note}</p>
     </section>
   );
 }

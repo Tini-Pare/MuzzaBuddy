@@ -11,6 +11,7 @@ const TOOL_LABELS: Record<string, string> = {
   getMatches: "Partidos",
   predictDemand: "Demanda",
   buildShoppingList: "Compras",
+  getStock: "Stock",
   updateStock: "Stock",
   saveShiftSales: "Ventas",
   getDailySummary: "Resumen",
