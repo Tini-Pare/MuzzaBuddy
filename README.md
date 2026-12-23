@@ -71,6 +71,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] `buildShoppingList` recalcula la demanda y la multiplica por las recetas.
 - [x] Suma un margen (10 % por defecto, configurable), resta el stock y redondea a la unidad de compra.
 - [x] Lo que alcanza con el stock no se compra, pero se informa.
+- [x] Sirve para varios días, seguidos o salteados ("los próximos 3 días", "solo las noches de esta semana", hasta 7 por lista). El modelo decide qué días y turnos cubrir; el código predice cada uno con su clima, feriados y partidos, y devuelve una sola lista. Los turnos de hoy que ya terminaron no se cuentan.
 - [x] Si preguntan "¿me alcanza la harina para mañana?", el veredicto lo calcula el código (`stockAnswer`), no el modelo.
 - [x] Devuelve la preparación: bollos de masa y kg de salsa.
 - [x] El resultado se valida con Zod y se muestra como tarjeta con casillas para tildar y un botón para copiar.
@@ -245,7 +246,7 @@ supabase/                     migraciones y seed
 | `recipe_items` | cuánto de cada insumo lleva cada sabor |
 | `shift_history` | un turno por fila: pedidos, clima, feriado y partido |
 | `shift_product_sales` | unidades vendidas por sabor en cada turno |
-| `shopping_lists` / `shopping_list_items` | cada lista generada, con la predicción que la originó |
+| `shopping_lists` / `shopping_list_items` | cada lista generada, con la predicción que la originó. Si cubre varios días hay una fila por fecha, para poder cerrar cualquiera de esos turnos |
 | `conversations` / `messages` | el chat, en el formato del AI SDK |
 | `message_feedback` | una calificación por mensaje |
 | `tool_runs` | cada llamada a una tool: argumentos, resultado, estado y duración |
@@ -279,7 +280,7 @@ El modelo interpreta la intención, elige las tools y redacta. Los números los 
   1. **Base:** promedio de los últimos 8 turnos "normales" (sin lluvia, frío, feriado ni partido) del mismo día de la semana y turno.
   2. **Factor por condición y por sabor:** ventas en los turnos que tuvieron solo esa condición, divididas por la base de esos mismos turnos. Si hay menos de 3 turnos con esa condición, el factor es 1 y el bot lo avisa.
   3. **Predicción** = base × factores de las condiciones del día.
-- **Lista de compras** (`domain/shopping.ts`): pizzas por sabor × receta, sumado por insumo, × (1 + margen), menos stock, redondeado hacia arriba a la unidad de compra.
+- **Lista de compras** (`domain/shopping.ts`): pizzas por sabor × receta, sumado por insumo, × (1 + margen), menos stock, redondeado hacia arriba a la unidad de compra. Si cubre varios días, primero se suman las pizzas: el stock se descuenta una sola vez y se redondea sobre el total, no por día.
 - **Partido importante** (`domain/matches.ts`): Selección, Superclásico o final es importancia alta; otro partido de Boca o River es media. Solo la alta cuenta para la predicción.
 - **Nombres y unidades** (`domain/names.ts`, `domain/units.ts`): "muzzas", "napo" o "morrones" se asocian por código, no por el modelo.
 
@@ -369,7 +370,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 207 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 229 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 intentos por minuto en `/api/login` y `/api/password`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
