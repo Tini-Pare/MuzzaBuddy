@@ -71,6 +71,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] `buildShoppingList` recalcula la demanda y la multiplica por las recetas.
 - [x] Suma un margen (10 % por defecto, configurable), resta el stock y redondea a la unidad de compra.
 - [x] Lo que alcanza con el stock no se compra, pero se informa.
+- [x] Si preguntan "¿me alcanza la harina para mañana?", el veredicto lo calcula el código (`stockAnswer`), no el modelo.
 - [x] Devuelve la preparación: bollos de masa y kg de salsa.
 - [x] El resultado se valida con Zod y se muestra como tarjeta con casillas para tildar y un botón para copiar.
 - [x] La lista se guarda para compararla al cierre.

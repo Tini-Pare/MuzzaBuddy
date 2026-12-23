@@ -1,12 +1,14 @@
 import { loadIngredients, loadRecipes } from "@/lib/data/inventory";
 import { saveShoppingList } from "@/lib/data/shoppingStore";
 import type { Shift } from "@/lib/domain/dates";
-import { buildShoppingPlan, DEFAULT_MARGIN, sumPizzas, type ShoppingPlan } from "@/lib/domain/shopping";
+import { buildShoppingPlan, DEFAULT_MARGIN, stockAnswer, sumPizzas, type ShoppingPlan } from "@/lib/domain/shopping";
 import { forecastShift } from "@/lib/forecast";
 
 export type ShoppingListResult =
   | ({
       ok: true;
+      /** Respuesta a "¿me alcanza X?", solo si preguntaron por un insumo. */
+      stockAnswer?: string;
       date: string;
       shifts: Shift[];
       pizzasByFlavor: Record<string, number>;
@@ -26,6 +28,7 @@ export async function shoppingList(
   shifts: Shift[],
   margin = DEFAULT_MARGIN,
   conversationId: string | null = null,
+  ingredient?: string,
 ): Promise<ShoppingListResult> {
   const forecasts = await Promise.all(shifts.map((s) => forecastShift(date, s)));
   const failed = forecasts.find((f) => !f.ok);
@@ -63,6 +66,7 @@ export async function shoppingList(
 
   return {
     ok: true,
+    ...(ingredient ? { stockAnswer: stockAnswer(plan, ingredient) } : {}),
     date,
     shifts,
     pizzasByFlavor,

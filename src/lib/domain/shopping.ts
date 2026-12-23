@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INGREDIENT_ALIASES, matchName } from "./names";
 import type { BaseUnit } from "./units";
 
 // Lista de compras y preparación, toda en código:
@@ -95,6 +96,24 @@ export function buildShoppingPlan(
       sauceKg: ceilTo((required[SAUCE_INGREDIENT] ?? 0) * (1 + margin), "kg"),
     },
   });
+}
+
+/**
+ * Contesta "¿me alcanza la harina?" con una frase ya armada: comparar el stock
+ * con lo previsto es una cuenta, así que la hace el código y no el modelo.
+ */
+export function stockAnswer(plan: ShoppingPlan, input: string): string {
+  const items = [...plan.buy, ...plan.covered];
+  const name = matchName(input, items.map((i) => i.ingredient), INGREDIENT_ALIASES);
+  const item = items.find((i) => i.ingredient === name);
+  if (!item) return `No puedo decir si alcanza: "${input}" no figura en las recetas de lo que se espera vender.`;
+
+  const qty = (x: number) => `${(item.unit === "unidad" ? Math.ceil(x - 1e-9) : x).toLocaleString("es-AR")} ${item.unit === "unidad" ? "unidades" : item.unit}`;
+  const verdict = item.toBuy === 0 ? "Alcanza" : item.stock >= item.required ? "Alcanza justo, sin margen" : "No alcanza";
+  const need = `${item.ingredient}: se estima usar ${qty(item.withMargin)} (con ${Math.round(plan.margin * 100)} % de margen) y hay ${qty(item.stock)}.`;
+  const packs = item.packs && item.packLabel ? ` (${item.packs} × ${item.packLabel})` : "";
+  const buy = item.toBuy > 0 ? ` Conviene comprar ${qty(item.toBuy)}${packs}.` : "";
+  return `${verdict}. ${need}${buy}`;
 }
 
 /** Suma las pizzas por sabor de varios turnos. */

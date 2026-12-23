@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildShoppingPlan, sumPizzas } from "./shopping";
+import { buildShoppingPlan, stockAnswer, sumPizzas } from "./shopping";
 
 const recipes = {
   Muzzarella: { Harina: 0.25, "Salsa de tomate": 0.12, Muzzarella: 0.35, Cajas: 1 },
@@ -42,6 +42,26 @@ describe("buildShoppingPlan", () => {
   it("calcula la preparación: bollos y salsa", () => {
     expect(plan.prep).toEqual({ doughBalls: 88, sauceKg: 8 });
     expect(plan.totalPizzas).toBe(80);
+  });
+});
+
+describe("stockAnswer", () => {
+  // harina: 80 pizzas × 0,25 = 20 kg, 22 con margen
+  const answer = (stock: number, input = "harina") =>
+    stockAnswer(buildShoppingPlan({ Muzzarella: 60, Fugazzeta: 20 }, recipes, [{ ...ingredients[0], stock }], 0.1), input);
+
+  it("dice si alcanza, si alcanza sin el margen o si no alcanza", () => {
+    expect(answer(22)).toBe("Alcanza. Harina: se estima usar 22 kg (con 10 % de margen) y hay 22 kg.");
+    expect(answer(21)).toMatch(/^Alcanza justo, sin margen\. .* Conviene comprar 25 kg \(1 × bolsa de 25 kg\)\.$/);
+    expect(answer(19)).toMatch(/^No alcanza\. /);
+  });
+
+  it("entiende el insumo aunque esté mal escrito", () => {
+    expect(stockAnswer(buildShoppingPlan({ Muzzarella: 60 }, recipes, ingredients), "muzzarela")).toMatch(/^Alcanza\. Muzzarella:/);
+  });
+
+  it("si el insumo no está en las recetas, no dice si alcanza", () => {
+    expect(answer(22, "orégano")).toContain('"orégano" no figura en las recetas');
   });
 });
 
