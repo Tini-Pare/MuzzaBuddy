@@ -18,7 +18,7 @@ export const IngredientLine = z.object({
   planned: z.number().nonnegative(),
   used: z.number().nonnegative(),
   diff: z.number(),
-  status: z.enum(["sobró", "faltó", "justo"]),
+  status: z.enum(["sobrante estimado", "faltante estimado", "justo"]),
 });
 
 export const DailySummary = z.object({
@@ -50,7 +50,12 @@ function productLine(product: string, predicted: number, sold: number) {
 
 function ingredientLine(ingredient: string, unit: "kg" | "l" | "unidad", planned: number, used: number) {
   const diff = planned - used; // > 0: se preparó para más de lo que se usó
-  const status = Math.abs(diff) <= TOLERANCE * Math.max(planned, used) ? "justo" : diff > 0 ? "sobró" : "faltó";
+  const status =
+    Math.abs(diff) <= TOLERANCE * Math.max(planned, used)
+      ? "justo"
+      : diff > 0
+        ? "sobrante estimado"
+        : "faltante estimado";
   return { ingredient, unit, planned: round2(planned), used: round2(used), diff: round2(diff), status };
 }
 

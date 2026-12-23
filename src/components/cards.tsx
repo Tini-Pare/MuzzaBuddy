@@ -449,10 +449,11 @@ function IngredientDiffs({ ingredients }: { ingredients: SummaryData["ingredient
       <ul className="ver">
         {off.map((i) => (
           <li key={i.ingredient}>
-            {i.ingredient}: {i.status} {formatQty(Math.abs(i.diff), i.unit)}
+            {i.ingredient}: {i.diff > 0 ? "sobrante" : "faltante"} estimado de {formatQty(Math.abs(i.diff), i.unit)}
           </li>
         ))}
       </ul>
+      <p className="note">Es lo previsto menos lo vendido, según las recetas. No es stock contado.</p>
     </div>
   );
 }

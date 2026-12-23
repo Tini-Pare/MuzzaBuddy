@@ -30,7 +30,7 @@ describe("buildDailySummary", () => {
   it("marca qué insumos faltaron", () => {
     if (!result.success) return;
     const tomate = result.data.ingredients.find((i) => i.ingredient === "Tomate");
-    expect(tomate).toMatchObject({ planned: 3, used: 4.5, diff: -1.5, status: "faltó" });
+    expect(tomate).toMatchObject({ planned: 3, used: 4.5, diff: -1.5, status: "faltante estimado" });
   });
 
   it("un sabor no previsto aparece con diferencia sin porcentaje", () => {
@@ -66,7 +66,7 @@ describe("buildDaySummary", () => {
     expect(day.data.ingredients.find((i) => i.ingredient === "Tomate")).toMatchObject({
       planned: 4.5,
       used: 5.25,
-      status: "faltó",
+      status: "faltante estimado",
     });
   });
 });

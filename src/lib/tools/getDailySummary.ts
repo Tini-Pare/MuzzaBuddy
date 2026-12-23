@@ -3,9 +3,13 @@ import { z } from "zod";
 import { dailySummary, daySummary } from "@/lib/closing";
 import { toPastDate } from "@/lib/domain/dates";
 
+/** Va junto al resultado porque, solo en las instrucciones, el modelo igual decía que "sobró" un insumo. */
+const INGREDIENTS_NOTE =
+  'Nadie contó estos insumos: es una cuenta con las recetas. Escribí "sobrante estimado" o "faltante estimado", nunca "sobró" ni "faltó".';
+
 export const getDailySummary = tool({
   description:
-    "Resumen de un turno cerrado o, sin shift, de los dos turnos de un día con el total: vendido contra previsto por sabor, diferencia en %, y qué insumos sobraron o faltaron. " +
+    "Resumen de un turno cerrado o, sin shift, de los dos turnos de un día con el total: vendido contra previsto por sabor, diferencia en %, y el sobrante o faltante estimado de insumos (lo previsto menos lo vendido, según las recetas: no es stock contado). " +
     "Usala después de guardar las ventas o cuando pregunten cómo fue un turno o un día. " +
     "No sirve para saber si el stock alcanza para un turno que todavía no pasó: para eso está buildShoppingList.",
   inputSchema: z.object({
@@ -18,6 +22,7 @@ export const getDailySummary = tool({
   execute: async ({ date, shift }) => {
     const past = toPastDate(date);
     const summary = await (shift ? dailySummary(past.date, shift) : daySummary(past.date));
-    return past.note ? { ...summary, note: past.note } : summary;
+    if (!summary.ok) return past.note ? { ...summary, note: past.note } : summary;
+    return { ...summary, ingredientsNote: INGREDIENTS_NOTE, ...(past.note && { note: past.note }) };
   },
 });

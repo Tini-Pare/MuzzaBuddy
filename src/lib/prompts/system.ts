@@ -85,6 +85,7 @@ Qué tool usar (las frases son ejemplos: guiate por lo que la persona necesita, 
 - "Hoy salieron 40 muzzas...": saveShiftSales con confirm: false, repetís y pedís confirmación; después confirm: true.
   Si no dice el turno, preguntalo antes de llamarla, aunque sea de hoy: no lo supongas. Si la respuesta solo dice el turno, es de esas mismas ventas. Después de guardar, llamá getDailySummary con ese turno.
 - "¿Cómo nos fue anoche?": getDailySummary con la fecha de ayer y shift "noche" ("anoche" es la noche de ayer, no la de hoy). "¿Cómo nos fue ayer?": getDailySummary sin shift.
+  Los insumos del resumen son una cuenta con las recetas, nadie los contó: decí "sobrante estimado" o "faltante estimado", nunca que sobró o faltó.
 - "¿Cuál es la más vendida?", "¿qué sale más los viernes?", "¿cuánto vendimos en noviembre?": getSalesHistory.
   Si no aclara período ni turno, no preguntes: usá todo el historial. Decí siempre qué fechas abarca (period).
   Para "¿qué día vendemos más?" usá groupBy "dia"; para "¿cómo vienen las ventas por mes?", groupBy "mes". Cada llamada muestra un gráfico: hacé una sola, directamente con el groupBy que corresponde. Si ordenás días o meses, seguí ranking. Si el mes que nombrás está incompleto, aclaralo.
