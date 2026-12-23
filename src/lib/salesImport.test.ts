@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearHolidayCache } from "./clients/nagerDate";
-import { importSales } from "./salesImport";
+import { importSales, lastLoad } from "./salesImport";
 
 const TODAY = "2026-12-23";
 const saveShifts = vi.fn();
 const loadStoredShifts = vi.fn();
 const clearHistoryCache = vi.fn();
+const loadIngredients = vi.fn();
 vi.mock("@/lib/data/sales", () => ({
   loadProducts: async () => [
     { id: "p1", name: "Muzzarella" },
     { id: "p2", name: "Napolitana" },
   ],
+  loadLastSales: async () => ({ date: "2026-12-20", shift: "noche", loadedAt: "2026-12-22T18:30:00Z" }),
   loadStoredShifts: (...a: unknown[]) => loadStoredShifts(...a),
   saveShifts: (...a: unknown[]) => saveShifts(...a),
 }));
@@ -23,7 +25,7 @@ vi.mock("@/lib/data/restaurant", () => ({
   }),
 }));
 vi.mock("@/lib/data/history", () => ({ clearHistoryCache: () => clearHistoryCache() }));
-vi.mock("@/lib/data/inventory", () => ({}));
+vi.mock("@/lib/data/inventory", () => ({ loadIngredients: () => loadIngredients() }));
 vi.mock("@/lib/data/shoppingStore", () => ({}));
 
 /** Todas las horas entre las fechas pedidas, a 10 °C y con 1 mm por hora. */
@@ -151,5 +153,24 @@ describe("importSales", () => {
     const result = await importSales(csv("2026-12-09,noche,muzza,10", "2026-12-09,noche,sushi,10"), true, TODAY);
     expect(result).toMatchObject({ ok: false, errors: [{ lines: [3] }] });
     expect(saveShifts).not.toHaveBeenCalled();
+  });
+});
+
+describe("lastLoad", () => {
+  it("dice hasta cuándo hay ventas y cuál fue el conteo de stock más nuevo", async () => {
+    loadIngredients.mockResolvedValue([
+      { stockCountedAt: "2026-12-22T10:00:00Z" },
+      { stockCountedAt: null },
+      { stockCountedAt: "2026-12-21T10:00:00Z" },
+    ]);
+    expect(await lastLoad()).toEqual({
+      sales: { date: "2026-12-20", shift: "noche", loadedAt: "2026-12-22T18:30:00Z" },
+      stockCountedAt: "2026-12-22T10:00:00Z",
+    });
+  });
+
+  it("sin ningún conteo no inventa una fecha", async () => {
+    loadIngredients.mockResolvedValue([{ stockCountedAt: null }]);
+    expect((await lastLoad()).stockCountedAt).toBeNull();
   });
 });

@@ -38,6 +38,7 @@ import {
 import {
   checkInput,
   collectSources,
+  formatWhen,
   friendlyError,
   inputHint,
   isComplete,
@@ -528,18 +529,6 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
       />
     </div>
   );
-}
-
-const whenFormat = new Intl.DateTimeFormat("es-AR", {
-  day: "numeric",
-  month: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "America/Argentina/Buenos_Aires",
-});
-
-function formatWhen(iso: string) {
-  return whenFormat.format(new Date(iso));
 }
 
 function UserMessage({ message }: { message: UIMessage }) {

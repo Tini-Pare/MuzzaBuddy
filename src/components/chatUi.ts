@@ -124,3 +124,16 @@ export function collectSources(outputs: unknown[]): string[] {
   }
   return [...new Set(all)];
 }
+
+const whenFormat = new Intl.DateTimeFormat("es-AR", {
+  day: "numeric",
+  month: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Argentina/Buenos_Aires",
+});
+
+/** Día y hora de Buenos Aires de un momento guardado en UTC. */
+export function formatWhen(iso: string): string {
+  return whenFormat.format(new Date(iso));
+}

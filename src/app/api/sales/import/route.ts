@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_CSV_CHARS } from "@/lib/domain/salesCsv";
-import { importSales } from "@/lib/salesImport";
+import { importSales, lastLoad } from "@/lib/salesImport";
 import { denyWithoutSession } from "@/lib/session";
 
 export const maxDuration = 30;
@@ -9,6 +9,18 @@ const BodySchema = z.object({
   csv: z.string().min(1).max(MAX_CSV_CHARS),
   confirm: z.boolean(),
 });
+
+/** Hasta cuándo hay ventas y cuándo se cargaron. Se muestra antes de elegir el archivo. */
+export async function GET(req: Request) {
+  const denied = denyWithoutSession(req);
+  if (denied) return denied;
+  try {
+    return Response.json(await lastLoad(), { headers: { "Cache-Control": "no-store" } });
+  } catch (err) {
+    console.error("[sales/import] no se pudo leer la última carga", err);
+    return Response.json({ error: "No pude leer cuándo fue la última carga." }, { status: 500 });
+  }
+}
 
 /** Con confirm: false devuelve la vista previa; con confirm: true guarda. */
 export async function POST(req: Request) {

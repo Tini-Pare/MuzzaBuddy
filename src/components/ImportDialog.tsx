@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useImperativeHandle, useRef, useState, type ChangeEvent, type Ref } from "react";
-import { SHIFT_NAMES } from "@/lib/domain/dates";
+import { dayLabel, SHIFT_NAMES } from "@/lib/domain/dates";
 import { CSV_TEMPLATE, decodeCsv, MAX_CSV_CHARS, type CsvError } from "@/lib/domain/salesCsv";
-import type { ImportResult } from "@/lib/salesImport";
+import type { ImportResult, LastLoad } from "@/lib/salesImport";
 import { formatNumber } from "./cardsUi";
+import { formatWhen } from "./chatUi";
 import "./forms.css";
 import type { DialogHandle } from "./dialogHandle";
 import { postJson } from "./postJson";
@@ -34,17 +35,64 @@ function linesText(lines: number[]) {
   return `Fila${lines.length > 1 ? "s" : ""} ${lines.slice(0, MAX_LINES).join(", ")}${more}: `;
 }
 
+/** Hasta cuándo hay ventas y cuándo se cargaron, para no subir dos veces lo mismo. */
+function LastLoadNotice({ last }: { last: LastLoad | "loading" | "failed" }) {
+  if (last === "failed")
+    return (
+      <p className="warn" role="status">
+        No pude leer cuándo fue la última carga. Podés importar igual: antes de guardar te digo qué turnos ya estaban.
+      </p>
+    );
+  const ready = last !== "loading";
+  const sales = ready ? last.sales : null;
+  const counted = ready ? last.stockCountedAt : null;
+  return (
+    <div className="last" role="status" aria-busy={!ready}>
+      <div>
+        <small>Ventas cargadas hasta</small>
+        {ready ? (
+          <p className="soft-in">
+            <b>{sales ? `${dayLabel(sales.date)}, ${SHIFT_NAMES[sales.shift]}` : "Todavía no hay ventas"}</b>
+            {sales && <small>Última carga: {formatWhen(sales.loadedAt)}</small>}
+          </p>
+        ) : (
+          <i className="sk" />
+        )}
+      </div>
+      <div>
+        <small>Último conteo de stock</small>
+        {ready ? (
+          <p className="soft-in">
+            <b>{counted ? formatWhen(counted) : "Todavía no se contó"}</b>
+            <small>Importar ventas no lo cambia</small>
+          </p>
+        ) : (
+          <i className="sk" />
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** "Importar ventas": guía del archivo, vista previa y confirmación. */
 export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<Step>({ name: "guide" });
   const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<LastLoad | "loading" | "failed">("loading");
 
   useImperativeHandle(ref, () => ({
-    open() {
+    async open() {
       setStep({ name: "guide" });
+      setLast("loading");
       dialogRef.current?.showModal();
+      try {
+        const res = await fetch("/api/sales/import");
+        setLast(res.ok ? ((await res.json()) as LastLoad) : "failed");
+      } catch {
+        setLast("failed");
+      }
     },
   }));
 
@@ -83,6 +131,7 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
 
         {step.name === "guide" && (
           <>
+            <LastLoadNotice last={last} />
             <p className="help">
               Subí un archivo CSV con una fila por producto y turno. En Excel o Google Sheets se guarda con Archivo →
               Descargar o Guardar como → CSV.
@@ -187,7 +236,9 @@ export function ImportDialog({ ref }: { ref: Ref<DialogHandle> }) {
                 Ojo:{" "}
                 {step.result.summary.replaced.length === 1
                   ? "1 turno ya estaba cargado y se reemplaza"
-                  : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`}{" "}
+                  : step.result.summary.replaced.length === step.result.summary.shiftsCount
+                    ? "todos los turnos de este archivo ya estaban cargados y se reemplazan"
+                    : `${step.result.summary.replaced.length} turnos ya estaban cargados y se reemplazan`}{" "}
                 (
                 {step.result.summary.replaced
                   .slice(0, 3)

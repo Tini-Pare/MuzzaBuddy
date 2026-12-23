@@ -526,6 +526,38 @@ nav .sheet :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* Última carga, arriba de "Importar ventas" */
+.sheet .last {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sheet .last > div {
+  min-height: 92px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.sheet .last small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sheet .last b {
+  display: block;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.sheet .last .sk {
+  margin-top: 6px;
+}
+
 /* Lo que aparece dentro de una ventana ya abierta entra con el mismo fundido que ella */
 .soft-in,
 .sheet .item {
@@ -626,6 +658,11 @@ nav .sheet :focus-visible {
 @media (max-width: 560px) {
   .sheet {
     padding: 18px;
+  }
+
+  /* Los textos ocupan más renglones: se reserva el lugar para que la ventana no salte al cargar */
+  .sheet .last > div {
+    min-height: 146px;
   }
 
   .sheet .item {

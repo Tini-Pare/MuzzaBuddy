@@ -39,6 +39,8 @@ function shiftRow(record: ShiftRecord) {
     holiday_name: record.isHoliday ? record.holidayName : null,
     is_big_match: record.isBigMatch,
     weather_source: record.weatherSource,
+    // Reemplazar un turno también cuenta como cargarlo: sin esto quedaría la fecha de la primera vez.
+    created_at: new Date().toISOString(),
   };
 }
 
@@ -110,6 +112,33 @@ export async function saveShifts(records: ShiftRecord[], storedIds: Set<string>)
     }
     throw res.error;
   }
+}
+
+export type LastSales = {
+  /** El turno más nuevo que tiene ventas. */
+  date: string;
+  shift: Shift;
+  /** Cuándo se cargó o reemplazó un turno por última vez, sea cual sea. */
+  loadedAt: string;
+};
+
+/** Hasta dónde llegan las ventas y cuándo se cargaron, o null si no hay ninguna. */
+export async function loadLastSales(): Promise<LastSales | null> {
+  const shifts = () =>
+    getSupabase()
+      .from("shift_history")
+      .select("shift_date, shift, created_at")
+      .eq("restaurant_id", DEMO_RESTAURANT_ID)
+      .limit(1);
+  const [newest, latest] = await Promise.all([
+    // "noche" va después de "mediodia" también en orden alfabético.
+    shifts().order("shift_date", { ascending: false }).order("shift", { ascending: false }).maybeSingle(),
+    shifts().order("created_at", { ascending: false }).maybeSingle(),
+  ]);
+  if (newest.error) throw newest.error;
+  if (latest.error) throw latest.error;
+  if (!newest.data || !latest.data) return null;
+  return { date: newest.data.shift_date, shift: newest.data.shift, loadedAt: latest.data.created_at };
 }
 
 /** Ventas por sabor de un turno ya cerrado, o null si no se cargó. */

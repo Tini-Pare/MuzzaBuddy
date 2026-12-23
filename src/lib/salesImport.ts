@@ -1,6 +1,14 @@
 import { PIZZAS_PER_ORDER } from "@/lib/closing";
 import { clearHistoryCache } from "@/lib/data/history";
-import { loadProducts, loadStoredShifts, saveShifts, type ShiftRecord } from "@/lib/data/sales";
+import { loadIngredients } from "@/lib/data/inventory";
+import {
+  loadLastSales,
+  loadProducts,
+  loadStoredShifts,
+  saveShifts,
+  type LastSales,
+  type ShiftRecord,
+} from "@/lib/data/sales";
 import { todayInBuenosAires, type Shift } from "@/lib/domain/dates";
 import { parseSalesCsv, type CsvError } from "@/lib/domain/salesCsv";
 import { gatherPastSignals } from "@/lib/signals/past";
@@ -18,6 +26,15 @@ export type ImportSummary = {
 
 export type ImportResult =
   { ok: true; saved: boolean; summary: ImportSummary; warnings: string[] } | { ok: false; errors: CsvError[] };
+
+export type LastLoad = { sales: LastSales | null; stockCountedAt: string | null };
+
+/** Lo último que se cargó, para no importar dos veces lo mismo. Lanza si falla la base. */
+export async function lastLoad(): Promise<LastLoad> {
+  const [sales, ingredients] = await Promise.all([loadLastSales(), loadIngredients()]);
+  const counts = ingredients.flatMap((i) => i.stockCountedAt ?? []).sort();
+  return { sales, stockCountedAt: counts.at(-1) ?? null };
+}
 
 /**
  * Importa un CSV de ventas en dos pasos. Con confirm: false solo lo lee y dice
