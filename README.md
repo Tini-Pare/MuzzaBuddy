@@ -91,6 +91,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] Al recargar, el historial sigue ahí. Cada conversación tiene su link (`/?c=<id>`) y aparece en la barra lateral.
 - [x] El modelo recibe los últimos 20 mensajes, así usa lo dicho antes.
 - [x] Cada respuesta se puede calificar con pulgar arriba o abajo y un motivo.
+- [x] La IA le pone un título corto y formal a cada conversación nueva, sin demorar la respuesta. Si falla, queda el comienzo del primer mensaje; un nombre puesto a mano no se pisa.
 - [x] Las conversaciones se pueden renombrar desde el menú `⋯` de la barra lateral.
 - [x] Las conversaciones se pueden eliminar desde el menú `⋯` de la barra lateral, con confirmación. Las listas de compras se conservan.
 
