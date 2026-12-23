@@ -1,4 +1,4 @@
-import type { NewProduct } from "@/lib/domain/recipe";
+import type { NewProduct, Recipe } from "@/lib/domain/recipe";
 import type { BaseUnit } from "@/lib/domain/units";
 import { DEMO_RESTAURANT_ID, getSupabase } from "@/lib/supabase";
 
@@ -80,27 +80,69 @@ export async function insertProduct(input: NewProduct): Promise<void> {
 
   const createdIds: string[] = [];
   try {
-    const rows: { product_id: string; ingredient_id: string; quantity: number }[] = [];
-    for (const item of input.recipe) {
-      let ingredientId: string;
-      if ("ingredientId" in item) ingredientId = item.ingredientId;
-      else {
-        // Arranca con stock 0 y sin contar, como cualquier insumo sin cargar.
-        const created = await supabase
-          .from("ingredients")
-          .insert({ restaurant_id: DEMO_RESTAURANT_ID, ...item.newIngredient })
-          .select("id")
-          .single();
-        if (created.error) throw created.error;
-        ingredientId = created.data.id;
-        createdIds.push(ingredientId);
-      }
-      rows.push({ product_id: product.data.id, ingredient_id: ingredientId, quantity: item.quantity });
-    }
+    const rows = await recipeRows(product.data.id, input.recipe, createdIds);
     const recipe = await supabase.from("recipe_items").insert(rows);
     if (recipe.error) throw recipe.error;
   } catch (err) {
     await supabase.from("products").delete().eq("id", product.data.id);
+    if (createdIds.length > 0) await supabase.from("ingredients").delete().in("id", createdIds);
+    throw err;
+  }
+}
+
+type RecipeRow = { product_id: string; ingredient_id: string; quantity: number };
+
+/** Las filas de la receta. Crea los insumos nuevos y anota sus ids en `createdIds`, para borrarlos si después algo falla. */
+async function recipeRows(productId: string, recipe: Recipe, createdIds: string[]): Promise<RecipeRow[]> {
+  const rows: RecipeRow[] = [];
+  for (const item of recipe) {
+    let ingredientId: string;
+    if ("ingredientId" in item) ingredientId = item.ingredientId;
+    else {
+      // Arranca con stock 0 y sin contar, como cualquier insumo sin cargar.
+      const created = await getSupabase()
+        .from("ingredients")
+        .insert({ restaurant_id: DEMO_RESTAURANT_ID, ...item.newIngredient })
+        .select("id")
+        .single();
+      if (created.error) throw created.error;
+      ingredientId = created.data.id;
+      createdIds.push(ingredientId);
+    }
+    rows.push({ product_id: productId, ingredient_id: ingredientId, quantity: item.quantity });
+  }
+  return rows;
+}
+
+/** Deja la receta con estas filas: guarda las que van y borra las demás. */
+async function replaceRecipe(productId: string, rows: RecipeRow[]): Promise<void> {
+  const table = () => getSupabase().from("recipe_items");
+  if (rows.length > 0) {
+    const saved = await table().upsert(rows, { onConflict: "product_id,ingredient_id" });
+    if (saved.error) throw saved.error;
+  }
+  const kept = rows.map((r) => r.ingredient_id).join(",");
+  const others = table().delete().eq("product_id", productId);
+  const removed = await (kept ? others.not("ingredient_id", "in", `(${kept})`) : others);
+  if (removed.error) throw removed.error;
+}
+
+/** Cambia la receta de un producto. Si falla un paso, vuelve a poner la que estaba. */
+export async function saveRecipe(productId: string, recipe: Recipe): Promise<void> {
+  const supabase = getSupabase();
+  const before = await supabase
+    .from("recipe_items")
+    .select("product_id, ingredient_id, quantity")
+    .eq("product_id", productId);
+  if (before.error) throw before.error;
+
+  const createdIds: string[] = [];
+  try {
+    await replaceRecipe(productId, await recipeRows(productId, recipe, createdIds));
+  } catch (err) {
+    await replaceRecipe(productId, before.data).catch((e) =>
+      console.error("[inventory] no se pudo restaurar la receta", productId, e),
+    );
     if (createdIds.length > 0) await supabase.from("ingredients").delete().in("id", createdIds);
     throw err;
   }

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NewProduct, toRecipeQuantity } from "./domain/recipe";
-import { createProduct } from "./products";
+import { fromRecipeQuantity, NewProduct, toRecipeQuantity } from "./domain/recipe";
+import { createProduct, loadMenu, updateRecipe } from "./products";
 
 const FLOUR = "00000000-0000-4000-8000-0000000000d1";
 const insertProduct = vi.fn();
+const saveRecipe = vi.fn();
 vi.mock("@/lib/data/sales", () => ({
   loadProducts: async () => [
     { id: "p1", name: "Muzzarella" },
@@ -15,13 +16,18 @@ vi.mock("@/lib/data/inventory", () => ({
     { id: FLOUR, name: "Harina", unit: "kg" },
     { id: "i2", name: "Muzzarella", unit: "kg" },
   ],
+  loadRecipes: async () => ({ Muzzarella: { Muzzarella: 0.35, Harina: 0.25 } }),
+  saveRecipe: (...a: unknown[]) => saveRecipe(...a),
   insertProduct: (...a: unknown[]) => insertProduct(...a),
 }));
 
 const arugula = { newIngredient: { name: "Rúcula", unit: "kg" as const }, quantity: 0.04 };
 const flour = { ingredientId: FLOUR, quantity: 0.25 };
 
-beforeEach(() => insertProduct.mockReset());
+beforeEach(() => {
+  insertProduct.mockReset();
+  saveRecipe.mockReset();
+});
 
 describe("createProduct", () => {
   it("guarda un producto con insumos existentes y nuevos", async () => {
@@ -46,12 +52,48 @@ describe("createProduct", () => {
   });
 });
 
+describe("loadMenu", () => {
+  it("junta cada producto con su receta, aunque no tenga", async () => {
+    expect((await loadMenu()).products).toEqual([
+      {
+        id: "p1",
+        name: "Muzzarella",
+        recipe: [
+          { ingredientId: FLOUR, quantity: 0.25 },
+          { ingredientId: "i2", quantity: 0.35 },
+        ],
+      },
+      { id: "p2", name: "Jamón y morrones", recipe: [] },
+    ]);
+  });
+});
+
+describe("updateRecipe", () => {
+  it("guarda la receta completa", async () => {
+    expect(await updateRecipe("p1", [flour, arugula])).toEqual({ ok: true, name: "Muzzarella" });
+    expect(saveRecipe).toHaveBeenCalledExactlyOnceWith("p1", [flour, arugula]);
+  });
+
+  it("revisa lo mismo que al crear un producto, y que el producto exista", async () => {
+    expect(await updateRecipe("p1", [flour, flour])).toMatchObject({ ok: false });
+    expect(await updateRecipe("p1", [{ ...flour, quantity: 25 }])).toMatchObject({ ok: false });
+    expect(await updateRecipe("otro", [flour])).toBeNull();
+    expect(saveRecipe).not.toHaveBeenCalled();
+  });
+});
+
 describe("la receta", () => {
   it("pasa gramos a kilos y rechaza lo que no es una cantidad", () => {
     expect(toRecipeQuantity("250", "kg")).toBe(0.25);
     expect(toRecipeQuantity("12,5", "kg")).toBe(0.013);
     expect(toRecipeQuantity("1", "unidad")).toBe(1);
     for (const bad of ["", "0", "-3", "mucho"]) expect(toRecipeQuantity(bad, "kg")).toBeNull();
+  });
+
+  it("muestra lo guardado como se escribe en el formulario", () => {
+    expect(fromRecipeQuantity(0.25, "kg")).toBe("250");
+    expect(fromRecipeQuantity(1.5, "unidad")).toBe("1,5");
+    expect(toRecipeQuantity(fromRecipeQuantity(0.013, "kg"), "kg")).toBe(0.013);
   });
 
   it("el schema pide nombre y al menos un insumo con cantidad", () => {

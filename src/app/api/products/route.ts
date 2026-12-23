@@ -1,22 +1,13 @@
-import { loadIngredients } from "@/lib/data/inventory";
-import { loadProducts } from "@/lib/data/sales";
 import { NewProduct } from "@/lib/domain/recipe";
-import { createProduct } from "@/lib/products";
+import { createProduct, loadMenu } from "@/lib/products";
 import { denyWithoutSession } from "@/lib/session";
 
-/** Los productos de la carta y los insumos para armar una receta. */
+/** Los productos de la carta con sus recetas, y los insumos para armarlas. */
 export async function GET(req: Request) {
   const denied = denyWithoutSession(req);
   if (denied) return denied;
   try {
-    const [products, ingredients] = await Promise.all([loadProducts(), loadIngredients()]);
-    return Response.json(
-      {
-        products: products.map((p) => p.name),
-        ingredients: ingredients.map(({ id, name, unit }) => ({ id, name, unit })),
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    return Response.json(await loadMenu(), { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     console.error("[products] no se pudo leer la carta", err);
     return Response.json({ error: "No pude leer los productos y los insumos." }, { status: 500 });
