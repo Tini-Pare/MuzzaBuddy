@@ -109,7 +109,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 
 **Como** dueño, **quiero** decir dónde está mi local y en qué horario trabaja cada turno, **para** que la predicción use el clima que me toca.
 
-- [x] El perfil se abre con el botón "Perfil del local" de la barra lateral.
+- [x] "Administrador", en la barra lateral, abre una página con los horarios, la ubicación y la cuenta. "Volver al chat" lleva a la conversación en la que estabas.
 - [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué.
 - [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas.
 - [x] La predicción, el cierre y la importación usan el horario y la ubicación nuevos desde el pedido siguiente.
@@ -215,6 +215,7 @@ src/
   app/api/products/route.ts   carta e insumos; alta de un producto con su receta
   app/api/sales/import/route.ts   importar ventas: vista previa y confirmación
   app/api/login, app/api/logout, app/login   entrar y salir
+  app/administrador           página de horarios, ubicación y contraseña
   app/api/restaurant/route.ts   guardar los horarios y la ubicación del local
   app/api/places/route.ts     buscar un barrio o localidad
   app/api/password/route.ts   cambiar la contraseña
@@ -302,12 +303,12 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 
 - **Cambiar la contraseña pide la actual.** El usuario sale de la cookie firmada, no del pedido, así nadie cambia la de otra cuenta. Tiene el mismo límite de intentos que el login. Las sesiones que ya estaban abiertas siguen hasta que vencen.
 
-### Perfil del local
+### Administrador
 
 - **Horas enteras.** El pronóstico viene por hora, así que un turno desde las 19:30 no cambiaría el cálculo. Los turnos son dos y terminan como máximo a las 24.
 - **Barrio y no dirección.** El buscador de Open-Meteo encuentra barrios y localidades, sin key, y alcanza: el pronóstico no cambia de una cuadra a otra. Busca solo en Argentina, porque los feriados y la hora también son de acá.
-- **Sin caché.** El perfil se lee de la base en cada consulta: con caché en memoria, algunas instancias de Vercel seguirían con los datos de antes.
-- **Sin ubicación de repuesto.** Si no se puede leer el perfil, el bot avisa que no tiene clima en vez de usar el de otro lugar.
+- **Sin caché.** Los horarios y la ubicación se leen de la base en cada consulta: con caché en memoria, algunas instancias de Vercel seguirían con los datos de antes.
+- **Sin ubicación de repuesto.** Si no se puede leer la ubicación, el bot avisa que no tiene clima en vez de usar el de otro lugar.
 
 ### Importar ventas y productos nuevos
 
