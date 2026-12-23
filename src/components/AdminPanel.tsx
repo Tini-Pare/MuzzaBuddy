@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import type { Place } from "@/lib/clients/openMeteoPlaces";
 import { SHIFT_NAMES, SHIFTS, type Shift } from "@/lib/domain/dates";
@@ -18,7 +17,6 @@ type AdminPanelProps = { username: string; settings: RestaurantSettings | null; 
 
 /** La página "Administrador": horarios, ubicación y cuenta. `settings` es null si no se pudo leer. */
 export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
-  const router = useRouter();
   // Lo que está guardado. Cada tarjeta manda lo suyo y deja el resto como está.
   const [saved, setSaved] = useState(settings);
 
@@ -39,12 +37,6 @@ export function AdminPanel({ username, settings, backTo }: AdminPanelProps) {
           href={backTo}
           className="pill back"
           prefetch={false}
-          onNavigate={(e) => {
-            // Ir "atrás" conserva el chat como estaba. Si la página se abrió sola en una pestaña, sigue el link.
-            if (window.history.length <= 1) return;
-            e.preventDefault();
-            router.back();
-          }}
         >
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M19 12H5M11 6l-6 6 6 6" />
