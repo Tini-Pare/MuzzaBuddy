@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { forecastDay, forecastShift } from "@/lib/forecast";
+import { OpenConfirmed, withOpenQuestion } from "./openQuestion";
 
 export const predictDemand = tool({
   description:
@@ -24,7 +25,12 @@ export const predictDemand = tool({
       })
       .optional()
       .describe("Condiciones forzadas para un escenario hipotético"),
+    openConfirmed: OpenConfirmed,
   }),
-  execute: async ({ date, shift, scenario }) =>
-    shift ? forecastShift(date, shift, scenario) : forecastDay(date, scenario),
+  execute: async ({ date, shift, scenario, openConfirmed }, { messages }) =>
+    withOpenQuestion(
+      await (shift ? forecastShift(date, shift, scenario) : forecastDay(date, scenario)),
+      openConfirmed,
+      messages,
+    ),
 });

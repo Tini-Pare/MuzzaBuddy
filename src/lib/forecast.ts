@@ -52,7 +52,7 @@ async function historyFor(date: string): Promise<HistoryRow[]> {
 /** Qué significa el número en una fiesta. No se inventa un ajuste: se dice qué hay en el historial. */
 function specialDayNote(name: string, history: HistoryRow[], date: string, shift: Shift): string {
   const before = history.findLast((r) => r.date < date && r.date.slice(5) === date.slice(5) && r.shift === shift);
-  const reference = `el número es el de un ${dayName(isoDayOfWeek(date))} común, sin el efecto de la fiesta`;
+  const reference = `el número es el de un ${dayName(isoDayOfWeek(date))} común, sin el efecto de la fiesta, y vale solo si abren`;
   if (!before) return `Es ${name} y el historial no tiene ventas de esa fiesta: ${reference}.`;
   const sold = Object.values(before.sales).reduce((a, units) => a + units, 0);
   const year = before.date.slice(0, 4);

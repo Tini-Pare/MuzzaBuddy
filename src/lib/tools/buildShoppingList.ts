@@ -3,6 +3,7 @@ import { z } from "zod";
 import { addDays, daysBetween } from "@/lib/domain/dates";
 import { shoppingList, type DayShifts } from "@/lib/shoppingList";
 import type { ToolContext } from "./context";
+import { OpenConfirmed, withOpenQuestion } from "./openQuestion";
 
 /** Cada día consulta clima, feriados y partidos: una semana por lista cuida el límite de uso de esas APIs. */
 const MAX_DAYS = 7;
@@ -66,6 +67,7 @@ const Input = z.object({
     .max(80)
     .optional()
     .describe("Solo si preguntan si alcanza un insumo: el insumo como lo dijo el usuario"),
+  openConfirmed: OpenConfirmed,
 });
 
 /** Las conversaciones viejas guardaron { date, shifts }: se leen como un solo día para poder seguirlas. */
@@ -89,7 +91,11 @@ export function makeBuildShoppingList(ctx: ToolContext) {
       "Si la persona cambia algo de una lista anterior (cierran un turno, no llueve, suman un día), volvé a llamarla con lo mismo de antes más ese cambio. " +
       "También sirve para saber cuántas pizzas, en total o de un sabor, se venden en varios días, y si un insumo alcanza para turnos que todavía no pasaron: mandá ingredient y la respuesta viene en stockAnswer.",
     inputSchema: ShoppingInput,
-    execute: async ({ periods, changes, margin, ingredient }, { abortSignal }) =>
-      shoppingList(expandPeriods(periods), margin, ctx.conversationId, ingredient, changes, abortSignal),
+    execute: async ({ periods, changes, margin, ingredient, openConfirmed }, { abortSignal, messages }) =>
+      withOpenQuestion(
+        await shoppingList(expandPeriods(periods), margin, ctx.conversationId, ingredient, changes, abortSignal),
+        openConfirmed,
+        messages,
+      ),
   });
 }
