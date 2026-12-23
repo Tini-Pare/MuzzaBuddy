@@ -259,7 +259,12 @@ export function RecipesDialog({ ref }: { ref: Ref<DialogHandle> }) {
             {step.product && (
               <div className="off">
                 <p className="help">¿No la hacés más? Sacala de la carta: se guardan su receta y sus ventas.</p>
-                <button type="button" className="link remove" onClick={() => removeRef.current?.showModal()} disabled={busy}>
+                <button
+                  type="button"
+                  className="link remove"
+                  onClick={() => removeRef.current?.showModal()}
+                  disabled={busy}
+                >
                   Sacar de la carta
                 </button>
               </div>
