@@ -1,4 +1,4 @@
-import { shiftForHour, type Shift } from "./dates";
+import { shiftForHour, type Shift, type ShiftHours } from "./dates";
 
 export type Importance = "alta" | "media";
 
@@ -30,8 +30,8 @@ export function classifyMatch(m: { home: string; away: string; competition: stri
   return null;
 }
 
-export function buildMatch(input: { kickoffLocal: string; home: string; away: string; competition: string; source: string }): Match | null {
+export function buildMatch(input: { kickoffLocal: string; home: string; away: string; competition: string; source: string }, hours: ShiftHours): Match | null {
   const importance = classifyMatch(input);
   if (!importance) return null;
-  return { ...input, importance, shift: shiftForHour(Number(input.kickoffLocal.slice(11, 13))) };
+  return { ...input, importance, shift: shiftForHour(Number(input.kickoffLocal.slice(11, 13)), hours) };
 }

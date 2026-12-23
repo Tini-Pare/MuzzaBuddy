@@ -1,10 +1,11 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { fetchHourlyForecast, OPEN_METEO_URL } from "@/lib/clients/openMeteo";
+import { loadRestaurant } from "@/lib/data/restaurant";
 import { daysBetween, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
+import type { RestaurantSettings } from "@/lib/domain/restaurant";
 import { summarizeShiftWeather } from "@/lib/domain/weather";
 import { describeFailure } from "@/lib/http";
-import { DEMO_RESTAURANT } from "@/lib/restaurant";
 
 /** Open-Meteo pronostica hasta 16 días y guarda los últimos ~90. */
 export const MAX_FORECAST_DAYS = 16;
@@ -24,10 +25,17 @@ export async function forecastForShift(date: string, shift: Shift, today = today
     return { ok: false, reason: `no hay datos de clima de hace más de ${MAX_PAST_DAYS} días`, source: OPEN_METEO_URL };
   }
 
-  const result = await fetchHourlyForecast(DEMO_RESTAURANT.lat, DEMO_RESTAURANT.lon, date);
+  let restaurant: RestaurantSettings;
+  try {
+    restaurant = await loadRestaurant();
+  } catch {
+    return { ok: false, reason: "no pude leer la ubicación del local", source: OPEN_METEO_URL };
+  }
+
+  const result = await fetchHourlyForecast(restaurant.lat, restaurant.lon, date);
   if (!result.ok) return { ok: false, reason: describeFailure(result), source: OPEN_METEO_URL };
 
-  const weather = summarizeShiftWeather(result.data.hourly, shift);
+  const weather = summarizeShiftWeather(result.data.hourly, shift, restaurant.hours);
   if (!weather) return { ok: false, reason: "Open-Meteo no trajo datos para las horas del turno", source: OPEN_METEO_URL };
 
   return {
@@ -48,7 +56,7 @@ export const getForecast = tool({
     "No sirve para fechas a más de 16 días: en ese caso seguí sin clima y avisá.",
   inputSchema: z.object({
     date: z.iso.date().describe("Fecha del turno, formato YYYY-MM-DD"),
-    shift: z.enum(["mediodia", "noche"]).describe("Turno: mediodia (11 a 16 h) o noche (19 a 24 h)"),
+    shift: z.enum(["mediodia", "noche"]).describe("Turno: mediodia o noche"),
   }),
   execute: async ({ date, shift }) => forecastForShift(date, shift),
 });

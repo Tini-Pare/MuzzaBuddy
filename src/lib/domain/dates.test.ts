@@ -16,8 +16,10 @@ describe("fechas", () => {
     expect(isoDayOfWeek("2026-12-27")).toBe(7);
   });
 
-  it("asigna el turno según la hora", () => {
-    expect(shiftForHour(14)).toBe("mediodia");
-    expect(shiftForHour(21)).toBe("noche");
+  it("asigna el turno según la hora y los horarios del local", () => {
+    const hours = { mediodia: [11, 16], noche: [19, 24] } as const;
+    expect(shiftForHour(14, hours)).toBe("mediodia");
+    expect(shiftForHour(21, hours)).toBe("noche");
+    expect(shiftForHour(14, { mediodia: [10, 14], noche: [18, 23] })).toBe("noche");
   });
 });

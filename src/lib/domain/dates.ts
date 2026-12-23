@@ -6,11 +6,8 @@ export const SHIFTS: readonly Shift[] = ["mediodia", "noche"];
 /** Cómo se escribe cada turno en los mensajes. */
 export const SHIFT_NAMES: Record<Shift, string> = { mediodia: "mediodía", noche: "noche" };
 
-/** Horas que cubre cada turno, [desde, hasta) en hora local. */
-export const SHIFT_HOURS: Record<Shift, readonly [number, number]> = {
-  mediodia: [11, 16],
-  noche: [19, 24],
-};
+/** Horas que cubre cada turno, [desde, hasta) en hora local. Las configura el local en su perfil. */
+export type ShiftHours = Record<Shift, readonly [number, number]>;
 
 export function todayInBuenosAires(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
@@ -33,7 +30,7 @@ export function dayName(dayOfWeek: number): string {
   return DAY_NAMES[dayOfWeek] ?? "";
 }
 
-/** Un partido o evento a esa hora cae en el turno mediodía si empieza antes de las 16. */
-export function shiftForHour(hour: number): Shift {
-  return hour < 16 ? "mediodia" : "noche";
+/** Un partido o evento a esa hora cae en el turno mediodía si empieza antes de que ese turno termine. */
+export function shiftForHour(hour: number, hours: ShiftHours): Shift {
+  return hour < hours.mediodia[1] ? "mediodia" : "noche";
 }

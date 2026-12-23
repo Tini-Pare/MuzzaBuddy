@@ -16,7 +16,7 @@ describe("classifyMatch", () => {
 
 describe("buildMatch", () => {
   it("asigna el turno por la hora de inicio", () => {
-    const m = buildMatch({ kickoffLocal: "2026-06-22T14:00", home: "Argentina", away: "Austria", competition: "Mundial", source: "x" });
+    const m = buildMatch({ kickoffLocal: "2026-06-22T14:00", home: "Argentina", away: "Austria", competition: "Mundial", source: "x" }, { mediodia: [11, 16], noche: [19, 24] });
     expect(m?.shift).toBe("mediodia");
   });
 });

@@ -1,4 +1,4 @@
-import { SHIFT_HOURS, type Shift } from "./dates";
+import type { Shift, ShiftHours } from "./dates";
 
 export type HourlyForecast = {
   time: string[]; // "YYYY-MM-DDTHH:mm" en hora local
@@ -23,8 +23,8 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
  * promedio y lluvia total en sus horas. Las horas sin dato se ignoran.
  * Devuelve null si no hay ninguna hora con dato.
  */
-export function summarizeShiftWeather(hourly: HourlyForecast, shift: Shift): ShiftWeather | null {
-  const [from, to] = SHIFT_HOURS[shift];
+export function summarizeShiftWeather(hourly: HourlyForecast, shift: Shift, hours: ShiftHours): ShiftWeather | null {
+  const [from, to] = hours[shift];
   const temps: number[] = [];
   let rain = 0;
   hourly.time.forEach((t, i) => {

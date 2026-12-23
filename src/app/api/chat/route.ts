@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
 import { saveMessages } from "@/lib/chatStore";
+import { loadRestaurant } from "@/lib/data/restaurant";
 import { loadProducts } from "@/lib/data/sales";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
@@ -114,14 +115,21 @@ export async function POST(req: Request) {
       }
 
       // La carta sale de la base, así el modelo conoce los sabores agregados.
-      const products = await loadProducts().catch((err) => {
-        console.error("[chat] no se pudo leer la carta", err);
-        return [];
-      });
+      // El perfil también: los horarios y la ubicación se pueden cambiar.
+      const [products, restaurant] = await Promise.all([
+        loadProducts().catch((err) => {
+          console.error("[chat] no se pudo leer la carta", err);
+          return [];
+        }),
+        loadRestaurant().catch((err) => {
+          console.error("[chat] no se pudo leer el perfil del local", err);
+          return null;
+        }),
+      ]);
 
       const result = streamText({
         model,
-        instructions: buildInstructions(today, products.map((p) => p.name)),
+        instructions: buildInstructions(today, products.map((p) => p.name), restaurant),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
         tools: createTools(ctx),
         stopWhen: stepCountIs(6),

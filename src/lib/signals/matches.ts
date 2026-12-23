@@ -1,5 +1,6 @@
 import { fetchMatchesOn, footballDataKey, FOOTBALLDATA_URL } from "@/lib/clients/footballData";
-import type { Shift } from "@/lib/domain/dates";
+import { loadRestaurant } from "@/lib/data/restaurant";
+import type { Shift, ShiftHours } from "@/lib/domain/dates";
 import { buildMatch, type Match } from "@/lib/domain/matches";
 import { describeFailure, type FetchFailure } from "@/lib/http";
 
@@ -28,6 +29,13 @@ export async function matchesOn(date: string): Promise<MatchesResult> {
   const key = footballDataKey();
   if (!key) return { ok: false, date, reason: "falta configurar FOOTBALLDATA_API_KEY", source };
 
+  let hours: ShiftHours;
+  try {
+    ({ hours } = await loadRestaurant());
+  } catch {
+    return { ok: false, date, reason: "no pude leer los horarios del local", source };
+  }
+
   // La API agrupa por día UTC: lo que se juega acá desde las 21:00 figura en el día siguiente.
   const [sameDay, following] = await Promise.all([fetchMatchesOn(date, key), fetchMatchesOn(nextDay(date), key)]);
   // Con un solo día faltarían partidos sin que se note, así que si falla uno se avisa.
@@ -44,7 +52,7 @@ export async function matchesOn(date: string): Promise<MatchesResult> {
       away: m.away_team.team_name,
       competition: m.league.competition_name || m.league.name,
       source: FOOTBALLDATA_URL,
-    });
+    }, hours);
     return match ? [match] : [];
   });
   matches.sort((a, b) => a.kickoffLocal.localeCompare(b.kickoffLocal));

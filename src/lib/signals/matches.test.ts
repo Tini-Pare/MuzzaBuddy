@@ -2,8 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearFootballCache } from "@/lib/clients/footballData";
 import { matchesOn, unixToBuenosAires } from "./matches";
 
+const loadRestaurant = vi.fn();
+vi.mock("@/lib/data/restaurant", () => ({ loadRestaurant: () => loadRestaurant() }));
+
 beforeEach(() => {
   clearFootballCache();
+  loadRestaurant.mockReset().mockResolvedValue({ hours: { mediodia: [11, 16], noche: [19, 24] } });
   vi.stubEnv("FOOTBALLDATA_API_KEY", "clave-de-prueba");
 });
 afterEach(() => {
@@ -41,6 +45,12 @@ describe("matchesOn", () => {
     expect(result).toMatchObject({ ok: true, bigMatch: { mediodia: false, noche: true } });
     if (result.ok) expect(result.matches).toHaveLength(1);
     expect(fetchMock.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer clave-de-prueba" });
+  });
+
+  it("si no puede leer los horarios del local lo avisa, sin lanzar", async () => {
+    vi.stubGlobal("fetch", fakeApi([]));
+    loadRestaurant.mockRejectedValue(new Error("connection refused"));
+    expect(await matchesOn("2026-12-27")).toMatchObject({ ok: false, reason: "no pude leer los horarios del local" });
   });
 
   it("incluye los partidos desde las 21:00, que la API pone en el día siguiente", async () => {

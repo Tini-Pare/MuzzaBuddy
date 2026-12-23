@@ -1,6 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forecastForShift } from "./getForecast";
 
+const loadRestaurant = vi.fn();
+vi.mock("@/lib/data/restaurant", () => ({ loadRestaurant: () => loadRestaurant() }));
+
+beforeEach(() => {
+  loadRestaurant.mockReset().mockResolvedValue({ address: "Palermo, CABA", lat: -34.5885, lon: -58.4306, hours: { mediodia: [11, 16], noche: [19, 24] } });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 const hourly = {
@@ -19,6 +25,24 @@ describe("forecastForShift", () => {
       rains: true,
       source: "https://api.open-meteo.com/v1/forecast",
     });
+  });
+
+  it("usa la ubicación y el horario del perfil", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ hourly }));
+    vi.stubGlobal("fetch", fetchMock);
+    loadRestaurant.mockResolvedValue({ address: "Rosario, Santa Fe", lat: -32.95, lon: -60.64, hours: { mediodia: [11, 16], noche: [21, 24] } });
+    // La lluvia de las 20 queda afuera de un turno que arranca a las 21.
+    expect(await forecastForShift("2026-12-25", "noche", "2026-12-21")).toMatchObject({ ok: true, precipitationMm: 0, rains: false });
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect([url.searchParams.get("latitude"), url.searchParams.get("longitude")]).toEqual(["-32.95", "-60.64"]);
+  });
+
+  it("si no puede leer el perfil no usa otra ubicación: devuelve ok: false", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    loadRestaurant.mockRejectedValue(new Error("connection refused"));
+    expect(await forecastForShift("2026-12-25", "noche", "2026-12-21")).toMatchObject({ ok: false, reason: "no pude leer la ubicación del local" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("rechaza una fecha a más de 16 días sin llamar a la API", async () => {

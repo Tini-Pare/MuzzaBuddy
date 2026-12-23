@@ -1,6 +1,8 @@
 import { fetchHolidays } from "@/lib/clients/nagerDate";
 import { fetchHourlyRange, OPEN_METEO_ARCHIVE_URL, OPEN_METEO_URL } from "@/lib/clients/openMeteo";
+import { loadRestaurant } from "@/lib/data/restaurant";
 import { daysBetween, type Shift } from "@/lib/domain/dates";
+import type { RestaurantSettings } from "@/lib/domain/restaurant";
 import { summarizeShiftWeather, type HourlyForecast, type ShiftWeather } from "@/lib/domain/weather";
 import { describeFailure } from "@/lib/http";
 import { DEMO_RESTAURANT } from "@/lib/restaurant";
@@ -22,13 +24,13 @@ export type PastSignals = {
   warnings: string[];
 };
 
-async function pastWeather(dates: string[], today: string) {
+async function pastWeather(dates: string[], today: string, { lat, lon }: RestaurantSettings) {
   const isRecent = (d: string) => daysBetween(d, today) <= RECENT_DAYS;
   const groups = [
     { url: OPEN_METEO_ARCHIVE_URL, days: dates.filter((d) => !isRecent(d)) },
     { url: OPEN_METEO_URL, days: dates.filter(isRecent) },
   ].filter((g) => g.days.length > 0);
-  const results = await Promise.all(groups.map((g) => fetchHourlyRange(g.url, DEMO_RESTAURANT.lat, DEMO_RESTAURANT.lon, g.days[0], g.days[g.days.length - 1])));
+  const results = await Promise.all(groups.map((g) => fetchHourlyRange(g.url, lat, lon, g.days[0], g.days[g.days.length - 1])));
 
   // La respuesta trae todas las horas del período juntas: se separan por día.
   const byDate = new Map<string, HourlyForecast>();
@@ -69,13 +71,14 @@ async function pastMatches(dates: string[]) {
   return { byDate, warnings: failed && !failed.ok ? [`No pude consultar los partidos: ${failed.reason}.`] : [] };
 }
 
-/** `dates` va sin repetir y en orden. Si una fuente falla, sigue con las demás y avisa. */
+/** `dates` va sin repetir y en orden. Si una fuente falla, sigue con las demás y avisa. Lanza si falla la base. */
 export async function gatherPastSignals(dates: string[], today: string): Promise<PastSignals> {
-  const [weather, holidays, matches] = await Promise.all([pastWeather(dates, today), pastHolidays(dates), pastMatches(dates)]);
+  const restaurant = await loadRestaurant();
+  const [weather, holidays, matches] = await Promise.all([pastWeather(dates, today, restaurant), pastHolidays(dates), pastMatches(dates)]);
   return {
     weather: (date, shift) => {
       const hourly = weather.byDate.get(date);
-      return hourly ? summarizeShiftWeather(hourly, shift) : null;
+      return hourly ? summarizeShiftWeather(hourly, shift, restaurant.hours) : null;
     },
     holiday: (date) => holidays.names.get(date) ?? null,
     bigMatch: (date, shift) => {

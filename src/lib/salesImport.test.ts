@@ -11,6 +11,9 @@ vi.mock("@/lib/data/sales", () => ({
   loadStoredShifts: (...a: unknown[]) => loadStoredShifts(...a),
   saveShifts: (...a: unknown[]) => saveShifts(...a),
 }));
+vi.mock("@/lib/data/restaurant", () => ({
+  loadRestaurant: async () => ({ address: "Palermo, CABA", lat: -34.5885, lon: -58.4306, hours: { mediodia: [11, 16], noche: [19, 24] } }),
+}));
 vi.mock("@/lib/data/history", () => ({ clearHistoryCache: () => clearHistoryCache() }));
 vi.mock("@/lib/data/inventory", () => ({}));
 vi.mock("@/lib/data/shoppingStore", () => ({}));
