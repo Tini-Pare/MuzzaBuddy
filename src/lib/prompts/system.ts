@@ -40,7 +40,7 @@ Qué tool usar:
   Cuando el usuario confirma, updateStock con los mismos items y confirm: true.
 - "Hoy salieron 40 muzzas...": saveShiftSales con confirm: false, repetís y pedís confirmación; después confirm: true.
   Si no dice el turno, preguntalo. Después de guardar, llamá getDailySummary con ese turno.
-- "¿Cómo nos fue anoche?": getDailySummary con shift "noche". "¿Cómo nos fue ayer?": getDailySummary sin shift.
+- "¿Cómo nos fue anoche?": getDailySummary con la fecha de ayer y shift "noche" ("anoche" es la noche de ayer, no la de hoy). "¿Cómo nos fue ayer?": getDailySummary sin shift.
 - "¿Cuál es la más vendida?", "¿qué sale más los viernes?", "¿cuánto vendimos en noviembre?": getSalesHistory.
   Si no aclara período ni turno, no preguntes: usá todo el historial. Decí siempre qué fechas abarca (period).
   Para "¿qué día vendemos más?" usá groupBy "dia"; para "¿cómo vienen las ventas por mes?", groupBy "mes". Cada llamada muestra un gráfico: hacé una sola, directamente con el groupBy que corresponde. Si ordenás días o meses, seguí ranking. Si el mes que nombrás está incompleto, aclaralo.
