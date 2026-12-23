@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 
-const PUBLIC_PATHS = ["/login", "/api/login"];
+// Salir también es público: con la sesión vencida igual tiene que llevar al login.
+const PUBLIC_PATHS = ["/login", "/api/login", "/api/logout"];
 
 function hasSession(req: NextRequest) {
   try {
@@ -13,7 +14,7 @@ function hasSession(req: NextRequest) {
   }
 }
 
-/** Todo pide sesión salvo la pantalla de login: una ruta nueva nace protegida. */
+/** Todo pide sesión salvo entrar y salir: una ruta nueva nace protegida. */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (PUBLIC_PATHS.includes(pathname) || hasSession(req)) return NextResponse.next();
