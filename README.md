@@ -110,7 +110,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 
 **Como** dueño, **quiero** decir dónde está mi local y en qué horario trabaja cada turno, **para** que la predicción use el clima que me toca.
 
-- [x] "Administrador", en la barra lateral, abre una página con los horarios, la ubicación y la cuenta. "Volver al chat" lleva a la conversación en la que estabas.
+- [x] "Administrador", en la barra lateral, abre un menú con "Importar ventas", "Nuevo producto", "Configuración" y "Salir de la cuenta". "Configuración" es una página con los horarios, la ubicación y la cuenta. "Volver al chat" lleva a la conversación en la que estabas.
 - [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué.
 - [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas.
 - [x] La predicción, el cierre y la importación usan el horario y la ubicación nuevos desde el pedido siguiente.
