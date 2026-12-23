@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { fetchJson, type FetchResult } from "@/lib/http";
+import { createCache } from "@/lib/cache";
+import { fetchJson, type FetchFailure, type FetchResult } from "@/lib/http";
 
 // footballdata.io: pide una clave (header Authorization: Bearer) y el plan
 // gratis da 1.000 consultas por mes. Se consulta un día completo por vez y Next
@@ -22,6 +23,11 @@ const MatchesResponse = z.object({ data: z.object({ matches: z.array(Match) }) }
 export type FootballMatch = z.infer<typeof Match>;
 
 const CACHE_SECONDS = 24 * 60 * 60;
+/** Los partidos son un dato más: si la API está lenta, se predice sin ellos en vez de hacer esperar. */
+const TIMEOUT_MS = 4000;
+
+// Una fecha que falló no se vuelve a pedir por 10 minutos: con el límite agotado, cada pregunta esperaría de nuevo.
+const failures = createCache<FetchFailure>(10 * 60 * 1000);
 
 export function footballDataKey(): string | undefined {
   return process.env.FOOTBALLDATA_API_KEY || undefined;
@@ -29,9 +35,19 @@ export function footballDataKey(): string | undefined {
 
 /** Partidos de un día en UTC, que es como los agrupa la API (no es el día de Buenos Aires). */
 export async function fetchMatchesOn(date: string, apiKey: string): Promise<FetchResult<FootballMatch[]>> {
-  const result = await fetchJson(`${FOOTBALLDATA_URL}/matches/date/${date}?limit=100`, MatchesResponse, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-    next: { revalidate: CACHE_SECONDS },
-  });
-  return result.ok ? { ok: true, data: result.data.data.matches } : result;
+  const failed = failures.get(date);
+  if (failed) return failed;
+  const result = await fetchJson(
+    `${FOOTBALLDATA_URL}/matches/date/${date}?limit=100`,
+    MatchesResponse,
+    { headers: { Authorization: `Bearer ${apiKey}` }, next: { revalidate: CACHE_SECONDS } },
+    { timeoutMs: TIMEOUT_MS },
+  );
+  if (result.ok) return { ok: true, data: result.data.data.matches };
+  failures.set(date, result);
+  return result;
+}
+
+export function clearFootballFailures() {
+  failures.clear();
 }

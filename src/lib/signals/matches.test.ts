@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearFootballFailures } from "@/lib/clients/footballData";
 import { matchesOn, unixToBuenosAires } from "./matches";
 
 const loadRestaurant = vi.fn();
 vi.mock("@/lib/data/restaurant", () => ({ loadRestaurant: () => loadRestaurant() }));
 
 beforeEach(() => {
+  clearFootballFailures();
   loadRestaurant.mockReset().mockResolvedValue({ hours: { mediodia: [11, 16], noche: [19, 24] } });
   vi.stubEnv("FOOTBALLDATA_API_KEY", "clave-de-prueba");
 });
@@ -97,6 +99,14 @@ describe("matchesOn", () => {
     expect(await matchesOn("2026-12-27")).toMatchObject({ ok: false, reason: "se alcanzó el límite de uso de la API" });
   });
 
+  it("no insiste enseguida con una fecha que falló", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 429 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await matchesOn("2026-12-27");
+    expect(await matchesOn("2026-12-27")).toMatchObject({ ok: false, reason: "se alcanzó el límite de uso de la API" });
+    expect(fetchMock).toHaveBeenCalledTimes(2); // la fecha y la siguiente, una vez cada una
+  });
+
   it("sin clave no llama a la API", async () => {
     vi.stubEnv("FOOTBALLDATA_API_KEY", "");
     const fetchMock = vi.fn();
@@ -109,6 +119,6 @@ describe("matchesOn", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
     expect(await matchesOn("2026-12-27")).toMatchObject({ ok: false, reason: "footballdata.io rechazó la clave" });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 429 })));
-    expect(await matchesOn("2026-12-28")).toMatchObject({ ok: false, reason: "se alcanzó el límite de uso de la API" });
+    expect(await matchesOn("2026-12-30")).toMatchObject({ ok: false, reason: "se alcanzó el límite de uso de la API" });
   });
 });
