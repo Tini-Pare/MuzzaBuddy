@@ -21,6 +21,7 @@ import {
   reasonLines,
   shiftLabel,
   shiftName,
+  starProduct,
 } from "./cardsUi";
 
 type Ok<T> = Extract<T, { ok: true }>;
@@ -126,11 +127,7 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
   const products = [...data.products].sort((a, b) => b.predicted - a.predicted);
   const max = Math.max(1, ...products.map((p) => p.predicted));
   const baseTotal = Math.round(products.reduce((a, p) => a + p.base, 0));
-  // El sabor que más sube en proporción a un turno normal; si nada sube, el más pedido.
-  const rising = products.filter((p) => p.predicted > p.base);
-  const star = rising.length
-    ? rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a))
-    : products[0];
+  const best = starProduct(products);
   const hypothetical = Object.keys(data.scenario ?? {}).length > 0;
 
   return (
@@ -144,11 +141,11 @@ export function PlanCard({ data }: { data: Ok<ForecastOutcome> }) {
           <b>{data.totalPizzas}</b>
           <span>pizzas en total</span>
         </div>
-        {star && (
+        {best && (
           <div>
-            <b>{star.predicted}</b>
+            <b>{best.star.predicted}</b>
             <span>
-              de {star.product.toLowerCase()}, {star.predicted > star.base ? "lo que más sube" : "la más pedida"}
+              de {best.star.product.toLowerCase()}, {best.label}
             </span>
           </div>
         )}

@@ -92,6 +92,27 @@ export const CONDITION_TEXT: Record<string, string> = {
   bigMatch: "Partido importante",
 };
 
+/** Una suba menor a esto (pizzas y proporción) es ruido: 30 contra 29 no dice nada. */
+const MIN_RISE = 3;
+const MIN_RISE_RATIO = 0.1;
+
+type Flavor = { product: string; base: number; predicted: number };
+
+/** El sabor a destacar: el que más sube en proporción a un turno normal; si ninguno sube de verdad, el más pedido. */
+export function starProduct<T extends Flavor>(products: T[]): { star: T; label: string } | null {
+  if (products.length === 0) return null;
+  const rising = products.filter((p) => {
+    const extra = p.predicted - p.base;
+    return p.base > 0 && extra >= MIN_RISE && extra >= p.base * MIN_RISE_RATIO;
+  });
+  if (rising.length === 0)
+    return { star: products.reduce((a, b) => (b.predicted > a.predicted ? b : a)), label: "la más pedida" };
+  return {
+    star: rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a)),
+    label: "lo que más sube",
+  };
+}
+
 /** "×1,25" o "−8 %" para mostrar un factor. */
 export function factorText(f: number): string {
   const pct = Math.round((f - 1) * 100);

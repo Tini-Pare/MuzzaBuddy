@@ -11,6 +11,7 @@ import {
   shiftLabel,
   sourceLabel,
   sourceLinks,
+  starProduct,
 } from "./cardsUi";
 
 describe("formato de tarjetas", () => {
@@ -122,5 +123,24 @@ describe("reasonLines", () => {
       "Sin lluvia (supuesto)",
       "Sin frío (supuesto)",
     ]);
+  });
+});
+
+describe("starProduct", () => {
+  const muzza = { product: "Muzzarella", base: 60, predicted: 62 };
+  const pick = (...others: { product: string; base: number; predicted: number }[]) => {
+    const found = starProduct([muzza, ...others]);
+    return [found?.star.product, found?.label];
+  };
+
+  it("destaca la que más sube solo si la suba se nota", () => {
+    expect(pick({ product: "Napolitana", base: 30, predicted: 40 })).toEqual(["Napolitana", "lo que más sube"]);
+    expect(pick({ product: "Napolitana", base: 29, predicted: 30 })).toEqual(["Muzzarella", "la más pedida"]);
+    // 2 pizzas más son el 100 %, pero siguen siendo 2 pizzas.
+    expect(pick({ product: "Calabresa", base: 2, predicted: 4 })).toEqual(["Muzzarella", "la más pedida"]);
+  });
+
+  it("sin sabores no hay nada para destacar", () => {
+    expect(starProduct([])).toBeNull();
   });
 });
