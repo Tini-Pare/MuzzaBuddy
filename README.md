@@ -134,14 +134,14 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] La lista de compras siguiente ya usa la receta nueva. Si falla el guardado, vuelve a quedar la anterior.
 - [x] "Sacar de la carta" quita una pizza de las predicciones y las compras sin borrar su receta ni sus ventas. Pide confirmación y se puede volver a poner.
 
-### 9. Ver y corregir el stock
+### 9. Ver y actualizar el stock
 
-**Como** encargado, **quiero** ver cuánto hay cargado de cada insumo y corregirlo, **para** que la lista de compras descuente lo que de verdad tengo.
+**Como** encargado, **quiero** ver el último conteo de cada insumo y cargar uno nuevo desde un archivo, **para** que la lista de compras descuente lo que de verdad tengo.
 
-- [x] "Stock" muestra cada insumo con su cantidad, su unidad y cuándo se contó.
-- [x] Se corrigen varios a la vez. "1.500" es mil quinientos y "12,5" es doce y medio.
-- [x] Al guardar muestra el antes y el después de cada cambio, así un número mal escrito se nota.
-- [x] Cambia la fecha de conteo solo de los insumos que se corrigieron.
+- [x] "Stock" muestra la fecha del último conteo y la cantidad de cada insumo. Es solo para ver, así nadie pisa un número sin querer.
+- [x] "Importar stock" da una planilla con todos los insumos y su unidad: se completa la cantidad y se sube como CSV.
+- [x] Lo que queda vacío no cambia. Se puede contar en kg, gramos, bolsas o latas; "1.500" es mil quinientos y "12,5" es doce y medio.
+- [x] Antes de guardar muestra el antes y el ahora de cada insumo. Si hay errores, dice en qué filas y no guarda nada.
 
 ---
 
@@ -245,7 +245,8 @@ src/
   app/api/conversations/[id]/route.ts   leer, renombrar o eliminar una conversación
   app/api/products/route.ts   carta con recetas e insumos; alta de un producto
   app/api/products/[id]/route.ts   cambiar la receta de un producto, sacarlo de la carta o volver a ponerlo
-  app/api/stock/route.ts      ver y corregir el stock
+  app/api/stock/route.ts      leer el último conteo de stock
+  app/api/stock/import/route.ts   importar un conteo: vista previa y confirmación
   app/api/sales/import/route.ts   importar ventas: última carga, vista previa y confirmación
   app/api/login, app/api/logout, app/login   entrar y salir
   app/administrador           página de horarios, ubicación y contraseña
@@ -257,7 +258,7 @@ src/
   lib/
     clients/                  un cliente por API (openMeteo, openMeteoPlaces, nagerDate, footballData)
     signals/                  feriados, partidos y la junta de señales de un turno
-    domain/                   lógica pura: fechas, clima, demanda, nombres, unidades, compras, resumen, CSV de ventas, recetas
+    domain/                   lógica pura: fechas, clima, demanda, nombres, unidades, compras, resumen, CSV de ventas y de stock, recetas
     data/                     acceso a Supabase
     tools/                    definición de cada tool para el AI SDK
     forecast.ts, shoppingList.ts, stock.ts, closing.ts   orquestan dominio + datos + APIs
@@ -357,6 +358,7 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 - **Sabor nuevo.** Se promedia solo desde su primera venta: contar los turnos anteriores como cero lo haría parecer mucho menos vendido.
 - **Sin transacciones.** La API de Supabase no las tiene entre tablas: si falla el segundo paso, el código borra lo que creó en el primero.
 - **Editar una receta reemplaza la receta completa.** El formulario manda todos los insumos, así guardar dos veces da lo mismo. Primero se guardan los que van y después se borran los que sobran; si algo falla, el código vuelve a escribir la receta anterior. Las recetas no tienen caché: el cambio vale desde la consulta siguiente.
+- **El stock se ve en un lado y se actualiza en otro.** La pantalla es de solo lectura y el conteo entra por dos caminos que muestran qué cambia antes de guardar: un CSV, para contar todo, o el chat, para corregir un par de insumos. La cantidad de una fila vacía no se toma como cero.
 - **Sacar de la carta no borra.** El producto queda con `active = false`. Desde hoy la predicción lo ignora, pero los turnos en los que se vendió conservan sus ventas y se siguen pudiendo resumir.
 - **Última carga.** `shift_history.created_at` se actualiza también al reemplazar un turno, así dice cuándo se cargó lo que hay ahora.
 
@@ -408,7 +410,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 320 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 326 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 intentos por minuto en `/api/login` y `/api/password`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
