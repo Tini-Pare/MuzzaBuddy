@@ -1,6 +1,7 @@
 import { PIZZAS_PER_ORDER } from "@/lib/closing";
 import { clearHistoryCache } from "@/lib/data/history";
 import { loadIngredients } from "@/lib/data/inventory";
+import { loadRestaurant } from "@/lib/data/restaurant";
 import {
   loadLastSales,
   loadProducts,
@@ -9,7 +10,7 @@ import {
   type LastSales,
   type ShiftRecord,
 } from "@/lib/data/sales";
-import { todayInBuenosAires, type Shift } from "@/lib/domain/dates";
+import { notStarted, SHIFTS, todayInBuenosAires, type Shift } from "@/lib/domain/dates";
 import { parseSalesCsv, type CsvError } from "@/lib/domain/salesCsv";
 import { gatherPastSignals } from "@/lib/signals/past";
 
@@ -41,12 +42,14 @@ export async function lastLoad(): Promise<LastLoad> {
  * qué haría; con confirm: true lo vuelve a validar y lo guarda. Si hay un error
  * en cualquier fila no se guarda nada. Lanza si falla la base.
  */
-export async function importSales(csv: string, confirm: boolean, today = todayInBuenosAires()): Promise<ImportResult> {
-  const products = await loadProducts();
+export async function importSales(csv: string, confirm: boolean, now = new Date()): Promise<ImportResult> {
+  const today = todayInBuenosAires(now);
+  const [products, { hours }] = await Promise.all([loadProducts(), loadRestaurant()]);
   const { shifts, errors } = parseSalesCsv(
     csv,
     products.map((p) => p.name),
     today,
+    SHIFTS.filter((shift) => notStarted(today, shift, hours, now)),
   );
   if (errors.length > 0) return { ok: false, errors };
 

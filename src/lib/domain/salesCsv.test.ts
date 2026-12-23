@@ -41,6 +41,14 @@ describe("parseSalesCsv", () => {
     expect(errors[4].message).toContain('"Sushi"');
   });
 
+  it("no acepta un turno de hoy que todavía no empezó", () => {
+    const text = `${HEADER}\n${TODAY},mediodia,Muzzarella,10\n${TODAY},noche,Muzzarella,20`;
+    expect(parseSalesCsv(text, PRODUCTS, TODAY, ["noche"]).errors).toEqual([
+      { message: "El turno noche de hoy todavía no empezó", lines: [3] },
+    ]);
+    expect(parse(text).errors).toEqual([]);
+  });
+
   it("no suma un producto repetido en el mismo turno: lo marca", () => {
     const { errors } = parse(`${HEADER}\n2026-12-18,noche,Muzzarella,10\n2026-12-18,noche,muzza,5`);
     expect(errors).toEqual([{ message: "Muzzarella está repetido en el turno noche del 2026-12-18", lines: [3] }]);

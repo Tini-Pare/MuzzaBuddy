@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearHolidayCache } from "./clients/nagerDate";
 import { importSales, lastLoad } from "./salesImport";
 
-const TODAY = "2026-12-23";
+/** Mediodía en curso: el turno noche todavía no empezó. */
+const NOW = new Date("2026-12-23T13:00:00-03:00");
 const saveShifts = vi.fn();
 const loadStoredShifts = vi.fn();
 const clearHistoryCache = vi.fn();
@@ -63,7 +64,7 @@ describe("importSales", () => {
     loadStoredShifts.mockResolvedValue([
       { id: "s1", date: "2026-12-08", shift: "noche", isBigMatch: true, productIds: ["p1"] },
     ]);
-    const result = await importSales(csv("2026-12-08,noche,muzza,30", "2026-12-09,noche,napo,40"), false, TODAY);
+    const result = await importSales(csv("2026-12-08,noche,muzza,30", "2026-12-09,noche,napo,40"), false, NOW);
     expect(result).toEqual({
       ok: true,
       saved: false,
@@ -88,7 +89,7 @@ describe("importSales", () => {
     loadStoredShifts.mockResolvedValue([
       { id: "s1", date: "2026-12-08", shift: "noche", isBigMatch: true, productIds: ["p1", "p2"] },
     ]);
-    const result = await importSales(csv("2026-12-08,noche,muzza,34"), true, TODAY);
+    const result = await importSales(csv("2026-12-08,noche,muzza,34"), true, NOW);
     expect(result).toMatchObject({ ok: true, saved: true });
     expect(saveShifts).toHaveBeenCalledExactlyOnceWith(
       [
@@ -125,7 +126,7 @@ describe("importSales", () => {
       "2026-12-02",
       "2026-12-03",
     ];
-    const result = await importSales(csv(...dates.map((d) => `${d},noche,muzza,10`)), true, TODAY);
+    const result = await importSales(csv(...dates.map((d) => `${d},noche,muzza,10`)), true, NOW);
     expect(fetchMock.mock.calls.map(([url]) => new URL(url).host).sort()).toEqual([
       "api.open-meteo.com",
       "archive-api.open-meteo.com",
@@ -136,7 +137,7 @@ describe("importSales", () => {
 
   it("si el clima falla guarda igual, marcado como simulado, y avisa", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 400 })));
-    const result = await importSales(csv("2026-12-09,noche,muzza,10"), true, TODAY);
+    const result = await importSales(csv("2026-12-09,noche,muzza,10"), true, NOW);
     expect(saveShifts.mock.calls[0][0][0]).toMatchObject({
       temperatureC: 18,
       precipitationMm: 0,
@@ -149,8 +150,14 @@ describe("importSales", () => {
     });
   });
 
+  it("rechaza el turno noche de hoy antes de que empiece, y acepta el mediodía", async () => {
+    const early = await importSales(csv("2026-12-23,noche,muzza,10"), false, NOW);
+    expect(early).toMatchObject({ ok: false, errors: [{ message: expect.stringContaining("todavía no empezó") }] });
+    expect(await importSales(csv("2026-12-23,mediodia,muzza,10"), false, NOW)).toMatchObject({ ok: true });
+  });
+
   it("con un solo error no guarda nada", async () => {
-    const result = await importSales(csv("2026-12-09,noche,muzza,10", "2026-12-09,noche,sushi,10"), true, TODAY);
+    const result = await importSales(csv("2026-12-09,noche,muzza,10", "2026-12-09,noche,sushi,10"), true, NOW);
     expect(result).toMatchObject({ ok: false, errors: [{ lines: [3] }] });
     expect(saveShifts).not.toHaveBeenCalled();
   });

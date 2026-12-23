@@ -53,7 +53,8 @@ const cellsOf = (line: string, separator: string) =>
       .trim(),
   );
 
-export function parseSalesCsv(text: string, products: string[], today: string): ParsedCsv {
+/** `notStarted`: los turnos de hoy que todavía no empezaron, que no pueden tener ventas. */
+export function parseSalesCsv(text: string, products: string[], today: string, notStarted: Shift[] = []): ParsedCsv {
   const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
   const header = lines[0] ?? "";
   const separator = [";", "\t", ","].find((s) => header.includes(s)) ?? ",";
@@ -92,6 +93,7 @@ export function parseSalesCsv(text: string, products: string[], today: string): 
 
     const shift = normalize(shiftText);
     if (shift !== "mediodia" && shift !== "noche") return fail("El turno tiene que ser mediodia o noche");
+    if (age === 0 && notStarted.includes(shift)) return fail(`El turno ${SHIFT_NAMES[shift]} de hoy todavía no empezó`);
 
     if (!productText) return fail("Falta el producto");
     if (!productNames.has(productText))
