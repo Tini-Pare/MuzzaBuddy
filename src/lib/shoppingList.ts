@@ -4,6 +4,7 @@ import { saveShoppingList } from "@/lib/data/shoppingStore";
 import { dayLabel, finishedToday, SHIFT_NAMES, SHIFTS, type Shift } from "@/lib/domain/dates";
 import { CONDITION_LABELS, CONDITIONS, type Condition } from "@/lib/domain/demand";
 import { buildShoppingPlan, DEFAULT_MARGIN, stockAnswer, sumPizzas, type ShoppingPlan } from "@/lib/domain/shopping";
+import { farAverageNote, sumFarAverages } from "@/lib/domain/farAverage";
 import { forecastShift, type ForecastOutcome, type Scenario } from "@/lib/forecast";
 
 type ShiftForecast = Extract<ForecastOutcome, { ok: true }>;
@@ -177,6 +178,12 @@ export async function shoppingList(
   // Con varios días, cada aviso dice de cuál es.
   const warnings = [
     ...notes,
+    ...byDay.flatMap(({ date, forecasts: own }) => {
+      const range = sumFarAverages(own);
+      if (!range) return [];
+      const note = farAverageNote(own[0].dayName, range);
+      return [wanted.length > 1 ? `${dayLabel(date)}: ${note}` : note];
+    }),
     ...new Set(
       ok.flatMap((f) => [...f.warnings, ...f.notes].map((w) => (wanted.length > 1 ? `${dayLabel(f.date)}: ${w}` : w))),
     ),

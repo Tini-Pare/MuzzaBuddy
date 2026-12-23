@@ -51,7 +51,6 @@ describe("forecastShift", () => {
     loadHistory.mockResolvedValue(uneven);
     const far = await forecastShift(friday(30), "noche", { rain: false });
     expect(far).toMatchObject({ ok: true, totalPizzas: 20, farAverage: { low: 10, high: 30 } });
-    expect(far.ok && far.warnings[0]).toContain("promedio de los últimos viernes");
     expect(await forecastDay(friday(30), { rain: false })).toMatchObject({ farAverage: { low: 10, high: 30 } });
 
     const near = await forecastShift(friday(7), "noche", { rain: false });

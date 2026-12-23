@@ -4,7 +4,6 @@ import {
   dayName,
   daysBetween,
   isoDayOfWeek,
-  pluralDay,
   SHIFT_NAMES,
   SHIFTS,
   todayInBuenosAires,
@@ -12,15 +11,10 @@ import {
 } from "@/lib/domain/dates";
 import { CONDITIONS, predictDemand, type Condition, type DemandForecast, type HistoryRow } from "@/lib/domain/demand";
 import { sumPizzas } from "@/lib/domain/shopping";
+import { sumFarAverages, type FarAverage } from "@/lib/domain/farAverage";
 import { specialDay } from "@/lib/domain/specialDays";
 import { gatherSignals, type Signals } from "@/lib/signals/gather";
 import { MAX_FORECAST_DAYS } from "@/lib/tools/getForecast";
-
-/**
- * Para una fecha sin pronóstico del tiempo todavía, el número es solo el promedio de los últimos turnos
- * de ese día. Se muestra entre qué valores se movieron, para que no parezca más exacto de lo que es.
- */
-export type FarAverage = { low: number; high: number };
 
 export type Scenario = Partial<Record<Condition, boolean>>;
 
@@ -105,11 +99,7 @@ export async function forecastShift(date: string, shift: Shift, scenario: Scenar
   const { range, ...prediction } = forecast;
   const name = dayName(forecast.dayOfWeek);
   const far = daysBetween(todayInBuenosAires(), date) > MAX_FORECAST_DAYS;
-  const warnings = [
-    ...(special ? [specialDayNote(special, history, date, shift)] : []),
-    ...(far ? [`Falta mucho para esa fecha: el número es el promedio de los últimos ${pluralDay(name)}.`] : []),
-    ...signals.warnings,
-  ];
+  const warnings = [...(special ? [specialDayNote(special, history, date, shift)] : []), ...signals.warnings];
   return {
     ok: true,
     ...prediction,
@@ -135,7 +125,7 @@ export async function forecastDay(date: string, scenario: Scenario = {}): Promis
   const shifts = results.flatMap(({ outcome }) => (outcome.ok ? [outcome] : []));
   const failed = results.flatMap(({ shift, outcome }) => (outcome.ok ? [] : [{ shift, reason: outcome.reason }]));
   if (shifts.length === 0) return { ok: false, reason: [...new Set(failed.map((f) => f.reason))].join("; ") };
-  const ranges = shifts.flatMap((s) => s.farAverage ?? []);
+  const farAverage = sumFarAverages(shifts);
 
   return {
     ok: true,
@@ -144,9 +134,7 @@ export async function forecastDay(date: string, scenario: Scenario = {}): Promis
     totalPizzas: shifts.reduce((a, s) => a + s.totalPizzas, 0),
     products: Object.entries(sumPizzas(shifts)).map(([product, predicted]) => ({ product, predicted })),
     shifts,
-    ...(ranges.length > 0 && {
-      farAverage: { low: ranges.reduce((a, r) => a + r.low, 0), high: ranges.reduce((a, r) => a + r.high, 0) },
-    }),
+    ...(farAverage && { farAverage }),
     sources: [...new Set(shifts.flatMap((s) => s.sources))],
     warnings: [
       ...new Set(shifts.flatMap((s) => s.warnings)),
