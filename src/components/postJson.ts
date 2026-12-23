@@ -1,8 +1,12 @@
-/** POST de los formularios: devuelve la respuesta o un mensaje para mostrar. Un 422 trae el detalle en el cuerpo, así que pasa como respuesta. */
-export async function postJson<T>(url: string, body: unknown): Promise<{ data: T } | { error: string }> {
+/** POST (o PUT) de los formularios: devuelve la respuesta o un mensaje para mostrar. Un 422 trae el detalle en el cuerpo, así que pasa como respuesta. */
+export async function postJson<T>(
+  url: string,
+  body: unknown,
+  method: "POST" | "PUT" = "POST",
+): Promise<{ data: T } | { error: string }> {
   try {
     const res = await fetch(url, {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });

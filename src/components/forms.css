@@ -526,6 +526,103 @@ nav .sheet :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* Lo que aparece dentro de una ventana ya abierta entra con el mismo fundido que ella */
+.soft-in,
+.sheet .item {
+  animation: soft-in 0.28s ease-out;
+}
+
+@keyframes soft-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Recetas */
+.sheet .recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet .recipes > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 12px 14px 16px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.sheet .recipes h3 {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.sheet .recipes .edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 800;
+  transition: transform 0.25s var(--spring);
+}
+
+.sheet .recipes .edit:hover {
+  transform: translateY(-2px);
+}
+
+.sheet .recipes .edit:active {
+  transform: scale(0.97);
+}
+
+.sheet .recipes .edit .i {
+  width: 17px;
+  height: 17px;
+}
+
+.sheet .recipes ul {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.sheet .recipes ul b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet .recipes .help {
+  grid-column: 1/-1;
+}
+
+.sheet .recipes .sk {
+  grid-column: 1/-1;
+}
+
+.sheet .recipes .sk:first-child {
+  width: 40%;
+}
+
+.sheet h2:focus {
+  outline: 0;
+}
+
 @media (max-width: 560px) {
   .sheet {
     padding: 18px;
