@@ -16,6 +16,8 @@ import { saveMessages } from "@/lib/chatStore";
 import { loadHistory } from "@/lib/data/history";
 import { loadRestaurant } from "@/lib/data/restaurant";
 import { loadProducts } from "@/lib/data/sales";
+import { wrongDays } from "@/lib/domain/askedDates";
+import { todayInBuenosAires } from "@/lib/domain/dates";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
@@ -97,7 +99,13 @@ export async function POST(req: Request) {
     );
   }
 
-  const ctx: ToolContext = { conversationId: id, runs: [], pending: [] };
+  const now = new Date();
+  const ctx: ToolContext = {
+    conversationId: id,
+    runs: [],
+    pending: [],
+    wrongDays: wrongDays(text, todayInBuenosAires(now)),
+  };
   const startedAt = Date.now();
   let titled: Promise<void> | undefined;
 
@@ -148,9 +156,10 @@ export async function POST(req: Request) {
       const result = streamText({
         model,
         instructions: buildInstructions(
-          new Date(),
+          now,
           products.map((p) => p.name),
           restaurant,
+          ctx.wrongDays,
         ),
         messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
         tools: createTools(ctx),

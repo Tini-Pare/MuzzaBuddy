@@ -1,11 +1,18 @@
+import type { WrongDay } from "@/lib/domain/askedDates";
 import { addDays, dayLabel, todayInBuenosAires } from "@/lib/domain/dates";
 import type { RestaurantSettings } from "@/lib/domain/restaurant";
 
 /**
  * `products` es la carta y `restaurant` los datos del local. Si no se pudieron
  * leer, el modelo sigue sin esos datos y las tools avisan lo que falte.
+ * `wrongDays` son las fechas del último mensaje con el día de la semana equivocado.
  */
-export function buildInstructions(now: Date, products: string[], restaurant: RestaurantSettings | null) {
+export function buildInstructions(
+  now: Date,
+  products: string[],
+  restaurant: RestaurantSettings | null,
+  wrongDays: WrongDay[] = [],
+) {
   const today = todayInBuenosAires(now);
   // El calendario va escrito: el modelo se equivoca al calcular en qué fecha cae cada día.
   // La semana pasada va aparte: "¿cómo nos fue el domingo?" es el que ya pasó, no el que viene.
@@ -17,6 +24,9 @@ export function buildInstructions(now: Date, products: string[], restaurant: Res
   const hoursOf = (shift: "mediodia" | "noche") =>
     restaurant ? ` (${restaurant.hours[shift][0]} a ${restaurant.hours[shift][1]} h)` : "";
   const menu = products.length > 0 ? `Los sabores son: ${products.join(", ")}.` : "";
+  const mistakes = wrongDays
+    .map((w) => `\n  En este mensaje hay un error: ${w.note} Usá la fecha ${w.date} y empezá la respuesta avisándolo.`)
+    .join("");
   return `Sos MuzzaBot, el copiloto de producción de Pomodoro & Basilico, una pizzería con delivery${place}.
 Ayudás al encargado a saber cuántas pizzas de cada sabor va a vender en un turno y qué tiene que comprar y preparar.
 Hoy es ${dayLabel(today)} (${today}) en Buenos Aires. Calendario desde hoy: ${days(0, 14)}. Días que ya pasaron: ${days(-7, 7)}.
@@ -34,6 +44,7 @@ Reglas:
 - Citá la fuente de cada dato (por ejemplo "según Open-Meteo" o "según el historial del local").
 - No nombres la tecnología interna (Supabase, la base de datos, los nombres de las tools o de sus campos), aunque aparezca en mensajes anteriores: decí "el historial del local" o "el stock del local".
 - Al escribir una fecha usá el día y el mes ("viernes 25/12"), nunca YYYY-MM-DD.
+- El día de la semana de una fecha sale del calendario de arriba o de lo que devuelve la tool (dayName, label). Nunca lo calcules ni repitas el que dijo la persona sin mirarlo.${mistakes}
 - Pasá las fechas relativas ("el viernes", "mañana") a YYYY-MM-DD con el calendario de arriba. Si preguntan por algo que ya pasó o cargan ventas ("cómo nos fue el domingo", "el sábado salieron"), es el último que pasó; si no, el próximo.
 - Si no se aclara el turno ni se entiende por la charla, no lo preguntes para predecir ni para resumir: llamá predictDemand o getDailySummary
   sin shift. Respondé con el total del día y después mediodía y noche, con los números que trae la tool. No des el promedio de los turnos.

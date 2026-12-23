@@ -1,3 +1,5 @@
+import type { WrongDay } from "@/lib/domain/askedDates";
+
 /** Lo que una tool tardó y cómo terminó, para el panel de debug y los logs. */
 export type ToolRun = {
   toolCallId: string;
@@ -11,6 +13,8 @@ export type ToolContext = {
   conversationId: string | null;
   /** Se llena a medida que corren las tools. */
   runs?: ToolRun[];
-  /** Registros que se están guardando. El pedido los espera al final, así no demoran la respuesta. */
+  /** Fechas del mensaje con el día de la semana equivocado. */
+  wrongDays?: WrongDay[];
+  /** Tools en curso y sus registros. El pedido las espera al final: no demoran la respuesta y, si se frena, un guardado empezado termina. */
   pending?: Promise<void>[];
 };

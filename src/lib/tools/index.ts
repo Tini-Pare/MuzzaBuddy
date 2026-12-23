@@ -1,5 +1,6 @@
 import { makeBuildShoppingList } from "./buildShoppingList";
 import type { ToolContext } from "./context";
+import { withDayNames } from "./dayNames";
 import { getDailySummary } from "./getDailySummary";
 import { getForecast } from "./getForecast";
 import { getHolidays } from "./getHolidays";
@@ -26,7 +27,9 @@ export function createTools(ctx: ToolContext) {
     getDailySummary,
     getSalesHistory,
   };
-  return Object.fromEntries(Object.entries(tools).map(([name, t]) => [name, withRunLog(name, t, ctx)])) as typeof tools;
+  return Object.fromEntries(
+    Object.entries(tools).map(([name, t]) => [name, withRunLog(name, withDayNames(t, ctx.wrongDays ?? []), ctx)]),
+  ) as typeof tools;
 }
 
 export type MuzzaTools = ReturnType<typeof createTools>;
