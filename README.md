@@ -103,7 +103,7 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 **Como** dueño, **quiero** importar las ventas que ya tengo y agregar mis sabores, **para** que la predicción salga de mi local y no de datos de ejemplo.
 
 - [x] "Importar ventas" explica las columnas del CSV y trae una plantilla para descargar.
-- [x] Antes de guardar muestra un resumen y qué turnos se reemplazan. Si hay errores, dice en qué filas y no guarda nada.
+- [x] Antes de guardar muestra un resumen y qué turnos se reemplazan. Si hay errores, dice en qué filas y no guarda nada. Un turno de hoy que todavía no empezó se rechaza.
 - [x] El clima y los feriados de cada turno los completa el código.
 - [x] Antes de elegir el archivo muestra hasta qué turno hay ventas, cuándo se cargaron por última vez y cuándo se contó el stock, para no repetir la carga. Si todos los turnos del archivo ya estaban, la vista previa lo dice.
 - [x] Un sabor nuevo se agrega desde "Recetas", con su nombre y su receta por pizza.
@@ -114,11 +114,11 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 
 **Como** dueño, **quiero** decir dónde está mi local y en qué horario trabaja cada turno, **para** que la predicción use el clima que me toca.
 
-- [x] "Administrador", en la barra lateral, abre un menú con "Importar ventas", "Recetas", "Configuración" y "Salir de la cuenta". "Configuración" es una página con los horarios, la ubicación y la cuenta. "Volver al chat" lleva a la conversación en la que estabas.
-- [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué.
-- [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas.
+- [x] "Administrador", en la barra lateral, abre un menú con "Importar ventas", "Stock", "Recetas", "Configuración" y "Salir de la cuenta". "Configuración" es una página con los horarios, la ubicación y la cuenta. "Volver al chat" lleva siempre al chat, a la conversación en la que estabas.
+- [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué. Si se sale sin guardar, avisa.
+- [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas. Entiende "caba" y "capital federal", y pide confirmar antes de guardar.
 - [x] La predicción, el cierre y la importación usan el horario y la ubicación nuevos desde el pedido siguiente.
-- [x] Se puede cambiar la contraseña escribiendo la actual, y ver lo que se escribe, también al entrar.
+- [x] Se puede cambiar la contraseña escribiendo la actual y dos veces la nueva, y ver lo que se escribe, también al entrar.
 
 ### 8. Ver y corregir mis recetas
 
@@ -130,6 +130,16 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 - [x] El título y los botones quedan siempre a la vista: se desplaza solo la lista.
 - [x] Las recetas nuevas y las editadas pasan los mismos controles: sin insumos repetidos ni cantidades imposibles.
 - [x] La lista de compras siguiente ya usa la receta nueva. Si falla el guardado, vuelve a quedar la anterior.
+- [x] "Sacar de la carta" quita una pizza de las predicciones y las compras sin borrar su receta ni sus ventas. Se puede volver a poner.
+
+### 9. Ver y corregir el stock
+
+**Como** encargado, **quiero** ver cuánto hay cargado de cada insumo y corregirlo, **para** que la lista de compras descuente lo que de verdad tengo.
+
+- [x] "Stock" muestra cada insumo con su cantidad, su unidad y cuándo se contó.
+- [x] Se corrigen varios a la vez. "1.500" es mil quinientos y "12,5" es doce y medio.
+- [x] Al guardar muestra el antes y el después de cada cambio, así un número mal escrito se nota.
+- [x] Cambia la fecha de conteo solo de los insumos que se corrigieron.
 
 ---
 
@@ -230,7 +240,8 @@ src/
   app/api/feedback/route.ts   calificaciones
   app/api/conversations/[id]/route.ts   leer, renombrar o eliminar una conversación
   app/api/products/route.ts   carta con recetas e insumos; alta de un producto
-  app/api/products/[id]/route.ts   cambiar la receta de un producto
+  app/api/products/[id]/route.ts   cambiar la receta de un producto, sacarlo de la carta o volver a ponerlo
+  app/api/stock/route.ts      ver y corregir el stock
   app/api/sales/import/route.ts   importar ventas: última carga, vista previa y confirmación
   app/api/login, app/api/logout, app/login   entrar y salir
   app/administrador           página de horarios, ubicación y contraseña
@@ -337,6 +348,7 @@ La evaluación usa las condiciones que realmente ocurrieron, como si el pronóst
 - **Sabor nuevo.** Se promedia solo desde su primera venta: contar los turnos anteriores como cero lo haría parecer mucho menos vendido.
 - **Sin transacciones.** La API de Supabase no las tiene entre tablas: si falla el segundo paso, el código borra lo que creó en el primero.
 - **Editar una receta reemplaza la receta completa.** El formulario manda todos los insumos, así guardar dos veces da lo mismo. Primero se guardan los que van y después se borran los que sobran; si algo falla, el código vuelve a escribir la receta anterior. Las recetas no tienen caché: el cambio vale desde la consulta siguiente.
+- **Sacar de la carta no borra.** El producto queda con `active = false`. Desde hoy la predicción lo ignora, pero los turnos en los que se vendió conservan sus ventas y se siguen pudiendo resumir.
 - **Última carga.** `shift_history.created_at` se actualiza también al reemplazar un turno, así dice cuándo se cargó lo que hay ahora.
 
 ### Estados del chat y paletas
@@ -361,7 +373,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 | Pocos turnos con una condición | Factor 1 y una nota |
 | Sin clave de footballdata.io o clave rechazada | Sigue sin partidos y lo dice |
 | Insumo o sabor que no existe | No se guarda y el bot pregunta |
-| Ventas de un turno futuro | Se rechazan |
+| Ventas de un turno futuro, o de hoy que no empezó | Se rechazan |
 | No se pudo guardar la lista o la conversación | La respuesta se muestra igual y avisa |
 | Mensaje vacío, largo o mal formado | Se rechaza en el cliente y en el servidor (400) |
 | CSV con errores | No se guarda nada y dice qué corregir en cada fila |
@@ -387,7 +399,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - [x] **Streaming** de respuestas, con pastillas que muestran en vivo qué se consultó (clima, feriados, partidos, demanda, compras): giran, terminan en tilde o avisan si falló.
 - [x] **Feedback:** pulgar arriba o abajo con motivo, guardado en `message_feedback` y visible al recargar.
 - [x] **Panel de debug:** por respuesta, las tools en orden con argumentos, salida y tiempo, y los tokens de entrada y salida.
-- [x] **Tests:** 263 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
+- [x] **Tests:** 301 tests con Vitest, sin red (cliente HTTP, predicción, compras, unidades, cierre, tools con fetch simulado).
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat` y 5 intentos por minuto en `/api/login` y `/api/password`.
 - [x] **Observabilidad:** cada tool queda en `tool_runs` y se loguea en JSON, igual que cada respuesta (tokens, duración, tools).
 - [x] **Accesibilidad:** Enter envía y Shift + Enter hace salto de línea, `aria-live` en el chat, botones con `aria-label`, respeta `prefers-reduced-motion`. El estado del chat (pensando, escribiendo, error, listo) también se anuncia a los lectores de pantalla.
@@ -406,7 +418,7 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - El plan gratis de footballdata.io no trae la Liga Profesional ni la Libertadores, así que un Boca-River por la liga no se detecta.
 - No hay integración con la caja: las ventas se cargan en el chat o con un CSV.
 - Se importa hasta un año de ventas, y la predicción lee los 1.000 turnos más nuevos.
-- Los productos se pueden agregar y se les puede cambiar la receta, pero no el nombre, ni borrarlos desde la app, y todos cuentan como pizzas (un bollo cada uno).
+- Los productos se pueden agregar y se les puede cambiar la receta, y sacarlos de la carta, pero no cambiarles el nombre ni borrarlos, y todos cuentan como pizzas (un bollo cada uno).
 - El stock es una foto que carga el encargado, no un inventario.
 - El pronóstico llega hasta 16 días y el clima pasado, hasta unos 90.
 - Si al cerrar un turno no hay clima, se guarda con 18 °C y sin lluvia, marcado como simulado.
