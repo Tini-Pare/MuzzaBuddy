@@ -80,7 +80,7 @@ Son 29 historias y 167 criterios de aceptación: 158 cumplidos y 9 marcados como
 | [HU-02](docs/historias-de-usuario.md#hu-02-conocer-el-clima-del-turno) | **Como** encargado, **quiero** el pronóstico de las horas en que trabajo, **para** anticipar cómo viene el turno. |
 | [HU-03](docs/historias-de-usuario.md#hu-03-tener-en-cuenta-feriados-y-fiestas) | **Como** encargado, **quiero** que se consideren los feriados y las fiestas, **para** no planificar un 25 de diciembre como un viernes cualquiera. |
 | [HU-04](docs/historias-de-usuario.md#hu-04-tener-en-cuenta-los-partidos) | **Como** encargado, **quiero** saber si hay un partido importante durante el turno, **para** prepararme para el pico de pedidos. |
-| [HU-05](docs/historias-de-usuario.md#hu-05-probar-escenarios) | **Como** encargado, **quiero** preguntar "¿y si llueve?", **para** decidir con margen cuando el pronóstico es dudoso. |
+| [HU-05](docs/historias-de-usuario.md#hu-05-probar-escenarios) | **Como** encargado, **quiero** preguntar por el pronóstico ("¿y si llueve?"), **para** decidir con margen cuando el clima es dudoso. |
 | [HU-06](docs/historias-de-usuario.md#hu-06-saber-qué-comprar-y-preparar) | **Como** encargado, **quiero** la lista de compras y la preparación del turno, **para** no quedarme sin insumos ni comprar de más. |
 | [HU-07](docs/historias-de-usuario.md#hu-07-planificar-varios-días-y-cambiar-el-plan) | **Como** encargado, **quiero** una sola compra para varios días y poder corregirla hablando, **para** no rehacer la cuenta cuando cambia algo. |
 | [HU-08](docs/historias-de-usuario.md#hu-08-saber-si-me-alcanza-un-insumo) | **Como** encargado, **quiero** preguntar "¿me alcanza la harina para mañana?", **para** decidir rápido si tengo que salir a comprar. |

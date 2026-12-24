@@ -96,7 +96,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-05. Probar escenarios
 
-**Como** encargado, **quiero** preguntar "¿y si llueve?", **para** decidir con margen cuando el pronóstico es dudoso.
+**Como** encargado, **quiero** preguntar por el pronóstico ("¿y si llueve?"), **para** decidir con margen cuando el clima es dudoso.
 
 **Criterios de aceptación**
 
