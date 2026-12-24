@@ -40,24 +40,51 @@ function toDate(year: number, month: number, day: number): string | null {
   return Number.isNaN(ms) || addDays(date, 0) !== date ? null : date;
 }
 
-/** Fechas del mensaje cuyo día de la semana no es el que dijo la persona. */
-export function wrongDays(message: string, today: string): WrongDay[] {
+/** Una fecha a menos de estos días es la que se está pidiendo, no la de otro año. */
+const NEAR_DAYS = 60;
+
+type Mistake = WrongDay & { index: number; said: string };
+
+function findMistakes(message: string, today: string): Mistake[] {
   const thisYear = Number(today.slice(0, 4));
   return [...withoutAccents(message).matchAll(DAY_AND_DATE)].flatMap(
-    ([, said, day, monthName, year1, month2, year2]) => {
+    ({ index, 1: said, 2: day, 3: monthName, 4: year1, 5: month2, 6: year2 }) => {
       const month = monthName ? MONTHS.indexOf(monthName.replace("setiembre", "septiembre")) + 1 : Number(month2);
       const year = Number(year1 ?? year2 ?? 0);
       // Sin año puede ser la última vez que pasó esa fecha o la próxima: alcanza con que una coincida.
+      // Si una está cerca, es esa: el 23/12/2026, "sábado 27/12" no habla del sábado 27/12/2025.
       const years = year ? [year < 100 ? 2000 + year : year] : [thisYear - 1, thisYear, thisYear + 1];
       const dates = years
         .flatMap((y) => toDate(y, month, Number(day)) ?? [])
         .sort((a, b) => Math.abs(daysBetween(today, a)) - Math.abs(daysBetween(today, b)))
-        .slice(0, 2);
+        .filter((d, i, all) => i === 0 || (i === 1 && Math.abs(daysBetween(today, all[0])) > NEAR_DAYS));
       const saidDay = DAYS.indexOf(said) + 1;
       if (dates.length === 0 || dates.some((d) => isoDayOfWeek(d) === saidDay)) return [];
       const [date] = dates;
       const [y, m, d] = date.split("-").map(Number);
-      return [{ date, note: `El ${d}/${m}/${y} cae ${dayName(isoDayOfWeek(date))}, no ${dayName(saidDay)}.` }];
+      return [
+        { index, said, date, note: `El ${d}/${m}/${y} cae ${dayName(isoDayOfWeek(date))}, no ${dayName(saidDay)}.` },
+      ];
     },
   );
+}
+
+/** Fechas del mensaje cuyo día de la semana no es el que dijo la persona. */
+export function wrongDays(message: string, today: string): WrongDay[] {
+  return findMistakes(message, today).map(({ date, note }) => ({ date, note }));
+}
+
+/** El mismo texto con el día de la semana que corresponde a cada fecha: "sábado 27/12" → "domingo 27/12". */
+export function fixDayNames(text: string, today: string): string {
+  // Sin tildes separadas, cada letra ocupa lo mismo que en el texto donde se buscaron las fechas.
+  let fixed = text.normalize("NFC");
+  for (const { index, said, date } of findMistakes(fixed, today).reverse()) {
+    const right = dayName(isoDayOfWeek(date));
+    const capital = fixed[index] !== fixed[index].toLowerCase();
+    fixed =
+      fixed.slice(0, index) +
+      (capital ? right[0].toUpperCase() + right.slice(1) : right) +
+      fixed.slice(index + said.length);
+  }
+  return fixed;
 }

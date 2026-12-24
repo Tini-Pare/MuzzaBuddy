@@ -44,6 +44,15 @@ describe("giveFormalTitle", () => {
     expect(prompt).toContain("viernes 25/12");
   });
 
+  it("corrige el día si el modelo repite uno que no corresponde a la fecha", async () => {
+    const ask = "cuánto vendo el sábado 27/12";
+    const model = modelThatSays('{"title":"Pronóstico del sábado 27/12"}');
+    const asked: UIMessage[] = [{ id: "1", role: "user", parts: [{ type: "text", text: ask }] }];
+    await giveFormalTitle(model, "c1", asked, new Date("2026-12-23T15:00:00Z"));
+    expect(JSON.stringify(model.doGenerateCalls[0].prompt)).toContain("cae domingo, no sábado");
+    expect(replaceTitle).toHaveBeenCalledWith("c1", ask, "Pronóstico del domingo 27/12");
+  });
+
   it("deja el provisorio si el título no pasa el schema", async () => {
     await giveFormalTitle(modelThatSays('{"title":"  "}'), "c1", messages);
     await giveFormalTitle(modelThatSays(JSON.stringify({ title: "a".repeat(61) })), "c1", messages);
