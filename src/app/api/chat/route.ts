@@ -24,6 +24,7 @@ import { todayInBuenosAires } from "@/lib/domain/dates";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
+import { dropEmptyAnswer } from "@/lib/stopped";
 import { giveFormalTitle } from "@/lib/titles";
 import { createTools } from "@/lib/tools";
 import type { ToolContext } from "@/lib/tools/context";
@@ -206,10 +207,11 @@ export async function POST(req: Request) {
     },
     // Cuando termina el stream, guardamos la conversación completa (con la respuesta).
     // Si se frenó, se guarda lo que llegó a escribir, marcado como detenido.
+    // Si falló el modelo antes de responder, queda solo la pregunta.
     onEnd: async ({ messages: all, isAborted }) => {
       if (isAborted) console.log(JSON.stringify({ event: "chat_stopped", conversationId: id }));
       try {
-        await (isAborted ? saveStopped(id, all) : saveMessages(id, all));
+        await (isAborted ? saveStopped(id, all) : saveMessages(id, dropEmptyAnswer(all)));
       } catch (err) {
         console.error("[chat] no se pudo guardar la respuesta", err);
       }

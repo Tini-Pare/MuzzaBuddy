@@ -16,10 +16,15 @@ const hasContent = (message: UIMessage) =>
       (part.type === "text" && part.text.trim() !== "") || (isToolUIPart(part) && part.state === "output-available"),
   );
 
+/** Saca la última respuesta si no llegó a empezar, porque se frenó o porque falló el modelo. */
+export function dropEmptyAnswer(messages: UIMessage[]): UIMessage[] {
+  const last = messages.at(-1);
+  return last?.role === "assistant" && !hasContent(last) ? messages.slice(0, -1) : messages;
+}
+
 /** Marca el último mensaje. Si la respuesta no llegó a empezar se descarta, y la marca va en la pregunta. */
 export function markStopped(messages: UIMessage[]): UIMessage[] {
-  const last = messages.at(-1);
-  const kept = last?.role === "assistant" && !hasContent(last) ? messages.slice(0, -1) : messages;
+  const kept = dropEmptyAnswer(messages);
   return kept.map((m, i) => (i === kept.length - 1 ? mark(m) : m));
 }
 
