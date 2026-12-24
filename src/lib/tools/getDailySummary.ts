@@ -2,11 +2,15 @@ import { tool } from "ai";
 import { z } from "zod";
 import { dailySummary, daySummary } from "@/lib/closing";
 import { toPastDate } from "@/lib/domain/dates";
+import { flavorHighlights } from "@/lib/domain/summary";
 import { dateInput } from "./dateInput";
 
 /** Va junto al resultado porque, solo en las instrucciones, el modelo igual decía que "sobró" un insumo. */
 const INGREDIENTS_NOTE =
   'Nadie contó estos insumos: es una cuenta con las recetas. Escribí "sobrante estimado" o "faltante estimado", nunca "sobró" ni "faltó".';
+
+const HIGHLIGHTS_NOTE =
+  "closest y farthest son los sabores que más y menos se acercaron a lo previsto, en %. Si comentás eso, usá estos y ningún otro.";
 
 export const getDailySummary = tool({
   description:
@@ -24,6 +28,11 @@ export const getDailySummary = tool({
     const past = toPastDate(date);
     const summary = await (shift ? dailySummary(past.date, shift) : daySummary(past.date));
     if (!summary.ok) return past.note ? { ...summary, note: past.note } : summary;
-    return { ...summary, ingredientsNote: INGREDIENTS_NOTE, ...(past.note && { note: past.note }) };
+    return {
+      ...summary,
+      highlights: { ...flavorHighlights(summary.products), note: HIGHLIGHTS_NOTE },
+      ingredientsNote: INGREDIENTS_NOTE,
+      ...(past.note && { note: past.note }),
+    };
   },
 });

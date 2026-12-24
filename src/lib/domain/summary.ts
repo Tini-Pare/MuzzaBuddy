@@ -65,6 +65,23 @@ function totalsOf(products: { predicted: number; sold: number }[]) {
   return { predicted, sold, diffPct: pct(sold - predicted, predicted) };
 }
 
+/**
+ * Qué sabores quedaron más cerca y más lejos de lo previsto, en %. Lo calcula el código:
+ * el modelo, mirando la tabla, nombraba el equivocado. Vacío si no hay con qué comparar.
+ */
+export function flavorHighlights(products: z.infer<typeof ProductLine>[]) {
+  const gap = (p: { diffPct: number | null }) => Math.abs(p.diffPct ?? 0);
+  const comparable = products.filter((p) => p.diffPct !== null);
+  const gaps = comparable.map(gap);
+  const [min, max] = [Math.min(...gaps), Math.max(...gaps)];
+  if (comparable.length < 2 || min === max) return {};
+  const at = (value: number) =>
+    comparable
+      .filter((p) => gap(p) === value)
+      .map(({ product, sold, predicted, diffPct }) => ({ product, sold, predicted, diffPct }));
+  return { closest: at(min), farthest: at(max) };
+}
+
 function ingredientUse(pizzas: Record<string, number>, recipes: Record<string, Record<string, number>>) {
   const use: Record<string, number> = {};
   for (const [product, units] of Object.entries(pizzas)) {

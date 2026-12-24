@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDailySummary, buildDaySummary } from "./summary";
+import { buildDailySummary, buildDaySummary, flavorHighlights } from "./summary";
 
 const base = {
   date: "2026-12-18",
@@ -68,5 +68,32 @@ describe("buildDaySummary", () => {
       used: 5.25,
       status: "faltante estimado",
     });
+  });
+});
+
+describe("flavorHighlights", () => {
+  const products = (predicted: Record<string, number>, sold: Record<string, number>) => {
+    const r = buildDailySummary({ ...base, predicted, sold });
+    if (!r.success) throw new Error("no validó");
+    return r.data.products;
+  };
+
+  it("elige por porcentaje, no por cantidad de pizzas", () => {
+    const { closest, farthest } = flavorHighlights(
+      products(
+        { Muzzarella: 37, Calabresa: 12, "Cuatro quesos": 16 },
+        { Muzzarella: 31, Calabresa: 11, "Cuatro quesos": 12 },
+      ),
+    );
+    expect(closest).toEqual([{ product: "Calabresa", sold: 11, predicted: 12, diffPct: -8.3 }]);
+    expect(farthest?.map((p) => p.product)).toEqual(["Cuatro quesos"]);
+  });
+
+  it("si empatan van todos, y sin diferencias entre sabores no destaca ninguno", () => {
+    const tied = flavorHighlights(products({ A: 10, B: 10, C: 10 }, { A: 10, B: 12, C: 8 }));
+    expect(tied.farthest?.map((p) => p.product)).toEqual(["B", "C"]);
+    expect(flavorHighlights(products({ A: 10, B: 10 }, { A: 10, B: 10 }))).toEqual({});
+    // Sin previsión no hay porcentaje con qué comparar.
+    expect(flavorHighlights(products({ A: 10 }, { A: 9, Nueva: 5 }))).toEqual({});
   });
 });
