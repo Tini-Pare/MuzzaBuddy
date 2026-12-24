@@ -135,6 +135,22 @@ export function collectSources(outputs: unknown[]): string[] {
   return [...new Set(all)];
 }
 
+/**
+ * Saca las consultas que repiten una tarjeta: a veces el modelo llama dos veces a la misma tool y el resultado es igual.
+ * No cuentan la pregunta final ni el id de la lista guardada, que no se ven en la tarjeta. Queda la primera, que ya se mostró.
+ */
+export function withoutRepeatedCards<T extends { type: string; state: string; output?: unknown }>(parts: T[]): T[] {
+  const seen = new Set<string>();
+  return parts.filter((part) => {
+    if (part.state !== "output-available") return true;
+    const shown = { ...(part.output as object | null), finalQuestion: undefined, listId: undefined };
+    const key = `${part.type} ${JSON.stringify(shown)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const whenFormat = new Intl.DateTimeFormat("es-AR", {
   day: "numeric",
   month: "numeric",

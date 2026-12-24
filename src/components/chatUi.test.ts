@@ -12,6 +12,7 @@ import {
   splitWords,
   statusLabel,
   stripBold,
+  withoutRepeatedCards,
 } from "./chatUi";
 
 describe("checkInput", () => {
@@ -136,6 +137,35 @@ describe("metadata y fuentes", () => {
         { ok: true, source: "clima" },
       ]),
     ).toEqual(["clima"]);
+  });
+});
+
+describe("withoutRepeatedCards", () => {
+  const part = (toolCallId: string, output: object, type = "tool-predictDemand", state = "output-available") => ({
+    toolCallId,
+    type,
+    state,
+    output,
+  });
+  const ids = (parts: ReturnType<typeof part>[]) => withoutRepeatedCards(parts).map((p) => p.toolCallId);
+
+  it("de dos tarjetas iguales deja la primera, aunque cambie lo que no se ve", () => {
+    expect(
+      ids([part("1", { ok: true, total: 57 }), part("2", { ok: true, total: 57, finalQuestion: "¿Abren?" })]),
+    ).toEqual(["1"]);
+    const lists = ["a", "b"].map((listId) => part(listId, { ok: true, listId }, "tool-buildShoppingList"));
+    expect(ids(lists)).toEqual(["a"]);
+  });
+
+  it("no toca las que muestran otra cosa ni las que no terminaron", () => {
+    const parts = [
+      part("1", { ok: true, total: 57 }),
+      part("2", { ok: true, total: 60 }),
+      part("3", { ok: true, total: 57 }, "tool-getStock"),
+      part("4", {}, "tool-getStock", "input-available"),
+      part("5", {}, "tool-getStock", "input-available"),
+    ];
+    expect(ids(parts)).toEqual(["1", "2", "3", "4", "5"]);
   });
 });
 

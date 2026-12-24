@@ -53,6 +53,7 @@ import {
   splitWords,
   statusLabel,
   stripBold,
+  withoutRepeatedCards,
 } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
 import { DebugPanel } from "./DebugPanel";
@@ -668,7 +669,7 @@ function BotMessage({ conversationId, message, done, failed, rating, onTrace }: 
               : text}
           </p>
         )}
-        {tools.map((part) => (
+        {withoutRepeatedCards(tools).map((part) => (
           <ToolCard
             key={part.toolCallId}
             name={getToolName(part)}
