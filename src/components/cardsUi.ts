@@ -112,7 +112,7 @@ export function starProduct<T extends Flavor>(products: T[]): { star: T; label: 
   return { star, label: `la que más sube en porcentaje (${factorText(star.predicted / star.base)})` };
 }
 
-/** "×1,25" o "−8 %" para mostrar un factor. */
+/** Un factor como porcentaje: 1,25 es "+25 %" y 0,92 es "−8 %". */
 export function factorText(f: number): string {
   const pct = Math.round((f - 1) * 100);
   return pct === 0 ? "sin cambio" : `${pct > 0 ? "+" : "−"}${Math.abs(pct)} %`;

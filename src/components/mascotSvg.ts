@@ -1,4 +1,4 @@
-// Mascota de MuzzaBot, copiada de la maqueta (front-provisorio/index.html).
+// Mascota de MuzzaBot, copiada de la maqueta.
 // El grupo "lk" se agregó para que la cara siga al cursor (mascotFace.ts).
 // Es SVG estático y propio, por eso se inserta como HTML.
 export const MASCOT_SVG_BODY = `<defs><radialGradient id="pc" cx=".42" cy=".36" r=".68"><stop offset=".6" stop-color="#f0b860"/><stop offset=".86" stop-color="#dd9238"/><stop offset="1" stop-color="#b86a20"/></radialGradient><radialGradient id="pq" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffe694"/><stop offset=".6" stop-color="#fdd25a"/><stop offset="1" stop-color="#f4b233"/></radialGradient></defs><ellipse class="sd" cx="60" cy="111" rx="38" ry="5.5" fill="#000" opacity=".18"/><g class="bd">

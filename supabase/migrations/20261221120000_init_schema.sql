@@ -149,9 +149,8 @@ create index tool_runs_tool_status_idx
   on public.tool_runs (tool_name, status, created_at desc);
 
 -- -----------------------------------------------------------------------------
--- football_matches: calendario de partidos importantes. No hay una API
--- gratuita confiable del fútbol argentino, así que se carga a mano (o por
--- seed). Sirve para saber si el turno a predecir tiene partido.
+-- football_matches: calendario de partidos importantes. Sin uso: la aplicación
+-- obtiene los partidos de una API externa. Solo la carga el seed.
 -- -----------------------------------------------------------------------------
 create table public.football_matches (
   id           uuid primary key default gen_random_uuid(),
