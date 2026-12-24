@@ -10,6 +10,21 @@ describe("classifyMatch", () => {
     );
   });
 
+  it("las rondas anteriores a la final no cuentan como final", () => {
+    for (const round of [
+      "Semifinales",
+      "Semi-final",
+      "Quarter-finals",
+      "Cuartos de final",
+      "Octavos de final",
+      "1/8 de final",
+    ]) {
+      const competition = `Copa Libertadores - ${round}`;
+      expect(classifyMatch({ home: "Flamengo", away: "Palmeiras", competition }), round).toBeNull();
+      expect(classifyMatch({ home: "River Plate", away: "Palmeiras", competition }), round).toBe("media");
+    }
+  });
+
   it("otro partido de Boca o River es media, el resto no cuenta", () => {
     expect(classifyMatch({ home: "Boca Juniors", away: "Platense", competition: "Copa Argentina" })).toBe("media");
     expect(classifyMatch({ home: "Genoa", away: "Udinese", competition: "Serie A" })).toBeNull();

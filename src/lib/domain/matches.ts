@@ -14,6 +14,10 @@ export type Match = {
 
 const has = (text: string, word: string) => text.toLowerCase().includes(word.toLowerCase());
 
+// Rondas con "final" en el nombre que no son la final: "Semifinal", "Quarter-finals", "Octavos de final", "1/8 de final".
+const EARLIER_ROUND = /(semi|quarter|avos de|cuartos de|\d\/\d+( de)?)[\s-]*final/gi;
+const isFinal = (competition: string) => has(competition.replace(EARLIER_ROUND, ""), "final");
+
 /**
  * Regla de negocio, no del modelo: un partido es de importancia alta si juega
  * la Selección, si es un Superclásico o si es una final. Cualquier otro partido
@@ -25,7 +29,7 @@ export function classifyMatch(m: { home: string; away: string; competition: stri
   const plays = (team: string) => teams.some((t) => has(t, team));
   if (plays("Argentina")) return "alta";
   if (plays("Boca Juniors") && plays("River Plate")) return "alta";
-  if (has(m.competition, "final")) return "alta";
+  if (isFinal(m.competition)) return "alta";
   if (plays("Boca Juniors") || plays("River Plate")) return "media";
   return null;
 }
