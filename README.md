@@ -3,6 +3,7 @@
 MuzzaBot es una aplicación web de chat con IA que estima la demanda de pizzas por sabor de cada turno y, a partir de esa estimación, calcula la lista de compras y la preparación previa. El cálculo combina el historial de ventas del local con el pronóstico del tiempo, los feriados nacionales y los partidos de fútbol relevantes. La demo opera con los datos de **Pomodoro & Basilico**, una pizzería ficticia de Palermo (CABA).
 
 - **Aplicación publicada:** <https://muzzabuddy.vercel.app/> (acceso sin autenticación)
+- **Video demo:** <https://youtu.be/FEmBp9gatBc> (2:24, sin audio, con subtítulos)
 - **Historias de usuario:** [29 historias con sus criterios de aceptación](docs/historias-de-usuario.md)
 
 ![Predicción para el sábado 26/12 a la noche, con la demanda por sabor](docs/capturas/prediccion.png)
