@@ -123,11 +123,12 @@ export function isComplete(metadata: unknown, text: string): boolean {
   return text !== "" && readMetadata(metadata).durationMs !== null;
 }
 
-/** Fuentes citadas por las tools de una respuesta, sin repetir. */
+/** Fuentes citadas por las tools de una respuesta, sin repetir. Si una consulta falló, su fuente no aportó nada: no va. */
 export function collectSources(outputs: unknown[]): string[] {
   const all: string[] = [];
   for (const o of outputs) {
-    const out = o as { source?: unknown; sources?: unknown } | undefined;
+    const out = o as { ok?: unknown; source?: unknown; sources?: unknown } | undefined;
+    if (out?.ok === false) continue;
     if (typeof out?.source === "string") all.push(out.source);
     if (Array.isArray(out?.sources)) all.push(...out.sources.filter((s): s is string => typeof s === "string"));
   }

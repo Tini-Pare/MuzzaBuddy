@@ -128,6 +128,15 @@ describe("metadata y fuentes", () => {
   it("junta las fuentes sin repetir", () => {
     expect(collectSources([{ source: "a" }, { sources: ["a", "b"] }, undefined])).toEqual(["a", "b"]);
   });
+
+  it("no cita la fuente de una consulta que falló", () => {
+    expect(
+      collectSources([
+        { ok: false, reason: "sin cupo", source: "partidos" },
+        { ok: true, source: "clima" },
+      ]),
+    ).toEqual(["clima"]);
+  });
 });
 
 describe("seguir el final del chat", () => {
