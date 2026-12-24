@@ -7,7 +7,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - `[x]` indica un criterio cumplido. Las restricciones de la aplicación se documentan en [Limitaciones conocidas](../README.md#limitaciones-conocidas).
 - **Implementación** enumera los archivos principales y los tests asociados. Las rutas son relativas a la raíz del repositorio o a `src/` y `src/lib/`.
 - Los límites, umbrales y tiempos son los definidos en el código.
-- Las capturas se obtuvieron de la aplicación publicada el 23/12/2026, con datos de ejemplo. El error de la HU-18 se provocó interrumpiendo la conexión de red.
+- Las capturas se obtuvieron de la aplicación publicada el 23 y el 24/12/2026, con datos de ejemplo. El error de la HU-18 se provocó interrumpiendo la conexión de red.
 
 **Roles:** *encargado* (planifica y cierra los turnos), *dueño* (configura el local y analiza los resultados) y *desarrollador* (mantiene la aplicación).
 
@@ -73,6 +73,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] Nochebuena y Fin de Año a la noche, Navidad y Año Nuevo se clasifican como fiesta: no reciben el factor de feriado y se excluyen de los promedios.
 - [x] En una fiesta, la respuesta aclara que el valor corresponde a un día común y consulta si el local abre. El código determina si corresponde la consulta.
 - [x] La consulta no se repite si ya se realizó para esa fiesta o si el usuario confirmó la apertura.
+- [x] En una lista de compras, la variación de un día de fiesta se atribuye a sus condiciones (por ejemplo, lluvia) y no a la fiesta. El código indica al modelo cuáles son.
 
 **Implementación:** `src/lib/signals/holidays.ts`, `src/lib/domain/specialDays.ts`, `src/lib/tools/openQuestion.ts`. Tests: `signals/holidays.test.ts`, `domain/specialDays.test.ts`, `tools/openQuestion.test.ts`.
 
@@ -227,6 +228,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] La previsión se toma de la lista guardada para ese turno o, en su ausencia, se calcula en el momento. El resultado indica el origen.
 - [x] El sobrante o faltante de cada insumo se calcula con las recetas y se identifica como estimado, dado que no proviene de un conteo.
 - [x] Una diferencia de hasta 5 % se clasifica como "justo".
+- [x] El código determina qué sabores quedaron más cerca y más lejos de lo previsto, en porcentaje.
 - [x] Sin turno especificado, se resume el día completo. Si falta registrar uno, se presenta el otro con un aviso.
 - [x] Una fecha futura se reemplaza por el mismo día de la semana ya transcurrido, con la aclaración correspondiente.
 
@@ -330,7 +332,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] El modelo recibe los últimos 20 mensajes, lo que permite resolver referencias a consultas anteriores.
 - [x] Las fechas relativas se resuelven con un calendario en hora de Buenos Aires. El día de la semana lo determina el código, que detecta inconsistencias entre el día y la fecha indicados por el usuario.
 - [x] La respuesta se transmite en streaming.
-- [x] La pantalla inicial ofrece tres consultas de ejemplo.
+- [x] La pantalla inicial ofrece tres consultas de ejemplo. La del cierre nombra el último turno con ventas registradas.
 - [x] Las instrucciones establecen el rechazo de consultas ajenas al dominio. El cumplimiento depende del modelo: no existe un filtro adicional.
 
 **Implementación:** `src/app/api/chat/route.ts`, `src/lib/prompts/system.ts`, `src/lib/tools/index.ts`, `src/lib/tools/dayNames.ts`. Tests: `prompts/system.test.ts`, `tools/dayNames.test.ts`, `domain/askedDates.test.ts`.
@@ -349,6 +351,8 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] **Error:** se presenta un mensaje en español, sin detalles internos, con opción de reintento.
 - [x] **Éxito:** solo las respuestas finalizadas se identifican como "Respuesta completa".
 - [x] **Detención:** el usuario puede interrumpir la respuesta, también en el servidor. El estado "Respuesta detenida" se conserva al recargar. Si la interrupción ocurre durante un guardado confirmado, se advierte que pudo haberse completado.
+- [x] Una consulta detenida antes de recibir respuesta no se responde junto con la siguiente.
+- [x] Si una consulta se repite con el mismo resultado, se presenta una sola tarjeta.
 
 **Implementación:** `src/components/Chat.tsx`, `src/components/chatUi.ts`, `src/components/ticksUi.ts`, `src/lib/stopped.ts`. Tests: `components/chatUi.test.ts`, `components/ticksUi.test.ts`, `stopped.test.ts`.
 
@@ -502,7 +506,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 
 **Criterios de aceptación**
 
-- [x] El proyecto cuenta con 334 tests en Vitest, con APIs y base de datos simuladas: no requieren claves ni consumen cupo.
+- [x] El proyecto cuenta con 335 tests en Vitest, con APIs y base de datos simuladas: no requieren claves ni consumen cupo.
 - [x] La cobertura incluye la lógica de negocio, el cliente HTTP, las tools, los importadores y parte de las rutas.
 - [x] TypeScript y ESLint finalizan sin errores.
 

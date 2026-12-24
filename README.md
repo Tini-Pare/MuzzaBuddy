@@ -13,9 +13,10 @@ MuzzaBot es una aplicación web de chat con IA que estima la demanda de pizzas p
 1. "¿Cuántas pizzas preparo mañana a la noche?", seguido de "¿y si llueve?": predicción y simulación de un escenario.
 2. "¿Qué compro para los próximos 3 días?", seguido de "¿y si mañana al mediodía no abrimos?": lista de compras y recálculo con contexto.
 3. "¿Cuál es la pizza más vendida los viernes?": consulta sobre el historial.
-4. Panel de debug, en la esquina superior derecha: tools ejecutadas, argumentos, resultados y tiempos.
+4. En la pantalla de inicio, la consulta de ejemplo sobre el último turno con ventas: comparación entre lo vendido y lo previsto.
+5. Panel de debug, en la esquina superior derecha: tools ejecutadas, argumentos, resultados y tiempos.
 
-> **Estado al 23/12/2026:** el cupo mensual gratuito de la API de partidos está agotado. La predicción continúa con clima, feriados e historial, y la respuesta informa que ese dato no está disponible.
+> **Estado al 24/12/2026:** el cupo mensual gratuito de la API de partidos está agotado. La predicción continúa con clima, feriados e historial, y la respuesta informa que ese dato no está disponible.
 
 ---
 
@@ -73,7 +74,7 @@ A diferencia de un buscador o de un asistente de propósito general, MuzzaBot cr
 
 ## Historias de usuario
 
-La especificación comprende 29 historias y 158 criterios de aceptación. El detalle, con los archivos y tests asociados a cada historia, está en [docs/historias-de-usuario.md](docs/historias-de-usuario.md).
+La especificación comprende 29 historias y 162 criterios de aceptación. El detalle, con los archivos y tests asociados a cada historia, está en [docs/historias-de-usuario.md](docs/historias-de-usuario.md).
 
 | Historia | Como / quiero / para |
 | --- | --- |
@@ -128,7 +129,7 @@ El modelo selecciona las tools a ejecutar según la consulta y el contexto de la
 
 **Fuera de alcance:** gestión de cadetes y reparto, stock en tiempo real, integración con sistemas de caja y operación con múltiples locales.
 
-**Datos de ejemplo.** El historial es sintético. `scripts/generate-seed.ts` lo genera de forma determinista: turnos del 5/1 al 20/12/2026, con ventas por sabor en función del día, el clima, los feriados y los partidos.
+**Datos de ejemplo.** El historial es sintético. `scripts/generate-seed.ts` lo genera de forma determinista: turnos del 5/1 al 20/12/2026, con ventas por sabor en función del día, el clima, los feriados y los partidos. La aplicación publicada incluye además ventas de ejemplo del 21 al 23/12/2026, registradas desde la propia aplicación.
 
 ---
 
@@ -292,10 +293,11 @@ El modelo interpreta la intención, selecciona las tools y redacta la respuesta.
   1. **Base:** promedio de los últimos 8 turnos normales (sin lluvia, frío, feriado ni partido) del mismo día de la semana y turno.
   2. **Factor por condición y sabor:** cociente entre las ventas de los turnos que presentaron únicamente esa condición y la base de esos mismos turnos. Con menos de 3 turnos de muestra, el factor es 1 y la respuesta lo informa.
   3. **Predicción:** base multiplicada por los factores de las condiciones detectadas.
-- **Fiestas** (`domain/specialDays.ts`): Nochebuena y Fin de Año a la noche, Navidad y Año Nuevo reciben un tratamiento propio, porque muchos locales no abren. No se les aplica el factor de feriado y se excluyen de los promedios. Al no existir antecedentes en el historial, se informa el valor de un día común como referencia y se consulta si el local abre. El modelo interpreta si el usuario ya lo confirmó (`openConfirmed`); el código decide si corresponde la consulta (`tools/openQuestion.ts`).
+- **Fiestas** (`domain/specialDays.ts`): Nochebuena y Fin de Año a la noche, Navidad y Año Nuevo reciben un tratamiento propio, porque muchos locales no abren. No se les aplica el factor de feriado y se excluyen de los promedios. Al no existir antecedentes en el historial, se informa el valor de un día común como referencia y se consulta si el local abre. En las listas de compras, cada día de fiesta indica al modelo qué condiciones modifican el valor, para que no atribuya la variación a la fiesta. El modelo interpreta si el usuario ya lo confirmó (`openConfirmed`); el código decide si corresponde la consulta (`tools/openQuestion.ts`).
 - **Fechas fuera del horizonte del pronóstico:** a más de 16 días, el resultado es el promedio histórico de ese día de la semana, acompañado por el mínimo y el máximo de los turnos promediados.
 - **Lista de compras** (`domain/shopping.ts`): demanda por receta, agregada por insumo, más el margen, menos el stock, con redondeo hacia arriba a la unidad de compra. En listas de varios días, el stock se descuenta una sola vez y el redondeo se aplica sobre el total.
 - **Importancia de los partidos** (`domain/matches.ts`): alta para la Selección, el Superclásico y las finales; media para otros partidos de Boca o River. Solo la importancia alta modifica la predicción.
+- **Desvíos del resumen** (`flavorHighlights`, en `domain/summary.ts`): el código determina qué sabores quedaron más cerca y más lejos de lo previsto, en porcentaje. El modelo solo los redacta.
 - **Nombres y unidades** (`domain/names.ts`, `domain/units.ts`): la normalización de apodos, plurales y unidades de medida se resuelve por código.
 
 **Promedios en lugar de regresión.** Con un historial de menos de un año, un modelo de mayor complejidad presenta riesgo de sobreajuste. Un factor por condición es interpretable y el encargado puede contrastarlo con su experiencia.
@@ -343,6 +345,8 @@ La aplicación no requiere autenticación, para facilitar su evaluación desde e
 ### Interfaz
 
 - **Estados:** carga con indicador por fuente consultada, error con opción de reintento y éxito señalado como "Respuesta completa". Una respuesta detenida o fallida no recibe esa indicación.
+- **Pantalla de inicio:** la consulta de ejemplo sobre el cierre nombra el último turno con ventas registradas, por lo que siempre dispone de datos.
+- **Tarjetas y fuentes:** si el modelo repite una consulta con el mismo resultado, se presenta una sola tarjeta. Las fuentes de las consultas fallidas no se citan.
 - **Temas:** seis paletas en modo claro y oscuro, implementadas con variables CSS sobre `data-palette` y `data-theme`. La preferencia se guarda en `localStorage` y se aplica antes del primer renderizado, lo que evita el parpadeo inicial.
 
 ### Manejo de errores y casos borde
@@ -377,7 +381,7 @@ Las llamadas a APIs de datos externas se realizan mediante `fetchJson` (`src/lib
 - **Instrucciones** (`src/lib/prompts/system.ts`): rol, fecha y calendario en hora de Buenos Aires, turnos, sabores y reglas de comportamiento, entre ellas no generar valores numéricos propios, citar las fuentes e informar los resultados con `ok: false`.
 - **Selección de tools:** criterios de uso por tipo de consulta y ejemplos few-shot de compras de varios días, modificación de un cálculo previo, ayuda sobre la aplicación y consultas ajenas al dominio.
 - **Confirmación en dos pasos:** las tools que escriben datos se invocan primero con `confirm: false` y luego con `confirm: true`. El control no depende del prompt: `tools/confirmation.ts` rechaza el guardado si el usuario no vio previamente esos mismos valores.
-- **Contexto:** se envían los últimos 20 mensajes. Los resultados de predicciones y compras anteriores se resumen (`src/lib/compactHistory.ts`), lo que reduce entre 40 % y 57 % el historial reenviado en una conversación de 8 consultas. La base conserva los datos completos.
+- **Contexto:** se envían los últimos 20 mensajes. Los resultados de predicciones y compras anteriores se resumen (`src/lib/compactHistory.ts`), lo que reduce entre 40 % y 57 % el historial reenviado en una conversación de 8 consultas. La base conserva los datos completos. Una consulta detenida antes de recibir respuesta se envía marcada como tal (`closeStopped`, en `src/lib/stopped.ts`), para que el modelo no la responda junto con la siguiente.
 - **Consumo:** una consulta con una tool utiliza entre 10.000 y 12.000 tokens de entrada. En la consulta de referencia, la optimización de instrucciones, schemas y resultados (`toModelOutput`) redujo el consumo de 13.600 a 10.300. Las instrucciones y tools preceden a los mensajes para aprovechar la caché de prompts de OpenAI; el panel de debug informa los tokens en caché.
 - **Salida estructurada:** las tools devuelven objetos tipados. El resumen, la lista de compras y los títulos se validan además con Zod antes de su uso.
 
@@ -388,7 +392,7 @@ Las llamadas a APIs de datos externas se realizan mediante `fetchJson` (`src/lib
 - [x] **Streaming:** respuestas progresivas, con indicadores en tiempo real de cada fuente consultada y su resultado.
 - [x] **Feedback:** calificación positiva o negativa con motivo, persistida en `message_feedback`.
 - [x] **Panel de debug:** tools ejecutadas por respuesta, con argumentos, resultado y duración, y consumo de tokens.
-- [x] **Tests:** 334 tests con Vitest, sin acceso a la red. Cubren el cliente HTTP, la predicción, las compras, las unidades, el cierre y las tools.
+- [x] **Tests:** 335 tests con Vitest, sin acceso a la red. Cubren el cliente HTTP, la predicción, las compras, las unidades, el cierre y las tools.
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
 - [x] **Observabilidad:** registro de cada tool en `tool_runs` y logs en JSON de tools y respuestas, con tokens y duración.
 - [x] **Accesibilidad:** operación por teclado, regiones `aria-live`, etiquetas `aria-label`, estados anunciados a lectores de pantalla y soporte de `prefers-reduced-motion`.
