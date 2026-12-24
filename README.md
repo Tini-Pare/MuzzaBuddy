@@ -2,23 +2,35 @@
 
 MuzzaBot es un chat con IA que le dice al encargado de una pizzería cuántas pizzas de cada sabor va a vender en el próximo turno y, con eso, qué tiene que comprar y preparar. La estimación tiene en cuenta el día, el clima, los feriados y los partidos de fútbol importantes. La demo corre sobre **Pomodoro & Basilico**, una pizzería ficticia de Palermo (CABA).
 
-- **App:** [PENDIENTE: link de Vercel]
-- **Video demo (2-3 min):** [PENDIENTE]
+- **App publicada:** <https://muzzabuddy.vercel.app/> (se abre sin usuario ni contraseña)
+- **Historias de usuario:** [29 historias con sus criterios de aceptación](docs/historias-de-usuario.md)
+
+![Predicción de un día, con los dos turnos y las fuentes](docs/capturas/prediccion.png)
+
+**Para probarla en dos minutos:**
+
+1. "¿Cuántas pizzas preparo mañana a la noche?" y después "¿y si llueve?".
+2. "¿Qué compro para los próximos 3 días?" y después "¿y si mañana al mediodía no abrimos?".
+3. "¿Cuál es la pizza más vendida los viernes?".
+4. El botón de debug, arriba a la derecha, muestra qué tools eligió el modelo, con qué datos y cuánto tardaron.
+
+> Al 23/12/2026 está agotado el cupo mensual gratis de la API de partidos. La app sigue prediciendo con clima, feriados e historial, y el bot avisa que no pudo consultarlos.
 
 ---
 
 ## Índice
 
 1. [El problema](#el-problema)
-2. [User stories](#user-stories)
-3. [Qué hace MuzzaBot](#qué-hace-muzzabot)
-4. [Instalación local](#instalación-local)
-5. [Arquitectura](#arquitectura)
-6. [Decisiones técnicas y trade-offs](#decisiones-técnicas-y-trade-offs)
-7. [Bonus implementados](#bonus-implementados)
-8. [Capturas](#capturas)
-9. [Limitaciones conocidas](#limitaciones-conocidas)
-10. [Mejoras futuras](#mejoras-futuras)
+2. [Cómo cumple la consigna](#cómo-cumple-la-consigna)
+3. [User stories](#user-stories)
+4. [Qué hace MuzzaBot](#qué-hace-muzzabot)
+5. [Capturas](#capturas)
+6. [Instalación local](#instalación-local)
+7. [Arquitectura](#arquitectura)
+8. [Decisiones técnicas y trade-offs](#decisiones-técnicas-y-trade-offs)
+9. [Bonus implementados](#bonus-implementados)
+10. [Limitaciones conocidas](#limitaciones-conocidas)
+11. [Mejoras futuras](#mejoras-futuras)
 
 ---
 
@@ -40,105 +52,59 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 
 ---
 
+## Cómo cumple la consigna
+
+| Requisito | Cómo se resuelve | Detalle |
+| --- | --- | --- |
+| Historial persistente | Supabase, un link por conversación | [HU-19](docs/historias-de-usuario.md#hu-19-retomar-una-conversación) |
+| Input validado | En el cliente y otra vez en el servidor, con Zod | [HU-18](docs/historias-de-usuario.md#hu-18-saber-en-qué-estado-está-la-respuesta), [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) |
+| Estados de carga, error y éxito | Pastillas por dato, aviso con reintento, "Respuesta completa" | [HU-18](docs/historias-de-usuario.md#hu-18-saber-en-qué-estado-está-la-respuesta) |
+| OpenAI interpreta la intención y responde | Tool calling con Vercel AI SDK, en streaming | [HU-17](docs/historias-de-usuario.md#hu-17-hacer-una-pregunta-en-lenguaje-natural) |
+| JSON estructurado | Resumen, lista de compras y títulos validados con Zod | [HU-06](docs/historias-de-usuario.md#hu-06-saber-qué-comprar-y-preparar), [HU-12](docs/historias-de-usuario.md#hu-12-comparar-lo-vendido-con-lo-previsto), [HU-20](docs/historias-de-usuario.md#hu-20-ordenar-mis-conversaciones) |
+| Al menos una API externa | Tres: Open-Meteo, Nager.Date y footballdata.io | [HU-02](docs/historias-de-usuario.md#hu-02-conocer-el-clima-del-turno), [HU-03](docs/historias-de-usuario.md#hu-03-tener-en-cuenta-feriados-y-fiestas), [HU-04](docs/historias-de-usuario.md#hu-04-tener-en-cuenta-los-partidos) |
+| Errores HTTP, rate limits, timeouts y validación | Un solo cliente con resultado tipado (`src/lib/http.ts`) | [HU-25](docs/historias-de-usuario.md#hu-25-tolerar-la-caída-de-una-api-externa) |
+| Al menos dos tools que elija el LLM | Diez, sin rutas fijas por palabras clave | [Tabla de tools](#qué-hace-muzzabot) |
+| Persistencia | Conversaciones, ventas, stock, recetas, listas y registros | [Modelo de datos](#modelo-de-datos) |
+
+**Por qué no es un wrapper.** El modelo entiende el pedido, elige las tools y redacta. La predicción, la compra, las conversiones de unidades y la decisión de guardar son código con tests. El panel de debug permite comprobarlo en cada respuesta.
+
+---
+
 ## User stories
 
-### 1. Saber cuánto voy a vender
+Son 29 historias y 167 criterios de aceptación: 158 cumplidos y 9 marcados como no cumplidos, con el motivo. Cada una tiene sus criterios, los archivos que la resuelven y sus tests en [docs/historias-de-usuario.md](docs/historias-de-usuario.md).
 
-**Como** encargado, **quiero** saber cuántas pizzas de cada sabor voy a vender en un turno, **para** no quedarme corto ni preparar de más.
-
-- [x] Al preguntar por un turno ("¿cuántas pizzas preparo el viernes a la noche?"), `predictDemand` consulta sola el pronóstico, los feriados y los partidos.
-- [x] La respuesta muestra las pizzas por sabor, el total y cuánto movió cada condición (tarjeta "Qué preparar").
-- [x] El cálculo lo hace el código a partir del historial guardado, no el modelo.
-- [x] Si una API externa falla, la condición queda en "no" y el bot lo avisa.
-- [x] Cada respuesta cita sus fuentes (Open-Meteo, Nager.Date, footballdata.io, historial del local).
-- [x] Si no se aclara el turno, muestra mediodía, noche y el total del día, sumado por el código. Si falta un turno, avisa que el total no lo incluye.
-- [x] Se puede preguntar por un escenario: "¿y si llueve?". La tarjeta muestra lo supuesto en lugar del dato real.
-- [x] En Nochebuena, Navidad, Fin de Año y Año Nuevo aclara que el número es el de un día común y pregunta si el local abre.
-
-### 2. Cargar el stock hablando
-
-**Como** encargado, **quiero** decirle al bot qué tengo ("me quedan 12 kg de muzza y media bolsa de harina"), **para** no llenar un formulario.
-
-- [x] El modelo arma `{ insumo, cantidad, unidad }` y Zod lo valida.
-- [x] El código reconoce el insumo ("muzza", "morrones") y convierte la unidad: media bolsa de harina son 12,5 kg.
-- [x] Antes de guardar, el bot repite lo que entendió y pide confirmación. Lo que no reconoce no se guarda.
-- [x] Si nadie cargó stock, la lista de compras lo dice.
-
-### 3. Saber qué comprar y preparar
-
-**Como** encargado, **quiero** saber qué comprar y cuánto preparar antes del turno, **para** no quedarme sin napolitanas un viernes ni comprar de más un martes.
-
-- [x] `buildShoppingList` recalcula la demanda y la multiplica por las recetas.
-- [x] Suma un margen (10 % por defecto, configurable), resta el stock y redondea a la unidad de compra.
-- [x] Lo que alcanza con el stock no se compra, pero se informa.
-- [x] Sirve para varios días, seguidos o salteados ("los próximos 3 días", "solo las noches de esta semana", hasta 7 por lista). El modelo decide qué días y turnos cubrir; el código predice cada uno con su clima, feriados y partidos, y devuelve una sola lista. Los turnos de hoy que ya terminaron no se cuentan.
-- [x] Usa lo hablado: si después dicen "¿y si cerramos la noche de Navidad?" o "¿y si el viernes no llueve?", repite el cálculo anterior con ese cambio y compara antes y ahora. El cambio sigue valiendo en las preguntas siguientes. Las listas con condiciones supuestas no se guardan para el cierre.
-- [x] Si preguntan "¿me alcanza la harina para mañana?", el veredicto lo calcula el código (`stockAnswer`), no el modelo.
-- [x] Devuelve la preparación: bollos de masa y kg de salsa.
-- [x] El resultado se valida con Zod y se muestra como tarjeta con casillas para tildar y un botón para copiar.
-- [x] La lista se guarda para compararla al cierre.
-
-### 4. Cerrar el turno y comparar con lo previsto
-
-**Como** dueño, **quiero** cargar lo que se vendió y ver la diferencia con lo previsto, **para** saber qué sobró, qué faltó y ajustar las compras.
-
-- [x] El encargado escribe las ventas ("salieron 40 muzzas, 25 napo y 12 fugazzetas") y el código asocia cada nombre a un sabor.
-- [x] Antes de guardar, el bot repite lo que entendió y pide confirmación.
-- [x] El turno se guarda con el clima, el feriado y el partido reales, así la próxima predicción lo usa.
-- [x] `getDailySummary` devuelve un objeto validado con Zod: vendido contra previsto por sabor, diferencia en % y sobrante o faltante estimado de insumos (según las recetas, no es stock contado). Si no cumple el schema, no se muestra. Sin turno, resume el día completo.
-
-### 5. Conversación que no se pierde
-
-**Como** encargado, **quiero** que la conversación quede guardada, **para** retomarla más tarde.
-
-- [x] Al recargar, el historial sigue ahí. Cada conversación tiene su link (`/?c=<id>`) y aparece en la barra lateral.
-- [x] El modelo recibe los últimos 20 mensajes, así usa lo dicho antes.
-- [x] La respuesta se puede frenar: se corta también en el servidor y al recargar queda como "Respuesta detenida".
-- [x] Cada respuesta se puede calificar con pulgar arriba o abajo y un motivo.
-- [x] La IA le pone un título corto y formal a cada conversación nueva, con la fecha del turno, sin demorar la respuesta. Si falla, queda el comienzo del primer mensaje; un nombre puesto a mano no se pisa.
-- [x] Las conversaciones se pueden renombrar desde el menú `⋯` de la barra lateral.
-- [x] Las conversaciones se pueden eliminar desde el menú `⋯` de la barra lateral, con confirmación. Las listas de compras se conservan.
-
-### 6. Usar mis propias ventas y mi carta
-
-**Como** dueño, **quiero** importar las ventas que ya tengo y agregar mis sabores, **para** que la predicción salga de mi local y no de datos de ejemplo.
-
-- [x] "Importar ventas" explica las columnas del CSV y trae una plantilla para descargar.
-- [x] Antes de guardar muestra un resumen y qué turnos se reemplazan. Si hay errores, dice en qué filas y no guarda nada. Un turno de hoy que todavía no empezó se rechaza.
-- [x] El clima y los feriados de cada turno los completa el código.
-- [x] Antes de elegir el archivo muestra hasta qué turno hay ventas, cuándo se cargaron por última vez y cuándo se contó el stock, para no repetir la carga. Si todos los turnos del archivo ya estaban, la vista previa lo dice.
-- [x] Un sabor nuevo se agrega desde "Recetas", con su nombre y su receta por pizza.
-- [x] Un sabor nuevo se predice con sus primeras ventas, y el bot avisa de cuántos turnos sale el número.
-
-### 7. Configurar mi local
-
-**Como** dueño, **quiero** decir dónde está mi local y en qué horario trabaja cada turno, **para** que la predicción use el clima que me toca.
-
-- [x] "Administrador", en la barra lateral, abre un menú con "Importar ventas", "Stock", "Recetas" y "Configuración". "Configuración" es una página con los horarios y la ubicación. "Volver al chat" lleva siempre al chat, a la conversación en la que estabas.
-- [x] Se cambian las horas de cada turno. Si se pisan o están al revés, no se guardan y dice por qué. Si se sale sin guardar, avisa.
-- [x] La ubicación se elige buscando el barrio o la localidad, sin escribir coordenadas. Entiende "caba" y "capital federal", y pide confirmar antes de guardar.
-- [x] La predicción, el cierre y la importación usan el horario y la ubicación nuevos desde el pedido siguiente.
-
-### 8. Ver y corregir mis recetas
-
-**Como** dueño, **quiero** ver qué lleva cada pizza y poder cambiarlo, **para** que la lista de compras siga lo que se hace en la cocina.
-
-- [x] "Recetas" muestra cada producto de la carta con sus insumos y cantidades por pizza.
-- [x] Se cambian cantidades, se quitan insumos y se agregan otros, existentes o nuevos, en gramos, mililitros o unidades.
-- [x] "Nueva receta" agrega un sabor a la carta. Es el único lugar para hacerlo.
-- [x] El título y los botones quedan siempre a la vista: se desplaza solo la lista.
-- [x] Las recetas nuevas y las editadas pasan los mismos controles: sin insumos repetidos ni cantidades imposibles.
-- [x] La lista de compras siguiente ya usa la receta nueva. Si falla el guardado, vuelve a quedar la anterior.
-- [x] "Sacar de la carta" quita una pizza de las predicciones y las compras sin borrar su receta ni sus ventas. Pide confirmación y se puede volver a poner.
-
-### 9. Ver y actualizar el stock
-
-**Como** encargado, **quiero** ver el último conteo de cada insumo y cargar uno nuevo desde un archivo, **para** que la lista de compras descuente lo que de verdad tengo.
-
-- [x] "Stock" muestra la fecha del último conteo y la cantidad de cada insumo. Es solo para ver, así nadie pisa un número sin querer.
-- [x] "Importar stock" da una planilla con todos los insumos y su unidad: se completa la cantidad y se sube como CSV.
-- [x] Lo que queda vacío no cambia. Se puede contar en kg, gramos, bolsas o latas; "1.500" es mil quinientos y "12,5" es doce y medio.
-- [x] Antes de guardar muestra el antes y el ahora de cada insumo. Si hay errores, dice en qué filas y no guarda nada.
+| Historia | Como / quiero / para |
+| --- | --- |
+| [HU-01](docs/historias-de-usuario.md#hu-01-saber-cuánto-voy-a-vender) | **Como** encargado, **quiero** saber cuántas pizzas de cada sabor voy a vender en un turno, **para** no quedarme corto ni preparar de más. |
+| [HU-02](docs/historias-de-usuario.md#hu-02-conocer-el-clima-del-turno) | **Como** encargado, **quiero** el pronóstico de las horas en que trabajo, **para** anticipar cómo viene el turno. |
+| [HU-03](docs/historias-de-usuario.md#hu-03-tener-en-cuenta-feriados-y-fiestas) | **Como** encargado, **quiero** que se consideren los feriados y las fiestas, **para** no planificar un 25 de diciembre como un viernes cualquiera. |
+| [HU-04](docs/historias-de-usuario.md#hu-04-tener-en-cuenta-los-partidos) | **Como** encargado, **quiero** saber si hay un partido importante durante el turno, **para** prepararme para el pico de pedidos. |
+| [HU-05](docs/historias-de-usuario.md#hu-05-probar-escenarios) | **Como** encargado, **quiero** preguntar "¿y si llueve?", **para** decidir con margen cuando el pronóstico es dudoso. |
+| [HU-06](docs/historias-de-usuario.md#hu-06-saber-qué-comprar-y-preparar) | **Como** encargado, **quiero** la lista de compras y la preparación del turno, **para** no quedarme sin insumos ni comprar de más. |
+| [HU-07](docs/historias-de-usuario.md#hu-07-planificar-varios-días-y-cambiar-el-plan) | **Como** encargado, **quiero** una sola compra para varios días y poder corregirla hablando, **para** no rehacer la cuenta cuando cambia algo. |
+| [HU-08](docs/historias-de-usuario.md#hu-08-saber-si-me-alcanza-un-insumo) | **Como** encargado, **quiero** preguntar "¿me alcanza la harina para mañana?", **para** decidir rápido si tengo que salir a comprar. |
+| [HU-09](docs/historias-de-usuario.md#hu-09-cargar-el-stock-hablando) | **Como** encargado, **quiero** escribir "me quedan 12 kg de muzza y media bolsa de harina", **para** no llenar un formulario. |
+| [HU-10](docs/historias-de-usuario.md#hu-10-ver-el-stock-e-importar-un-conteo) | **Como** encargado, **quiero** ver el último conteo y cargar uno nuevo desde un archivo, **para** que la compra descuente lo que de verdad tengo. |
+| [HU-11](docs/historias-de-usuario.md#hu-11-cargar-las-ventas-del-turno) | **Como** encargado, **quiero** escribir lo que se vendió, **para** que el turno entre al historial y mejore las próximas predicciones. |
+| [HU-12](docs/historias-de-usuario.md#hu-12-comparar-lo-vendido-con-lo-previsto) | **Como** dueño, **quiero** ver la diferencia entre lo vendido y lo previsto, **para** ajustar las compras. |
+| [HU-13](docs/historias-de-usuario.md#hu-13-consultar-el-historial-de-ventas) | **Como** dueño, **quiero** preguntar qué se vende más y cuándo, **para** decidir la carta y los horarios. |
+| [HU-14](docs/historias-de-usuario.md#hu-14-importar-las-ventas-que-ya-tengo) | **Como** dueño, **quiero** subir mis ventas en un CSV, **para** que la predicción salga de mi local y no de datos de ejemplo. |
+| [HU-15](docs/historias-de-usuario.md#hu-15-administrar-la-carta-y-las-recetas) | **Como** dueño, **quiero** ver, cambiar y agregar recetas, **para** que la compra siga lo que se hace en la cocina. |
+| [HU-16](docs/historias-de-usuario.md#hu-16-configurar-horarios-y-ubicación) | **Como** dueño, **quiero** indicar dónde está mi local y el horario de cada turno, **para** que se use el clima que me toca. |
+| [HU-17](docs/historias-de-usuario.md#hu-17-hacer-una-pregunta-en-lenguaje-natural) | **Como** encargado, **quiero** preguntar con mis palabras, **para** no aprender a usar otro sistema. |
+| [HU-18](docs/historias-de-usuario.md#hu-18-saber-en-qué-estado-está-la-respuesta) | **Como** encargado, **quiero** ver si está pensando, si falló o si terminó, **para** saber si puedo confiar en lo que leo. |
+| [HU-19](docs/historias-de-usuario.md#hu-19-retomar-una-conversación) | **Como** encargado, **quiero** que la charla quede guardada, **para** seguirla más tarde o en otro dispositivo. |
+| [HU-20](docs/historias-de-usuario.md#hu-20-ordenar-mis-conversaciones) | **Como** encargado, **quiero** que cada charla tenga un título claro y poder renombrarla o eliminarla, **para** encontrar lo que busco. |
+| [HU-21](docs/historias-de-usuario.md#hu-21-calificar-una-respuesta) | **Como** encargado, **quiero** marcar si una respuesta me sirvió, **para** que se sepa qué corregir. |
+| [HU-22](docs/historias-de-usuario.md#hu-22-usarlo-con-teclado-lector-de-pantalla-o-celular) | **Como** encargado, **quiero** manejar el chat con el teclado, con un lector de pantalla o desde el celular, **para** consultarlo como me resulte posible y desde la cocina. |
+| [HU-23](docs/historias-de-usuario.md#hu-23-elegir-los-colores) | **Como** encargado, **quiero** elegir la paleta y el modo claro u oscuro, **para** leerlo bien de día y de noche. |
+| [HU-24](docs/historias-de-usuario.md#hu-24-ver-cómo-se-resolvió-una-respuesta) | **Como** desarrollador, **quiero** ver qué tools eligió el modelo y con qué datos, **para** comprobar que la respuesta no es inventada. |
+| [HU-25](docs/historias-de-usuario.md#hu-25-tolerar-la-caída-de-una-api-externa) | **Como** desarrollador, **quiero** un único cliente HTTP que maneje las fallas, **para** que una API caída no rompa la respuesta. |
+| [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) | **Como** desarrollador, **quiero** limitar y validar lo que entra, **para** cuidar el gasto de OpenAI y la base. |
+| [HU-27](docs/historias-de-usuario.md#hu-27-registrar-lo-que-pasa) | **Como** desarrollador, **quiero** un registro de cada respuesta y cada tool, **para** investigar un problema después. |
+| [HU-28](docs/historias-de-usuario.md#hu-28-cambiar-el-código-sin-miedo) | **Como** desarrollador, **quiero** tests rápidos y sin red, **para** tocar una regla y saber enseguida si rompí algo. |
+| [HU-29](docs/historias-de-usuario.md#hu-29-instalar-y-publicar-la-app) | **Como** desarrollador, **quiero** levantar el proyecto siguiendo el README, **para** probarlo sin ayuda. |
 
 ---
 
@@ -165,9 +131,25 @@ El modelo decide qué tools llamar según la conversación:
 
 ---
 
+## Capturas
+
+Sacadas de la app publicada. El resto está junto a cada historia, en [docs/historias-de-usuario.md](docs/historias-de-usuario.md).
+
+| Lista de compras de varios días | Vendido contra previsto |
+| --- | --- |
+| ![Lista de compras](docs/capturas/compras.png) | ![Resumen del día](docs/capturas/resumen.png) |
+| **Panel de debug, con un escenario de lluvia** | **Historial de ventas** |
+| ![Panel de debug](docs/capturas/debug.png) | ![Historial de ventas](docs/capturas/historial.png) |
+| **Confirmación antes de guardar** | **Error con reintento** |
+| ![Vista previa del stock](docs/capturas/stock-chat.png) | ![Estado de error](docs/capturas/estado-error.png) |
+| **Recetas** | **Paletas y modo oscuro** |
+| ![Recetas](docs/capturas/recetas.png) | ![Paletas](docs/capturas/paletas.png) |
+
+---
+
 ## Instalación local
 
-Requisitos: Node 20 o superior, un proyecto de Supabase, una key de OpenAI y una de footballdata.io.
+Requisitos: Node 22.12 o superior (lo piden Vitest, el AI SDK y el cliente de Supabase), un proyecto de Supabase, una key de OpenAI y una de footballdata.io.
 
 ```bash
 git clone https://github.com/Tini-Pare/MuzzaBuddy.git
@@ -182,9 +164,13 @@ Base de datos (en el SQL Editor de Supabase, en este orden):
 2. `supabase/migrations/20261223150000_shift_hours.sql`: agrega los horarios de los turnos.
 3. `supabase/seed.sql`: carga el local, la carta, las recetas, el stock inicial y el historial.
 
+`supabase/migrations/20261223190000_login_attempts.sql` no hace falta: quedó de un login que saqué y la app no lo usa.
+
 ```bash
 npm run dev    # http://localhost:3000
 npm test       # Vitest, sin red
+npm run lint   # ESLint
+npm run build  # compilación de producción
 npm run format # ordena el formato del código con Prettier
 npx tsx scripts/evaluate-demand.ts            # error de la predicción
 npx tsx scripts/generate-seed.ts > supabase/seed.sql   # regenerar los datos
@@ -195,12 +181,12 @@ npx tsx scripts/generate-seed.ts > supabase/seed.sql   # regenerar los datos
 | Variable | Para qué | Dónde se consigue |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | El modelo de lenguaje | platform.openai.com |
-| `OPENAI_MODEL` | Modelo a usar. Por defecto `gpt-5.4-mini` | |
+| `OPENAI_MODEL` | Opcional. Modelo a usar, por defecto `gpt-5.4-mini` | platform.openai.com/docs/models |
 | `SUPABASE_URL` | URL del proyecto | Supabase > Project Settings > API |
 | `SUPABASE_SERVICE_ROLE_KEY` | Acceso desde el servidor. Nunca llega al navegador | Supabase > Project Settings > API |
-| `FOOTBALLDATA_API_KEY` | Partidos de fútbol | footballdata.io/signup (plan gratis) |
+| `FOOTBALLDATA_API_KEY` | Opcional. Partidos de fútbol | footballdata.io/signup (plan gratis) |
 
-Todas menos `FOOTBALLDATA_API_KEY` se validan con Zod (`src/lib/env.ts`): si falta una, el error dice cuál. Sin `FOOTBALLDATA_API_KEY` la app funciona y avisa que no pudo consultar partidos. Open-Meteo y Nager.Date no piden key.
+Todas menos `FOOTBALLDATA_API_KEY` se validan con Zod (`src/lib/env.ts`): si falta una obligatoria, el error del servidor dice cuál. Sin `FOOTBALLDATA_API_KEY` la app funciona y avisa que no pudo consultar partidos. Open-Meteo y Nager.Date no piden key.
 
 ---
 
@@ -238,6 +224,7 @@ src/
   app/api/chat/route.ts       endpoint del chat
   app/api/feedback/route.ts   calificaciones
   app/api/conversations/[id]/route.ts   leer, renombrar o eliminar una conversación
+  app/api/conversations/[id]/bought/route.ts   guardar los insumos tildados de una lista
   app/api/products/route.ts   carta con recetas e insumos; alta de un producto
   app/api/products/[id]/route.ts   cambiar la receta de un producto, sacarlo de la carta o volver a ponerlo
   app/api/stock/route.ts      leer el último conteo de stock
@@ -246,7 +233,6 @@ src/
   app/administrador           página de horarios y ubicación
   app/api/restaurant/route.ts   guardar los horarios y la ubicación del local
   app/api/places/route.ts     buscar un barrio o localidad
-  proxy.ts                    pide sesión en todas las pantallas y rutas
   components/                 Chat, tarjetas, panel de debug (lógica de formato en *Ui.ts, con tests)
   lib/
     clients/                  un cliente por API (openMeteo, openMeteoPlaces, nagerDate, footballData)
@@ -256,6 +242,7 @@ src/
     tools/                    definición de cada tool para el AI SDK
     forecast.ts, shoppingList.ts, stock.ts, closing.ts   orquestan dominio + datos + APIs
     http.ts                   fetch con timeout, reintento, 429 y validación
+docs/                         historias de usuario y capturas
 scripts/                      generador del seed y evaluación de la predicción
 supabase/                     migraciones y seed
 ```
@@ -362,7 +349,7 @@ La app se abre sin usuario ni contraseña, para que se pueda probar desde el lin
 
 Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 
-- **Timeout** de 8 segundos.
+- **Timeout** de 8 segundos (4 para los partidos), sin reintento.
 - **Un reintento** ante 5xx o error de red.
 - **429:** si la API pide esperar hasta 2 segundos (`Retry-After`), espera y reintenta una vez; si pide más, devuelve `rate_limited` con los segundos.
 - **Validación** con Zod: si la respuesta no cumple el schema, se trata como error.
@@ -389,10 +376,10 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 
 - **Instrucciones** (`src/lib/prompts/system.ts`): rol, fecha de hoy en Buenos Aires, turnos y sabores, y reglas: no inventar números, citar fuentes, pasar fechas relativas a YYYY-MM-DD, mostrar los dos turnos y el total si no se aclara cuál (al cargar ventas, preguntarlo), explicar los `ok: false`.
 - **Qué tool usar** para cada tipo de pregunta, y **ejemplos few-shot** (una compra de varios días, un cambio sobre esa compra, un pedido fuera de tema).
-- **Confirmación en dos pasos** para todo lo que escribe en la base (stock y ventas): primero `confirm: false`, después `confirm: true`.
+- **Confirmación en dos pasos** para todo lo que escribe en la base (stock y ventas): primero `confirm: false`, después `confirm: true`. No depende solo del prompt: `tools/confirmation.ts` rechaza el guardado si la persona no vio antes esos mismos valores.
 - **Historial:** los últimos 20 mensajes. De las preguntas anteriores, los resultados de la predicción y de las compras van resumidos (`src/lib/compactHistory.ts`): cantidades, condiciones y avisos, sin el detalle del cálculo. En una charla de 8 preguntas, lo que se reenvía de la charla baja entre 40 % y 57 %. En la base se guarda todo.
-- **Consumo:** una consulta con una tool usa unos 10.300 tokens de entrada, contra 13.600 antes de recortar las instrucciones, los schemas de las tools y lo que el modelo recibe de cada resultado (`toModelOutput`). Las instrucciones y las tools van siempre iguales y al principio, así OpenAI las toma de su caché y las cobra más baratas: el panel de debug muestra cuántos fueron.
-- **Salida estructurada:** las tools devuelven objetos tipados; el resumen del turno además se valida con Zod antes de mostrarse.
+- **Consumo:** una consulta con una tool usa entre 10.000 y 12.000 tokens de entrada, según la charla. La misma consulta de prueba pasó de 13.600 a 10.300 al recortar las instrucciones, los schemas de las tools y lo que el modelo recibe de cada resultado (`toModelOutput`). Las instrucciones y las tools van siempre iguales y al principio, así OpenAI las toma de su caché y las cobra más baratas: el panel de debug muestra cuántos fueron.
+- **Salida estructurada:** las tools devuelven objetos tipados; el resumen del turno, la lista de compras y los títulos además se validan con Zod antes de usarse.
 
 ---
 
@@ -408,12 +395,6 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 
 ---
 
-## Capturas
-
-[PENDIENTE: plan del turno, lista de compras, resumen y panel de debug]
-
----
-
 ## Limitaciones conocidas
 
 - El historial es sintético: muestra el flujo, no valida la precisión.
@@ -422,12 +403,15 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - Se importa hasta un año de ventas, y la predicción lee los 1.000 turnos más nuevos.
 - Los productos se pueden agregar y se les puede cambiar la receta, y sacarlos de la carta, pero no cambiarles el nombre ni borrarlos, y todos cuentan como pizzas (un bollo cada uno).
 - El stock es una foto que carga el encargado, no un inventario.
-- El pronóstico llega hasta 16 días y el clima pasado, hasta unos 90.
+- El pronóstico llega hasta 16 días y, al cerrar un turno por el chat, el clima pasado llega hasta unos 90. La importación usa el archivo histórico para lo anterior.
 - Si al cerrar un turno no hay clima, se guarda con 18 °C y sin lluvia, marcado como simulado.
 - Un solo local y sin login: todos los que abren el link ven y pueden cambiar las mismas conversaciones, ventas, stock y recetas.
 - Al cambiar una receta, el resumen de un turno viejo calcula sus insumos con la receta nueva: no se guardan versiones.
 - Al cambiar los horarios o la ubicación, los turnos ya guardados conservan el clima con el que se cargaron.
-- La caché del clima y los feriados y el límite de mensajes del chat son en memoria: en Vercel cada instancia lleva su cuenta. La de los partidos sí es compartida.
+- La caché de los feriados (12 horas), la del historial de ventas (10 minutos) y el límite de mensajes del chat son en memoria: en Vercel cada instancia lleva la suya. Una venta recién cargada puede tardar hasta 10 minutos en contar en otra instancia. La de los partidos sí es compartida.
+- El cupo gratis de partidos (1.000 consultas por mes) se agotó en diciembre de 2026. Hasta que se renueve, la predicción sale sin ese dato y lo avisa.
+- El modelo puede redactar distinto dos veces, y a veces pregunta un dato que ya se entendía, como el turno en "anoche salieron 40 muzzas". Los números y lo que se guarda no dependen de eso.
+- No hay tests de punta a punta en navegador ni evaluación automática de las respuestas del modelo.
 
 ## Mejoras futuras
 
@@ -435,5 +419,6 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - Descontar el stock con cada venta.
 - Aprender qué partidos mueven la demanda a partir del historial.
 - Varios locales, con login, roles y políticas de Row Level Security.
-- Caché del clima y límite del chat compartidos (por ejemplo, Redis).
+- Caché del historial y límite del chat compartidos entre instancias (por ejemplo, Redis).
+- Evaluar las respuestas del modelo con un conjunto fijo de preguntas en cada cambio de instrucciones.
 - Mandar la lista de compras por WhatsApp al proveedor.
