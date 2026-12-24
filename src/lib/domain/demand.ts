@@ -1,5 +1,6 @@
 import { isoDayOfWeek, type Shift } from "./dates";
 import { specialDay } from "./specialDays";
+import { RAIN_THRESHOLD_MM } from "./weather";
 
 // Predicción de pizzas por sabor con promedios, sin modelos de ML:
 //   1. Base: promedio de los últimos turnos "normales" (sin lluvia, frío,
@@ -229,7 +230,7 @@ export function conditionsFrom(input: {
   isBigMatch: boolean;
 }): Conditions {
   return {
-    rain: (input.precipitationMm ?? 0) >= 1,
+    rain: (input.precipitationMm ?? 0) >= RAIN_THRESHOLD_MM,
     cold: input.temperatureC !== null && input.temperatureC < COLD_BELOW_C,
     holiday: input.isHoliday,
     bigMatch: input.isBigMatch,
