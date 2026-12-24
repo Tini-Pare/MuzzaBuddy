@@ -57,7 +57,7 @@ A diferencia de un buscador o de un asistente de propósito general, MuzzaBot cr
 | Requisito | Implementación | Detalle |
 | --- | --- | --- |
 | Historial persistente | Persistencia en Supabase, con una URL por conversación | [HU-19](docs/historias-de-usuario.md#hu-19-retomar-una-conversación) |
-| Input validado | Validación en el cliente y en el servidor, con Zod | [HU-18](docs/historias-de-usuario.md#hu-18-conocer-el-estado-de-la-respuesta), [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) |
+| Input validado | Validación en el cliente y en el servidor, con Zod | [HU-18](docs/historias-de-usuario.md#hu-18-conocer-el-estado-de-la-respuesta), [HU-26](docs/historias-de-usuario.md#hu-26-limitar-y-validar-los-pedidos) |
 | Estados de carga, error y éxito | Indicadores por fuente, error con reintento y confirmación de respuesta completa | [HU-18](docs/historias-de-usuario.md#hu-18-conocer-el-estado-de-la-respuesta) |
 | OpenAI interpreta la intención y responde | Tool calling y streaming con Vercel AI SDK | [HU-17](docs/historias-de-usuario.md#hu-17-consultar-en-lenguaje-natural) |
 | JSON estructurado | Resumen, lista de compras y títulos, validados con Zod | [HU-06](docs/historias-de-usuario.md#hu-06-obtener-la-lista-de-compras-y-la-preparación), [HU-12](docs/historias-de-usuario.md#hu-12-comparar-las-ventas-con-la-estimación), [HU-20](docs/historias-de-usuario.md#hu-20-organizar-las-conversaciones) |
@@ -101,7 +101,7 @@ La especificación comprende 29 historias y 158 criterios de aceptación. El det
 | [HU-23](docs/historias-de-usuario.md#hu-23-elegir-los-colores) | **Como** encargado, **quiero** elegir la paleta de colores y el modo claro u oscuro, **para** adaptar la lectura a la iluminación del local. |
 | [HU-24](docs/historias-de-usuario.md#hu-24-inspeccionar-cómo-se-resolvió-una-respuesta) | **Como** desarrollador, **quiero** consultar las tools ejecutadas en cada respuesta, con sus argumentos, resultados y tiempos, **para** verificar el origen de los datos informados. |
 | [HU-25](docs/historias-de-usuario.md#hu-25-tolerar-la-caída-de-una-api-externa) | **Como** desarrollador, **quiero** centralizar las llamadas externas en un cliente HTTP con manejo de fallas, **para** que la caída de una API no interrumpa la respuesta. |
-| [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) | **Como** desarrollador, **quiero** limitar y validar los pedidos que recibe el servidor, **para** controlar el consumo de OpenAI y proteger los datos. |
+| [HU-26](docs/historias-de-usuario.md#hu-26-limitar-y-validar-los-pedidos) | **Como** desarrollador, **quiero** limitar y validar los pedidos que recibe el servidor, **para** controlar el consumo de OpenAI y rechazar entradas inválidas. |
 | [HU-27](docs/historias-de-usuario.md#hu-27-registrar-la-actividad) | **Como** desarrollador, **quiero** registrar cada respuesta y cada ejecución de una tool, **para** diagnosticar incidentes. |
 | [HU-28](docs/historias-de-usuario.md#hu-28-detectar-regresiones-con-tests) | **Como** desarrollador, **quiero** disponer de tests automatizados que no dependan de servicios externos, **para** detectar regresiones al modificar el código. |
 | [HU-29](docs/historias-de-usuario.md#hu-29-instalar-y-publicar-la-app) | **Como** desarrollador, **quiero** instalar y ejecutar el proyecto con las instrucciones del repositorio, **para** evaluarlo y mantenerlo sin asistencia. |

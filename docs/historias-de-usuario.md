@@ -20,7 +20,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 | [C. Cierre y análisis](#c-cierre-y-análisis) | [HU-11](#hu-11-registrar-las-ventas-del-turno) ventas · [HU-12](#hu-12-comparar-las-ventas-con-la-estimación) resumen · [HU-13](#hu-13-consultar-el-historial-de-ventas) historial |
 | [D. Configuración del local](#d-configuración-del-local) | [HU-14](#hu-14-importar-las-ventas-históricas) importar ventas · [HU-15](#hu-15-administrar-la-carta-y-las-recetas) recetas · [HU-16](#hu-16-configurar-horarios-y-ubicación) horarios y ubicación |
 | [E. Interacción con el chat](#e-interacción-con-el-chat) | [HU-17](#hu-17-consultar-en-lenguaje-natural) chat · [HU-18](#hu-18-conocer-el-estado-de-la-respuesta) estados · [HU-19](#hu-19-retomar-una-conversación) historial del chat · [HU-20](#hu-20-organizar-las-conversaciones) renombrar y eliminar · [HU-21](#hu-21-calificar-una-respuesta) feedback · [HU-22](#hu-22-usar-la-app-con-teclado-lector-de-pantalla-o-celular) accesibilidad y móvil · [HU-23](#hu-23-elegir-los-colores) colores |
-| [F. Operación y mantenimiento](#f-operación-y-mantenimiento) | [HU-24](#hu-24-inspeccionar-cómo-se-resolvió-una-respuesta) debug · [HU-25](#hu-25-tolerar-la-caída-de-una-api-externa) errores de APIs · [HU-26](#hu-26-proteger-el-endpoint-y-los-datos) seguridad · [HU-27](#hu-27-registrar-la-actividad) observabilidad · [HU-28](#hu-28-detectar-regresiones-con-tests) tests · [HU-29](#hu-29-instalar-y-publicar-la-app) instalación |
+| [F. Operación y mantenimiento](#f-operación-y-mantenimiento) | [HU-24](#hu-24-inspeccionar-cómo-se-resolvió-una-respuesta) debug · [HU-25](#hu-25-tolerar-la-caída-de-una-api-externa) errores de APIs · [HU-26](#hu-26-limitar-y-validar-los-pedidos) límites y validación · [HU-27](#hu-27-registrar-la-actividad) observabilidad · [HU-28](#hu-28-detectar-regresiones-con-tests) tests · [HU-29](#hu-29-instalar-y-publicar-la-app) instalación |
 
 ---
 
@@ -469,9 +469,9 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 
 **Implementación:** `src/lib/http.ts`, `src/lib/signals/gather.ts`. Tests: `http.test.ts`, `signals/gather.test.ts`.
 
-### HU-26. Proteger el endpoint y los datos
+### HU-26. Limitar y validar los pedidos
 
-**Como** desarrollador, **quiero** limitar y validar los pedidos que recibe el servidor, **para** controlar el consumo de OpenAI y proteger los datos.
+**Como** desarrollador, **quiero** limitar y validar los pedidos que recibe el servidor, **para** controlar el consumo de OpenAI y rechazar entradas inválidas.
 
 **Criterios de aceptación**
 
