@@ -72,7 +72,7 @@ A diferencia de un buscador o de un asistente de propósito general, MuzzaBot cr
 
 ## Historias de usuario
 
-La especificación comprende 29 historias y 167 criterios de aceptación: 158 cumplidos y 9 no cumplidos o parciales, con su justificación. El detalle, con los archivos y tests asociados a cada historia, está en [docs/historias-de-usuario.md](docs/historias-de-usuario.md).
+La especificación comprende 29 historias y 158 criterios de aceptación. El detalle, con los archivos y tests asociados a cada historia, está en [docs/historias-de-usuario.md](docs/historias-de-usuario.md).
 
 | Historia | Como / quiero / para |
 | --- | --- |

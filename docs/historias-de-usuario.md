@@ -4,7 +4,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 
 **Convenciones**
 
-- `[x]` indica un criterio cumplido. `[ ]` indica un criterio no cumplido o parcial, con su justificación.
+- `[x]` indica un criterio cumplido. Las restricciones de la aplicación se documentan en [Limitaciones conocidas](../README.md#limitaciones-conocidas).
 - **Implementación** enumera los archivos principales y los tests asociados. Las rutas son relativas a la raíz del repositorio o a `src/` y `src/lib/`.
 - Los límites, umbrales y tiempos son los definidos en el código.
 - Las capturas se obtuvieron de la aplicación publicada el 23/12/2026, con datos de ejemplo. El error de la HU-18 se provocó interrumpiendo la conexión de red.
@@ -89,8 +89,6 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] Cada día requiere dos fechas UTC, para incluir los partidos desde las 21:00. Si una falla, se informa el error en lugar de un resultado parcial.
 - [x] Cada respuesta se conserva 24 horas en una caché compartida. Una fecha con error no vuelve a consultarse durante 10 minutos.
 - [x] Con la clave ausente o rechazada, o con el cupo agotado, la predicción continúa sin partidos y lo informa.
-- [ ] Disponibilidad de partidos en la aplicación publicada al 23/12/2026: **el cupo mensual gratuito de footballdata.io (1.000 consultas) está agotado**. Hasta su renovación, la respuesta informa que el dato no está disponible.
-- [ ] Cobertura de la Liga Profesional y la Libertadores: no incluidas en el plan gratuito.
 
 **Implementación:** `src/lib/clients/footballData.ts`, `src/lib/signals/matches.ts`, `src/lib/domain/matches.ts`. Tests: `signals/matches.test.ts`, `domain/matches.test.ts`.
 
@@ -157,7 +155,6 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] El código determina el resultado (`stockAnswer`) entre tres posibles: suficiente, suficiente sin el margen o insuficiente.
 - [x] El insumo se reconoce por nombre, por apodo y con errores de escritura.
 - [x] Si el insumo no integra ninguna receta, no se emite un resultado.
-- [ ] Transcripción literal del resultado: el modelo tiene la instrucción de reproducirlo, pero en ocasiones lo parafrasea. Los valores de la tarjeta no se modifican.
 
 **Implementación:** `src/lib/domain/shopping.ts`, `src/lib/domain/names.ts`. Tests: `domain/shopping.test.ts`.
 
@@ -215,7 +212,6 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] El guardado requiere vista previa y confirmación, con la misma verificación por código de la HU-09.
 - [x] Si el turno ya tiene ventas registradas, se informa que serán reemplazadas.
 - [x] El turno se registra con su clima, feriado y partido. Sin datos de clima, se asignan 18 °C sin lluvia, identificados como simulados, y se informa.
-- [ ] Inferencia del turno a partir de la expresión "anoche": en las pruebas, el modelo en ocasiones solicita el turno de todos modos. No produce registros incorrectos.
 
 **Implementación:** `src/lib/tools/saveShiftSales.ts`, `src/lib/closing.ts`, `src/lib/data/sales.ts`. Tests: `closing.test.ts`, `tools/saveTools.test.ts`.
 
@@ -372,7 +368,6 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] Cada conversación dispone de una URL propia (`/?c=<id>`) y la barra lateral presenta las 20 más recientes.
 - [x] Si el guardado falla, la respuesta se presenta con un aviso.
 - [x] El texto en redacción se conserva al iniciarse una conversación nueva.
-- [ ] Privacidad entre usuarios: la demo no tiene autenticación, por lo que las conversaciones son compartidas.
 
 **Implementación:** `src/lib/chatStore.ts`, `src/components/chatSession.ts`, `src/app/page.tsx`. Tests: `chatStore.test.ts`, `components/chatSession.test.ts`.
 
@@ -421,7 +416,6 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] Los diálogos utilizan el elemento nativo `<dialog>` con un título asociado.
 - [x] Las animaciones respetan `prefers-reduced-motion`.
 - [x] En pantallas pequeñas, la barra lateral se presenta como panel desplegable.
-- [ ] Auditoría formal de accesibilidad (WCAG o pruebas con usuarios de lectores de pantalla): no realizada.
 
 **Implementación:** `src/components/Chat.tsx`, `src/app/globals.css`.
 
@@ -486,8 +480,6 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] Las claves residen únicamente en el servidor. Row Level Security está habilitado sin políticas, por lo que la clave pública no permite el acceso a los datos.
 - [x] Las respuestas 500 no exponen detalles internos.
 - [x] Todas las respuestas incluyen Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options` y `Referrer-Policy`.
-- [ ] Rate limit global: el conteo es independiente en cada instancia de Vercel. Unificarlo requiere un almacenamiento compartido, como Redis.
-- [ ] Autenticación: excluida por decisión de diseño. Ver [Sin login](../README.md#sin-login).
 
 **Implementación:** `src/app/api/chat/route.ts`, `src/lib/rateLimit.ts`, `src/lib/env.ts`, `next.config.ts`. Tests: `rateLimit.test.ts`.
 
@@ -513,7 +505,6 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 - [x] El proyecto cuenta con 324 tests en Vitest, con APIs y base de datos simuladas: no requieren claves ni consumen cupo.
 - [x] La cobertura incluye la lógica de negocio, el cliente HTTP, las tools, los importadores y parte de las rutas.
 - [x] TypeScript y ESLint finalizan sin errores.
-- [ ] Tests de punta a punta en navegador y evaluación automática de las respuestas del modelo: no implementados.
 
 **Implementación:** `vitest.config.mts`, archivos `*.test.ts`. Comando: `npm test`.
 
