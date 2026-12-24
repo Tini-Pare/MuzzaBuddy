@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Chat } from "@/components/Chat";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { listConversations, loadChat, type ConversationSummary, type Feedback } from "@/lib/chatStore";
+import { loadLastSales } from "@/lib/data/sales";
 
 type SearchParams = Promise<{ c?: string }>;
 
@@ -33,6 +34,11 @@ async function ConversationLoader({ searchParams }: { searchParams: SearchParams
   let conversations: ConversationSummary[] = [];
   let feedback: Record<string, Feedback> = {};
   let loadError = false;
+  // Solo arma una pregunta de ejemplo: si falla, no cuenta como un error del historial.
+  const lastSales = loadLastSales().catch((err) => {
+    console.error("[page] no se pudo leer el último turno con ventas", err);
+    return null;
+  });
   try {
     const [chat, list] = await Promise.all([loadChat(c), listConversations()]);
     initialMessages = chat.messages;
@@ -51,6 +57,7 @@ async function ConversationLoader({ searchParams }: { searchParams: SearchParams
       conversations={conversations}
       loadError={loadError}
       initialFeedback={feedback}
+      lastSales={await lastSales}
     />
   );
 }

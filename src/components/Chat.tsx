@@ -17,6 +17,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import type { ConversationSummary, Feedback } from "@/lib/chatStore";
+import type { LastSales } from "@/lib/data/sales";
 import { isStopped, markStopped, maySaved } from "@/lib/stopped";
 import { AccountMenu } from "./AccountMenu";
 import { DayPlanCard, DaySummaryCard, HistoryCard, PlanCard, ShoppingCard, StockCard, SummaryCard } from "./cards";
@@ -53,6 +54,7 @@ import {
   splitWords,
   statusLabel,
   stripBold,
+  suggestions,
   withoutRepeatedCards,
 } from "./chatUi";
 import { ConversationMenu } from "./ConversationMenu";
@@ -64,21 +66,17 @@ import { ToolTicks } from "./ToolTicks";
 import { useFollowEnd } from "./useFollowEnd";
 import "./forms.css";
 
-const SUGGESTIONS = [
-  "¿Cómo viene el viernes a la noche?",
-  "¿Qué tengo que comprar para mañana?",
-  "¿Cómo nos fue anoche contra lo previsto?",
-];
-
 type ChatProps = {
   id: string;
   initialMessages: UIMessage[];
   conversations: ConversationSummary[];
   loadError: boolean;
   initialFeedback: Record<string, Feedback>;
+  /** El último turno con ventas, o null si no hay o no se pudo leer. */
+  lastSales: Pick<LastSales, "date" | "shift"> | null;
 };
 
-export function Chat({ id, initialMessages, conversations, loadError, initialFeedback }: ChatProps) {
+export function Chat({ id, initialMessages, conversations, loadError, initialFeedback, lastSales }: ChatProps) {
   const [notice, setNotice] = useState<string | null>(
     loadError
       ? "No pude cargar el historial. Podés seguir chateando, pero esta conversación puede no guardarse."
@@ -456,7 +454,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
               {preview ? (
                 preview.messages.map((m) => renderMessage(m, true, recallRating(m.id, preview.feedback)))
               ) : goingTo === null ? (
-                queued === null && <Welcome onAsk={send} />
+                queued === null && <Welcome lastSales={lastSales} onAsk={send} />
               ) : (
                 <MessagesSkeleton />
               )}
@@ -469,7 +467,7 @@ export function Chat({ id, initialMessages, conversations, loadError, initialFee
             </div>
           ) : (
             <div id="in" aria-live="polite">
-              {messages.length === 0 && <Welcome onAsk={send} />}
+              {messages.length === 0 && <Welcome lastSales={lastSales} onAsk={send} />}
 
               {/* Mientras se escribe la respuesta no hay pie: todavía no se guardó. */}
               {messages.map((m, i) =>
@@ -578,14 +576,16 @@ function UserMessage({ message }: { message: UIMessage }) {
   return <div className="u">{text}</div>;
 }
 
-function Welcome({ onAsk }: { onAsk: (question: string) => void }) {
+type WelcomeProps = Pick<ChatProps, "lastSales"> & { onAsk: (question: string) => void };
+
+function Welcome({ lastSales, onAsk }: WelcomeProps) {
   return (
     <div className="hi">
       <Mascot />
       <h2>¿Qué turno armamos?</h2>
       <p>Te digo qué pizzas preparar y cuánto comprar, según el día, el clima, los feriados y los partidos.</p>
       <div className="ask">
-        {SUGGESTIONS.map((q) => (
+        {suggestions(lastSales).map((q) => (
           <button key={q} type="button" onClick={() => onAsk(q)}>
             {q}
           </button>

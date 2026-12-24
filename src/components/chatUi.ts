@@ -1,7 +1,23 @@
 import type { ChatStatus } from "ai";
 import { MAX_MESSAGE_CHARS } from "@/lib/chatLimits";
+import { dayLabel, type Shift } from "@/lib/domain/dates";
 
 // Lógica de presentación del chat, sin React, para poder testearla.
+
+/**
+ * Las preguntas de la pantalla de inicio. La del cierre nombra el último turno con ventas: si preguntara
+ * siempre por "anoche", un día sin cargar las ventas respondería que faltan. Sin ese dato, queda "anoche".
+ */
+export function suggestions(lastSales: { date: string; shift: Shift } | null): string[] {
+  const closed = lastSales
+    ? `el ${dayLabel(lastSales.date)} ${lastSales.shift === "noche" ? "a la noche" : "al mediodía"}`
+    : "anoche";
+  return [
+    "¿Cómo viene el viernes a la noche?",
+    "¿Qué tengo que comprar para mañana?",
+    `¿Cómo nos fue ${closed} contra lo previsto?`,
+  ];
+}
 
 export type InputCheck = { ok: true; text: string } | { ok: false; reason: "empty" | "too_long"; excess?: number };
 

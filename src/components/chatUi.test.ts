@@ -12,8 +12,20 @@ import {
   splitWords,
   statusLabel,
   stripBold,
+  suggestions,
   withoutRepeatedCards,
 } from "./chatUi";
+
+describe("suggestions", () => {
+  it("pregunta por el último turno con ventas, y por anoche si no se sabe cuál es", () => {
+    const closing = (last: Parameters<typeof suggestions>[0]) => suggestions(last).at(-1);
+    expect(closing({ date: "2026-12-23", shift: "noche" })).toBe(
+      "¿Cómo nos fue el miércoles 23/12 a la noche contra lo previsto?",
+    );
+    expect(closing({ date: "2026-12-24", shift: "mediodia" })).toContain("el jueves 24/12 al mediodía");
+    expect(closing(null)).toContain("anoche");
+  });
+});
 
 describe("checkInput", () => {
   it("rechaza un mensaje vacío o solo con espacios", () => {
