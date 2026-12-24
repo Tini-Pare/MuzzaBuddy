@@ -502,7 +502,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 
 **Criterios de aceptación**
 
-- [x] El proyecto cuenta con 327 tests en Vitest, con APIs y base de datos simuladas: no requieren claves ni consumen cupo.
+- [x] El proyecto cuenta con 334 tests en Vitest, con APIs y base de datos simuladas: no requieren claves ni consumen cupo.
 - [x] La cobertura incluye la lógica de negocio, el cliente HTTP, las tools, los importadores y parte de las rutas.
 - [x] TypeScript y ESLint finalizan sin errores.
 
