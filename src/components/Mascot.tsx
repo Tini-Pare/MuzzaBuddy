@@ -4,7 +4,7 @@ import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from 
 import { followCursor } from "./mascotFace";
 import { MASCOT_SVG_BODY } from "./mascotSvg";
 
-export type MascotMood = "" | "think" | "sad" | "joy";
+type MascotMood = "" | "think" | "joy";
 
 /** Clics seguidos para que salte con confeti. */
 const PARTY_CLICKS = 3;
@@ -15,8 +15,8 @@ const PARTY_MS = 1500;
 const MAX_BURSTS = 10;
 
 // La minipizza de la maqueta. El humor cambia la cara: "think" mientras espera,
-// "sad" si algo falló. Mueve la cara hacia el cursor y salta de alegría si le hacen clic.
-export function Mascot({ mood = "", className = "" }: { mood?: MascotMood; className?: string }) {
+// "joy" si algo salió bien. Mueve la cara hacia el cursor y salta de alegría si le hacen clic.
+export function Mascot({ mood = "" }: { mood?: MascotMood }) {
   // Cada minipizza usa sus propios degradados: con ids repetidos toma los de la primera
   // de la página, y si esa está oculta se queda sin colores.
   const id = useId();
@@ -48,9 +48,7 @@ export function Mascot({ mood = "", className = "" }: { mood?: MascotMood; class
   return (
     <svg
       ref={svgRef}
-      className={`mz ${clicks > 0 ? "joy hooray" : mood} ${party ? "party-on" : ""} ${className}`
-        .replace(/\s+/g, " ")
-        .trim()}
+      className={`mz ${clicks > 0 ? "joy hooray" : mood} ${party ? "party-on" : ""}`.replace(/\s+/g, " ").trim()}
       viewBox="0 0 120 120"
       aria-hidden="true"
       onClick={handleClick}
