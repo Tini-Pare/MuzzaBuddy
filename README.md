@@ -164,8 +164,6 @@ cp .env.example .env.local   # completar las variables de la tabla
 2. `supabase/migrations/20261223150000_shift_hours.sql`: horarios de los turnos.
 3. `supabase/seed.sql`: local, carta, recetas, stock inicial e historial.
 
-La migración `20261223190000_login_attempts.sql` no es necesaria: corresponde a una autenticación que se retiró y la aplicación no la utiliza.
-
 ```bash
 npm run dev    # servidor de desarrollo en http://localhost:3000
 npm test       # tests con Vitest, sin acceso a la red
@@ -264,7 +262,6 @@ El código separa cuatro responsabilidades: `domain/` contiene lógica pura sin 
 | `message_feedback` | Una calificación por mensaje |
 | `tool_runs` | Ejecuciones de tools: argumentos, resultado, estado y duración |
 | `football_matches` | Sin uso: los partidos se obtienen de la API |
-| `login_attempts` | Sin uso: corresponde a la autenticación retirada |
 
 Row Level Security está habilitado sin políticas: solo el servidor, mediante la service role key, accede a los datos.
 
