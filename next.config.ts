@@ -27,6 +27,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Sin estas dos opciones, `next dev` vuelve a crear AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   headers: async () => [{ source: "/(.*)", headers: securityHeaders }],
   cacheComponents: true,
   partialPrefetching: true,
