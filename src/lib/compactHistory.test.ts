@@ -105,6 +105,17 @@ describe("compactHistory", () => {
     expect(valueOf(past)).not.toHaveProperty("cardNote");
   });
 
+  it("en una fiesta aclara que el número no cambia por ella y qué lo mueve de verdad", () => {
+    const noteOf = (reasons: string[]) => {
+      const days = [{ ...list.days[0], specialDay: "Navidad", reasons }];
+      const { value } = modelOutput("buildShoppingList")({ output: { ...list, days } });
+      return (value as { days: { specialDayNote?: string }[] }).days[0].specialDayNote;
+    };
+    expect(noteOf(["lluvia (mediodía)"])).toMatch(/Navidad no lo sube ni lo baja.*lluvia \(mediodía\)/);
+    expect(noteOf([])).toContain("día de la semana");
+    expect(JSON.stringify(modelOutput("buildShoppingList")({ output: list }).value)).not.toContain("specialDayNote");
+  });
+
   it("no toca lo de la pregunta actual ni lo que hace falta para confirmar un guardado", () => {
     const stock = { ok: true, saved: false, understood: [{ ingredient: "Harina", quantity: 10 }] };
     const messages = [result("updateStock", stock), user("sí"), result("predictDemand", forecast)];

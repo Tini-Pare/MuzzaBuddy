@@ -54,6 +54,22 @@ function prediction(output: Ok<ForecastOutcome> | Ok<DayForecastOutcome>) {
   };
 }
 
+/**
+ * En una fiesta el número es el de un día común. Va dicho en cada día, con lo que sí lo mueve:
+ * con el nombre de la fiesta solo, el modelo explicaba con ella cualquier suba.
+ */
+function shoppingDay(all: Ok<ShoppingListResult>["days"][number]) {
+  const day = { ...all, prep: undefined };
+  if (!day.specialDay) return day;
+  const cause = day.reasons.length
+    ? `Lo que lo aleja de normalPizzas es: ${day.reasons.join(" y ")}.`
+    : "Si es más alto que otros días, es por el día de la semana.";
+  return {
+    ...day,
+    specialDayNote: `totalPizzas es el de un día común: ${day.specialDay} no lo sube ni lo baja, no hay datos de cuánto cambia. ${cause}`,
+  };
+}
+
 function shopping(output: Ok<ShoppingListResult>) {
   const { stockAnswer, days, pizzasByFlavor, totalPizzas, buy, covered, prep, margin, warnings } = output;
   return {
@@ -62,7 +78,7 @@ function shopping(output: Ok<ShoppingListResult>) {
     totalPizzas,
     pizzasByFlavor,
     // Las listas viejas eran de un solo día y no lo traen.
-    ...(days && { days: days.map((d) => ({ ...d, prep: undefined })) }),
+    ...(days && { days: days.map(shoppingDay) }),
     toBuy: Object.fromEntries(buy.map((i) => [i.ingredient, `${i.toBuy} ${i.unit}`])),
     enoughStock: covered.map((i) => i.ingredient),
     prep,
