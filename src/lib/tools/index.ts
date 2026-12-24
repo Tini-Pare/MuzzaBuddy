@@ -33,5 +33,3 @@ export function createTools(ctx: ToolContext) {
     Object.entries(tools).map(([name, t]) => [name, withRunLog(name, withDayNames(t, ctx.wrongDays ?? []), ctx)]),
   ) as typeof tools;
 }
-
-export type MuzzaTools = ReturnType<typeof createTools>;
