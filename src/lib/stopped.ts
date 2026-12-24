@@ -3,6 +3,8 @@ import { getToolName, isToolUIPart, type UIMessage } from "ai";
 // Una respuesta que se frenó a la mitad. El navegador y el servidor la marcan igual,
 // así al recargar se ve lo mismo que quedó en la pantalla.
 
+const STOPPED_TEXT = "(La persona frenó esta consulta: ya no espera la respuesta.)";
+
 const mark = (message: UIMessage): UIMessage => ({
   ...message,
   metadata: { ...(message.metadata as object | undefined), stopped: true },
@@ -30,6 +32,21 @@ export function markStopped(messages: UIMessage[]): UIMessage[] {
 
 export function isStopped(message: UIMessage): boolean {
   return (message.metadata as { stopped?: unknown } | undefined)?.stopped === true;
+}
+
+/**
+ * Lo que lee el modelo: detrás de cada pregunta que se frenó sin respuesta va una nota que la da por cerrada.
+ * Sin eso la ve pendiente y la contesta junto con la siguiente. La pregunta queda, por si después se refieren a ella.
+ */
+export function closeStopped(messages: UIMessage[]): UIMessage[] {
+  return messages.flatMap((m, i) =>
+    m.role === "user" && isStopped(m) && i < messages.length - 1
+      ? [
+          m,
+          { id: `${m.id}-stopped`, role: "assistant" as const, parts: [{ type: "text" as const, text: STOPPED_TEXT }] },
+        ]
+      : [m],
+  );
 }
 
 /**

@@ -24,7 +24,7 @@ import { todayInBuenosAires } from "@/lib/domain/dates";
 import { getEnv } from "@/lib/env";
 import { buildInstructions } from "@/lib/prompts/system";
 import { clientKey, createRateLimiter } from "@/lib/rateLimit";
-import { dropEmptyAnswer } from "@/lib/stopped";
+import { closeStopped, dropEmptyAnswer } from "@/lib/stopped";
 import { giveFormalTitle } from "@/lib/titles";
 import { createTools } from "@/lib/tools";
 import type { ToolContext } from "@/lib/tools/context";
@@ -168,7 +168,7 @@ export async function POST(req: Request) {
         ),
         // Una respuesta frenada puede tener una tool sin resultado: el modelo no la acepta y se saca.
         messages: compactHistory(
-          await convertToModelMessages(messages.slice(-MAX_HISTORY), { ignoreIncompleteToolCalls: true }),
+          await convertToModelMessages(closeStopped(messages.slice(-MAX_HISTORY)), { ignoreIncompleteToolCalls: true }),
         ),
         tools: createTools(ctx),
         stopWhen: stepCountIs(6),

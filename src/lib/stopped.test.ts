@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
-import { isStopped, markStopped, maySaved } from "./stopped";
+import { closeStopped, isStopped, markStopped, maySaved } from "./stopped";
 
 const message = (part?: object) =>
   ({ id: "m", role: "assistant", parts: part ? [part] : [], metadata: { a: 1 } }) as unknown as UIMessage;
@@ -19,6 +19,18 @@ describe("respuesta detenida", () => {
     for (const all of [[user], [user, message()], [user, message({ type: "step-start" })]]) {
       expect(markStopped(all)).toEqual([{ ...user, metadata: { stopped: true } }]);
     }
+  });
+
+  it("para el modelo cierra la pregunta frenada, salvo que sea la que hay que contestar", () => {
+    const stopped = { ...user, metadata: { stopped: true } };
+    const next: UIMessage = { ...user, id: "u2" };
+    const closed = closeStopped([stopped, next]);
+    expect(closed.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(closed[0]).toBe(stopped);
+    expect(closed[1].parts).toEqual([{ type: "text", text: expect.stringContaining("frenó") }]);
+    expect(closeStopped([next, stopped])).toEqual([next, stopped]);
+    const partial = { ...message({ type: "text", text: "Son 30" }), metadata: { stopped: true } };
+    expect(closeStopped([user, partial, next])).toEqual([user, partial, next]);
   });
 
   it("avisa que pudo guardarse solo si se frenó durante un guardado confirmado", () => {
