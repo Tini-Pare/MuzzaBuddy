@@ -45,7 +45,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 
 **Implementación:** `src/lib/tools/predictDemand.ts`, `src/lib/forecast.ts`, `src/lib/domain/demand.ts`, `scripts/evaluate-demand.ts`. Tests: `forecast.test.ts`, `domain/demand.test.ts`.
 
-![Predicción de un día con los dos turnos](capturas/prediccion.png)
+![Predicción para el sábado 26/12 a la noche, con la demanda por sabor](capturas/prediccion.png)
 
 ### HU-02. Consultar el clima del turno
 
@@ -232,7 +232,7 @@ Especificación funcional de MuzzaBot. Los criterios se verificaron contra el c�
 
 **Implementación:** `src/lib/tools/getDailySummary.ts`, `src/lib/closing.ts`, `src/lib/domain/summary.ts`. Tests: `closing.test.ts`, `domain/summary.test.ts`.
 
-![Resumen de un día](capturas/resumen.png)
+![Resumen del martes 22/12 a la noche](capturas/resumen.png)
 
 ### HU-13. Consultar el historial de ventas
 

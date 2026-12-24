@@ -5,7 +5,7 @@ MuzzaBot es una aplicación web de chat con IA que estima la demanda de pizzas p
 - **Aplicación publicada:** <https://muzzabuddy.vercel.app/> (acceso sin autenticación)
 - **Historias de usuario:** [29 historias con sus criterios de aceptación](docs/historias-de-usuario.md)
 
-![Predicción de un día, con los dos turnos y las fuentes](docs/capturas/prediccion.png)
+![Predicción para el sábado 26/12 a la noche, con la demanda por sabor](docs/capturas/prediccion.png)
 
 **Recorrido de prueba sugerido:**
 
@@ -137,7 +137,7 @@ Obtenidas de la aplicación publicada. Las restantes acompañan a cada historia 
 
 | Lista de compras de varios días | Ventas y previsión |
 | --- | --- |
-| ![Lista de compras](docs/capturas/compras.png) | ![Resumen del día](docs/capturas/resumen.png) |
+| ![Lista de compras](docs/capturas/compras.png) | ![Resumen del martes 22/12 a la noche](docs/capturas/resumen.png) |
 | **Panel de debug con un escenario de lluvia** | **Historial de ventas** |
 | ![Panel de debug](docs/capturas/debug.png) | ![Historial de ventas](docs/capturas/historial.png) |
 | **Confirmación previa al guardado** | **Error con reintento** |
