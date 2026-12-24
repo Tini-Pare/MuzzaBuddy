@@ -15,20 +15,20 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 | Épica | Historias |
 | --- | --- |
-| [A. Planificar el turno](#a-planificar-el-turno) | [HU-01](#hu-01-saber-cuánto-voy-a-vender) demanda · [HU-02](#hu-02-conocer-el-clima-del-turno) clima · [HU-03](#hu-03-tener-en-cuenta-feriados-y-fiestas) feriados y fiestas · [HU-04](#hu-04-tener-en-cuenta-los-partidos) partidos · [HU-05](#hu-05-probar-escenarios) escenarios |
-| [B. Comprar y controlar el stock](#b-comprar-y-controlar-el-stock) | [HU-06](#hu-06-saber-qué-comprar-y-preparar) compras · [HU-07](#hu-07-planificar-varios-días-y-cambiar-el-plan) varios días · [HU-08](#hu-08-saber-si-me-alcanza-un-insumo) ¿me alcanza? · [HU-09](#hu-09-cargar-el-stock-hablando) stock por chat · [HU-10](#hu-10-ver-el-stock-e-importar-un-conteo) stock por archivo |
-| [C. Cerrar el turno y aprender](#c-cerrar-el-turno-y-aprender) | [HU-11](#hu-11-cargar-las-ventas-del-turno) ventas · [HU-12](#hu-12-comparar-lo-vendido-con-lo-previsto) resumen · [HU-13](#hu-13-consultar-el-historial-de-ventas) historial |
-| [D. Adaptar la app a mi local](#d-adaptar-la-app-a-mi-local) | [HU-14](#hu-14-importar-las-ventas-que-ya-tengo) importar ventas · [HU-15](#hu-15-administrar-la-carta-y-las-recetas) recetas · [HU-16](#hu-16-configurar-horarios-y-ubicación) horarios y ubicación |
-| [E. Conversar](#e-conversar) | [HU-17](#hu-17-hacer-una-pregunta-en-lenguaje-natural) chat · [HU-18](#hu-18-saber-en-qué-estado-está-la-respuesta) estados · [HU-19](#hu-19-retomar-una-conversación) historial del chat · [HU-20](#hu-20-ordenar-mis-conversaciones) renombrar y eliminar · [HU-21](#hu-21-calificar-una-respuesta) feedback · [HU-22](#hu-22-usarlo-con-teclado-lector-de-pantalla-o-celular) accesibilidad y móvil · [HU-23](#hu-23-elegir-los-colores) colores |
-| [F. Operar y mantener](#f-operar-y-mantener) | [HU-24](#hu-24-ver-cómo-se-resolvió-una-respuesta) debug · [HU-25](#hu-25-tolerar-la-caída-de-una-api-externa) errores de APIs · [HU-26](#hu-26-proteger-el-endpoint-y-los-datos) seguridad · [HU-27](#hu-27-registrar-lo-que-pasa) observabilidad · [HU-28](#hu-28-cambiar-el-código-sin-miedo) tests · [HU-29](#hu-29-instalar-y-publicar-la-app) instalación |
+| [A. Planificar el turno](#a-planificar-el-turno) | [HU-01](#hu-01-estimar-la-demanda-de-un-turno) demanda · [HU-02](#hu-02-consultar-el-clima-del-turno) clima · [HU-03](#hu-03-considerar-feriados-y-fiestas) feriados y fiestas · [HU-04](#hu-04-considerar-los-partidos) partidos · [HU-05](#hu-05-simular-escenarios) escenarios |
+| [B. Comprar y controlar el stock](#b-comprar-y-controlar-el-stock) | [HU-06](#hu-06-obtener-la-lista-de-compras-y-la-preparación) compras · [HU-07](#hu-07-planificar-varios-días-y-modificar-el-plan) varios días · [HU-08](#hu-08-verificar-si-el-stock-de-un-insumo-es-suficiente) stock suficiente · [HU-09](#hu-09-registrar-el-stock-por-chat) stock por chat · [HU-10](#hu-10-consultar-el-stock-e-importar-un-conteo) stock por archivo |
+| [C. Cerrar el turno y aprender](#c-cerrar-el-turno-y-aprender) | [HU-11](#hu-11-registrar-las-ventas-del-turno) ventas · [HU-12](#hu-12-comparar-las-ventas-con-la-estimación) resumen · [HU-13](#hu-13-consultar-el-historial-de-ventas) historial |
+| [D. Adaptar la app a mi local](#d-adaptar-la-app-a-mi-local) | [HU-14](#hu-14-importar-las-ventas-históricas) importar ventas · [HU-15](#hu-15-administrar-la-carta-y-las-recetas) recetas · [HU-16](#hu-16-configurar-horarios-y-ubicación) horarios y ubicación |
+| [E. Conversar](#e-conversar) | [HU-17](#hu-17-consultar-en-lenguaje-natural) chat · [HU-18](#hu-18-conocer-el-estado-de-la-respuesta) estados · [HU-19](#hu-19-retomar-una-conversación) historial del chat · [HU-20](#hu-20-organizar-las-conversaciones) renombrar y eliminar · [HU-21](#hu-21-calificar-una-respuesta) feedback · [HU-22](#hu-22-usar-la-app-con-teclado-lector-de-pantalla-o-celular) accesibilidad y móvil · [HU-23](#hu-23-elegir-los-colores) colores |
+| [F. Operar y mantener](#f-operar-y-mantener) | [HU-24](#hu-24-inspeccionar-cómo-se-resolvió-una-respuesta) debug · [HU-25](#hu-25-tolerar-la-caída-de-una-api-externa) errores de APIs · [HU-26](#hu-26-proteger-el-endpoint-y-los-datos) seguridad · [HU-27](#hu-27-registrar-la-actividad) observabilidad · [HU-28](#hu-28-detectar-regresiones-con-tests) tests · [HU-29](#hu-29-instalar-y-publicar-la-app) instalación |
 
 ---
 
 ## A. Planificar el turno
 
-### HU-01. Saber cuánto voy a vender
+### HU-01. Estimar la demanda de un turno
 
-**Como** encargado, **quiero** saber cuántas pizzas de cada sabor voy a vender en un turno, **para** no quedarme corto ni preparar de más.
+**Como** encargado, **quiero** consultar la cantidad estimada de pizzas por sabor que se venderán en un turno, **para** planificar la producción sin faltantes ni excedentes.
 
 **Criterios de aceptación**
 
@@ -47,9 +47,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Predicción de un día con los dos turnos](capturas/prediccion.png)
 
-### HU-02. Conocer el clima del turno
+### HU-02. Consultar el clima del turno
 
-**Como** encargado, **quiero** el pronóstico de las horas en que trabajo, **para** anticipar cómo viene el turno.
+**Como** encargado, **quiero** consultar la temperatura y la lluvia previstas para el horario del turno, **para** anticipar su efecto en la demanda.
 
 **Criterios de aceptación**
 
@@ -62,9 +62,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 **Dónde está:** `src/lib/tools/getForecast.ts`, `src/lib/clients/openMeteo.ts`, `src/lib/domain/weather.ts`. Tests: `tools/getForecast.test.ts`, `domain/weather.test.ts`.
 
-### HU-03. Tener en cuenta feriados y fiestas
+### HU-03. Considerar feriados y fiestas
 
-**Como** encargado, **quiero** que se consideren los feriados y las fiestas, **para** no planificar un 25 de diciembre como un viernes cualquiera.
+**Como** encargado, **quiero** que la estimación considere los feriados nacionales y las fiestas, **para** no planificar una fecha especial como un día común.
 
 **Criterios de aceptación**
 
@@ -78,9 +78,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Predicción de una fiesta, con la pregunta final](capturas/fiesta.png)
 
-### HU-04. Tener en cuenta los partidos
+### HU-04. Considerar los partidos
 
-**Como** encargado, **quiero** saber si hay un partido importante durante el turno, **para** prepararme para el pico de pedidos.
+**Como** encargado, **quiero** consultar los partidos importantes que coinciden con el turno, **para** prever los aumentos de demanda.
 
 **Criterios de aceptación**
 
@@ -94,9 +94,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 **Dónde está:** `src/lib/clients/footballData.ts`, `src/lib/signals/matches.ts`, `src/lib/domain/matches.ts`. Tests: `signals/matches.test.ts`, `domain/matches.test.ts`.
 
-### HU-05. Probar escenarios
+### HU-05. Simular escenarios
 
-**Como** encargado, **quiero** preguntar por el pronóstico ("¿y si llueve?"), **para** decidir con margen cuando el clima es dudoso.
+**Como** encargado, **quiero** consultar el pronóstico de demanda con otras condiciones de clima, feriado o partido, **para** planificar la producción cuando el clima es incierto.
 
 **Criterios de aceptación**
 
@@ -113,9 +113,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ## B. Comprar y controlar el stock
 
-### HU-06. Saber qué comprar y preparar
+### HU-06. Obtener la lista de compras y la preparación
 
-**Como** encargado, **quiero** la lista de compras y la preparación del turno, **para** no quedarme sin insumos ni comprar de más.
+**Como** encargado, **quiero** obtener la lista de insumos a comprar y las cantidades a preparar para un turno, **para** contar con lo necesario sin comprar en exceso.
 
 **Criterios de aceptación**
 
@@ -131,9 +131,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Lista de compras con insumos tildados](capturas/compras.png)
 
-### HU-07. Planificar varios días y cambiar el plan
+### HU-07. Planificar varios días y modificar el plan
 
-**Como** encargado, **quiero** una sola compra para varios días y poder corregirla hablando, **para** no rehacer la cuenta cuando cambia algo.
+**Como** encargado, **quiero** obtener una única lista de compras para varios días y modificar sus condiciones, **para** actualizar el plan sin rehacer los cálculos.
 
 **Criterios de aceptación**
 
@@ -148,9 +148,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Lista recalculada después de cerrar un turno](capturas/compras-cambio.png)
 
-### HU-08. Saber si me alcanza un insumo
+### HU-08. Verificar si el stock de un insumo es suficiente
 
-**Como** encargado, **quiero** preguntar "¿me alcanza la harina para mañana?", **para** decidir rápido si tengo que salir a comprar.
+**Como** encargado, **quiero** consultar si el stock de un insumo cubre la demanda estimada de una fecha, **para** decidir si es necesario reponerlo.
 
 **Criterios de aceptación**
 
@@ -163,9 +163,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Respuesta a si alcanza un insumo](capturas/alcanza.png)
 
-### HU-09. Cargar el stock hablando
+### HU-09. Registrar el stock por chat
 
-**Como** encargado, **quiero** escribir "me quedan 12 kg de muzza y media bolsa de harina", **para** no llenar un formulario.
+**Como** encargado, **quiero** registrar en el chat las cantidades disponibles de cada insumo, **para** mantener el stock actualizado sin completar formularios.
 
 **Criterios de aceptación**
 
@@ -180,9 +180,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Vista previa del stock, antes de confirmar](capturas/stock-chat.png)
 
-### HU-10. Ver el stock e importar un conteo
+### HU-10. Consultar el stock e importar un conteo
 
-**Como** encargado, **quiero** ver el último conteo y cargar uno nuevo desde un archivo, **para** que la compra descuente lo que de verdad tengo.
+**Como** encargado, **quiero** consultar el último conteo de stock e importar uno nuevo desde un archivo, **para** que la lista de compras descuente las existencias reales.
 
 **Criterios de aceptación**
 
@@ -203,9 +203,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ## C. Cerrar el turno y aprender
 
-### HU-11. Cargar las ventas del turno
+### HU-11. Registrar las ventas del turno
 
-**Como** encargado, **quiero** escribir lo que se vendió, **para** que el turno entre al historial y mejore las próximas predicciones.
+**Como** encargado, **quiero** registrar las unidades vendidas por sabor en un turno, **para** incorporarlas al historial que usan las próximas estimaciones.
 
 **Criterios de aceptación**
 
@@ -221,9 +221,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Vista previa de las ventas, antes de confirmar](capturas/ventas-chat.png)
 
-### HU-12. Comparar lo vendido con lo previsto
+### HU-12. Comparar las ventas con la estimación
 
-**Como** dueño, **quiero** ver la diferencia entre lo vendido y lo previsto, **para** ajustar las compras.
+**Como** dueño, **quiero** consultar la diferencia entre las ventas reales y las estimadas, **para** evaluar la planificación y ajustar las compras.
 
 **Criterios de aceptación**
 
@@ -240,7 +240,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-13. Consultar el historial de ventas
 
-**Como** dueño, **quiero** preguntar qué se vende más y cuándo, **para** decidir la carta y los horarios.
+**Como** dueño, **quiero** consultar las ventas históricas por sabor, día de la semana y mes, **para** fundamentar las decisiones sobre la carta y la producción.
 
 **Criterios de aceptación**
 
@@ -259,9 +259,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ## D. Adaptar la app a mi local
 
-### HU-14. Importar las ventas que ya tengo
+### HU-14. Importar las ventas históricas
 
-**Como** dueño, **quiero** subir mis ventas en un CSV, **para** que la predicción salga de mi local y no de datos de ejemplo.
+**Como** dueño, **quiero** importar las ventas históricas del local desde un archivo CSV, **para** que las estimaciones se basen en datos propios.
 
 **Criterios de aceptación**
 
@@ -283,7 +283,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-15. Administrar la carta y las recetas
 
-**Como** dueño, **quiero** ver, cambiar y agregar recetas, **para** que la compra siga lo que se hace en la cocina.
+**Como** dueño, **quiero** consultar, modificar y agregar recetas, **para** que la lista de compras refleje la elaboración real de cada producto.
 
 **Criterios de aceptación**
 
@@ -303,7 +303,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-16. Configurar horarios y ubicación
 
-**Como** dueño, **quiero** indicar dónde está mi local y el horario de cada turno, **para** que se use el clima que me toca.
+**Como** dueño, **quiero** configurar la ubicación del local y el horario de cada turno, **para** que las estimaciones usen el clima correspondiente.
 
 **Criterios de aceptación**
 
@@ -323,9 +323,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ## E. Conversar
 
-### HU-17. Hacer una pregunta en lenguaje natural
+### HU-17. Consultar en lenguaje natural
 
-**Como** encargado, **quiero** preguntar con mis palabras, **para** no aprender a usar otro sistema.
+**Como** encargado, **quiero** realizar consultas en lenguaje natural, **para** obtener información de producción sin aprender a usar otro sistema.
 
 **Criterios de aceptación**
 
@@ -341,9 +341,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Pantalla de inicio](capturas/inicio.png)
 
-### HU-18. Saber en qué estado está la respuesta
+### HU-18. Conocer el estado de la respuesta
 
-**Como** encargado, **quiero** ver si está pensando, si falló o si terminó, **para** saber si puedo confiar en lo que leo.
+**Como** encargado, **quiero** conocer el estado de cada respuesta: en curso, completa, detenida o con error, **para** determinar si la información está completa.
 
 **Criterios de aceptación**
 
@@ -364,7 +364,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-19. Retomar una conversación
 
-**Como** encargado, **quiero** que la charla quede guardada, **para** seguirla más tarde o en otro dispositivo.
+**Como** encargado, **quiero** acceder a las conversaciones anteriores, **para** retomarlas en otro momento o desde otro dispositivo.
 
 **Criterios de aceptación**
 
@@ -376,9 +376,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 **Dónde está:** `src/lib/chatStore.ts`, `src/components/chatSession.ts`, `src/app/page.tsx`. Tests: `chatStore.test.ts`, `components/chatSession.test.ts`.
 
-### HU-20. Ordenar mis conversaciones
+### HU-20. Organizar las conversaciones
 
-**Como** encargado, **quiero** que cada charla tenga un título claro y poder renombrarla o eliminarla, **para** encontrar lo que busco.
+**Como** encargado, **quiero** identificar cada conversación por su título, renombrarla y eliminarla, **para** mantener el historial organizado.
 
 **Criterios de aceptación**
 
@@ -396,7 +396,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-21. Calificar una respuesta
 
-**Como** encargado, **quiero** marcar si una respuesta me sirvió, **para** que se sepa qué corregir.
+**Como** encargado, **quiero** calificar la utilidad de una respuesta e indicar el motivo, **para** aportar información para mejorar el servicio.
 
 **Criterios de aceptación**
 
@@ -409,9 +409,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ![Motivos de una calificación negativa](capturas/feedback.png)
 
-### HU-22. Usarlo con teclado, lector de pantalla o celular
+### HU-22. Usar la app con teclado, lector de pantalla o celular
 
-**Como** encargado, **quiero** manejar el chat con el teclado, con un lector de pantalla o desde el celular, **para** consultarlo como me resulte posible y desde la cocina.
+**Como** encargado, **quiero** utilizar la aplicación con teclado, lector de pantalla o celular, **para** acceder a la información en distintas condiciones de trabajo.
 
 **Criterios de aceptación**
 
@@ -431,7 +431,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-23. Elegir los colores
 
-**Como** encargado, **quiero** elegir la paleta y el modo claro u oscuro, **para** leerlo bien de día y de noche.
+**Como** encargado, **quiero** elegir la paleta de colores y el modo claro u oscuro, **para** adaptar la lectura a la iluminación del local.
 
 **Criterios de aceptación**
 
@@ -447,9 +447,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ## F. Operar y mantener
 
-### HU-24. Ver cómo se resolvió una respuesta
+### HU-24. Inspeccionar cómo se resolvió una respuesta
 
-**Como** desarrollador, **quiero** ver qué tools eligió el modelo y con qué datos, **para** comprobar que la respuesta no es inventada.
+**Como** desarrollador, **quiero** consultar las tools ejecutadas en cada respuesta, con sus argumentos, resultados y tiempos, **para** verificar el origen de los datos informados.
 
 **Criterios de aceptación**
 
@@ -458,11 +458,11 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 - [x] Las respuestas con datos externos listan sus fuentes con link.
 - [x] La información queda en el mensaje y se ve también al recargar.
 
-**Dónde está:** `src/components/DebugPanel.tsx`, `src/lib/tools/runLog.ts`. Tests: `tools/runLog.test.ts`, `components/chatUi.test.ts`. Captura: la de la [HU-05](#hu-05-probar-escenarios).
+**Dónde está:** `src/components/DebugPanel.tsx`, `src/lib/tools/runLog.ts`. Tests: `tools/runLog.test.ts`, `components/chatUi.test.ts`. Captura: la de la [HU-05](#hu-05-simular-escenarios).
 
 ### HU-25. Tolerar la caída de una API externa
 
-**Como** desarrollador, **quiero** un único cliente HTTP que maneje las fallas, **para** que una API caída no rompa la respuesta.
+**Como** desarrollador, **quiero** centralizar las llamadas externas en un cliente HTTP con manejo de fallas, **para** que la caída de una API no interrumpa la respuesta.
 
 **Criterios de aceptación**
 
@@ -477,7 +477,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-26. Proteger el endpoint y los datos
 
-**Como** desarrollador, **quiero** limitar y validar lo que entra, **para** cuidar el gasto de OpenAI y la base.
+**Como** desarrollador, **quiero** limitar y validar los pedidos que recibe el servidor, **para** controlar el consumo de OpenAI y proteger los datos.
 
 **Criterios de aceptación**
 
@@ -491,9 +491,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 **Dónde está:** `src/app/api/chat/route.ts`, `src/lib/rateLimit.ts`, `src/lib/env.ts`, `next.config.ts`. Tests: `rateLimit.test.ts`.
 
-### HU-27. Registrar lo que pasa
+### HU-27. Registrar la actividad
 
-**Como** desarrollador, **quiero** un registro de cada respuesta y cada tool, **para** investigar un problema después.
+**Como** desarrollador, **quiero** registrar cada respuesta y cada ejecución de una tool, **para** diagnosticar incidentes.
 
 **Criterios de aceptación**
 
@@ -504,9 +504,9 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 **Dónde está:** `src/lib/tools/runLog.ts`, `src/lib/data/toolRuns.ts`. Tests: `tools/runLog.test.ts`.
 
-### HU-28. Cambiar el código sin miedo
+### HU-28. Detectar regresiones con tests
 
-**Como** desarrollador, **quiero** tests rápidos y sin red, **para** tocar una regla y saber enseguida si rompí algo.
+**Como** desarrollador, **quiero** disponer de tests automatizados que no dependan de servicios externos, **para** detectar regresiones al modificar el código.
 
 **Criterios de aceptación**
 
@@ -519,7 +519,7 @@ Todas las historias de MuzzaBot, con criterios verificables contra el código de
 
 ### HU-29. Instalar y publicar la app
 
-**Como** desarrollador, **quiero** levantar el proyecto siguiendo el README, **para** probarlo sin ayuda.
+**Como** desarrollador, **quiero** instalar y ejecutar el proyecto con las instrucciones del repositorio, **para** evaluarlo y mantenerlo sin asistencia.
 
 **Criterios de aceptación**
 

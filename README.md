@@ -57,11 +57,11 @@ Una búsqueda en Google no resuelve esto: MuzzaBot cruza las ventas propias por 
 | Requisito | Cómo se resuelve | Detalle |
 | --- | --- | --- |
 | Historial persistente | Supabase, un link por conversación | [HU-19](docs/historias-de-usuario.md#hu-19-retomar-una-conversación) |
-| Input validado | En el cliente y otra vez en el servidor, con Zod | [HU-18](docs/historias-de-usuario.md#hu-18-saber-en-qué-estado-está-la-respuesta), [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) |
-| Estados de carga, error y éxito | Pastillas por dato, aviso con reintento, "Respuesta completa" | [HU-18](docs/historias-de-usuario.md#hu-18-saber-en-qué-estado-está-la-respuesta) |
-| OpenAI interpreta la intención y responde | Tool calling con Vercel AI SDK, en streaming | [HU-17](docs/historias-de-usuario.md#hu-17-hacer-una-pregunta-en-lenguaje-natural) |
-| JSON estructurado | Resumen, lista de compras y títulos validados con Zod | [HU-06](docs/historias-de-usuario.md#hu-06-saber-qué-comprar-y-preparar), [HU-12](docs/historias-de-usuario.md#hu-12-comparar-lo-vendido-con-lo-previsto), [HU-20](docs/historias-de-usuario.md#hu-20-ordenar-mis-conversaciones) |
-| Al menos una API externa | Tres: Open-Meteo, Nager.Date y footballdata.io | [HU-02](docs/historias-de-usuario.md#hu-02-conocer-el-clima-del-turno), [HU-03](docs/historias-de-usuario.md#hu-03-tener-en-cuenta-feriados-y-fiestas), [HU-04](docs/historias-de-usuario.md#hu-04-tener-en-cuenta-los-partidos) |
+| Input validado | En el cliente y otra vez en el servidor, con Zod | [HU-18](docs/historias-de-usuario.md#hu-18-conocer-el-estado-de-la-respuesta), [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) |
+| Estados de carga, error y éxito | Pastillas por dato, aviso con reintento, "Respuesta completa" | [HU-18](docs/historias-de-usuario.md#hu-18-conocer-el-estado-de-la-respuesta) |
+| OpenAI interpreta la intención y responde | Tool calling con Vercel AI SDK, en streaming | [HU-17](docs/historias-de-usuario.md#hu-17-consultar-en-lenguaje-natural) |
+| JSON estructurado | Resumen, lista de compras y títulos validados con Zod | [HU-06](docs/historias-de-usuario.md#hu-06-obtener-la-lista-de-compras-y-la-preparación), [HU-12](docs/historias-de-usuario.md#hu-12-comparar-las-ventas-con-la-estimación), [HU-20](docs/historias-de-usuario.md#hu-20-organizar-las-conversaciones) |
+| Al menos una API externa | Tres: Open-Meteo, Nager.Date y footballdata.io | [HU-02](docs/historias-de-usuario.md#hu-02-consultar-el-clima-del-turno), [HU-03](docs/historias-de-usuario.md#hu-03-considerar-feriados-y-fiestas), [HU-04](docs/historias-de-usuario.md#hu-04-considerar-los-partidos) |
 | Errores HTTP, rate limits, timeouts y validación | Un solo cliente con resultado tipado (`src/lib/http.ts`) | [HU-25](docs/historias-de-usuario.md#hu-25-tolerar-la-caída-de-una-api-externa) |
 | Al menos dos tools que elija el LLM | Diez, sin rutas fijas por palabras clave | [Tabla de tools](#qué-hace-muzzabot) |
 | Persistencia | Conversaciones, ventas, stock, recetas, listas y registros | [Modelo de datos](#modelo-de-datos) |
@@ -76,35 +76,35 @@ Son 29 historias y 167 criterios de aceptación: 158 cumplidos y 9 marcados como
 
 | Historia | Como / quiero / para |
 | --- | --- |
-| [HU-01](docs/historias-de-usuario.md#hu-01-saber-cuánto-voy-a-vender) | **Como** encargado, **quiero** saber cuántas pizzas de cada sabor voy a vender en un turno, **para** no quedarme corto ni preparar de más. |
-| [HU-02](docs/historias-de-usuario.md#hu-02-conocer-el-clima-del-turno) | **Como** encargado, **quiero** el pronóstico de las horas en que trabajo, **para** anticipar cómo viene el turno. |
-| [HU-03](docs/historias-de-usuario.md#hu-03-tener-en-cuenta-feriados-y-fiestas) | **Como** encargado, **quiero** que se consideren los feriados y las fiestas, **para** no planificar un 25 de diciembre como un viernes cualquiera. |
-| [HU-04](docs/historias-de-usuario.md#hu-04-tener-en-cuenta-los-partidos) | **Como** encargado, **quiero** saber si hay un partido importante durante el turno, **para** prepararme para el pico de pedidos. |
-| [HU-05](docs/historias-de-usuario.md#hu-05-probar-escenarios) | **Como** encargado, **quiero** preguntar por el pronóstico ("¿y si llueve?"), **para** decidir con margen cuando el clima es dudoso. |
-| [HU-06](docs/historias-de-usuario.md#hu-06-saber-qué-comprar-y-preparar) | **Como** encargado, **quiero** la lista de compras y la preparación del turno, **para** no quedarme sin insumos ni comprar de más. |
-| [HU-07](docs/historias-de-usuario.md#hu-07-planificar-varios-días-y-cambiar-el-plan) | **Como** encargado, **quiero** una sola compra para varios días y poder corregirla hablando, **para** no rehacer la cuenta cuando cambia algo. |
-| [HU-08](docs/historias-de-usuario.md#hu-08-saber-si-me-alcanza-un-insumo) | **Como** encargado, **quiero** preguntar "¿me alcanza la harina para mañana?", **para** decidir rápido si tengo que salir a comprar. |
-| [HU-09](docs/historias-de-usuario.md#hu-09-cargar-el-stock-hablando) | **Como** encargado, **quiero** escribir "me quedan 12 kg de muzza y media bolsa de harina", **para** no llenar un formulario. |
-| [HU-10](docs/historias-de-usuario.md#hu-10-ver-el-stock-e-importar-un-conteo) | **Como** encargado, **quiero** ver el último conteo y cargar uno nuevo desde un archivo, **para** que la compra descuente lo que de verdad tengo. |
-| [HU-11](docs/historias-de-usuario.md#hu-11-cargar-las-ventas-del-turno) | **Como** encargado, **quiero** escribir lo que se vendió, **para** que el turno entre al historial y mejore las próximas predicciones. |
-| [HU-12](docs/historias-de-usuario.md#hu-12-comparar-lo-vendido-con-lo-previsto) | **Como** dueño, **quiero** ver la diferencia entre lo vendido y lo previsto, **para** ajustar las compras. |
-| [HU-13](docs/historias-de-usuario.md#hu-13-consultar-el-historial-de-ventas) | **Como** dueño, **quiero** preguntar qué se vende más y cuándo, **para** decidir la carta y los horarios. |
-| [HU-14](docs/historias-de-usuario.md#hu-14-importar-las-ventas-que-ya-tengo) | **Como** dueño, **quiero** subir mis ventas en un CSV, **para** que la predicción salga de mi local y no de datos de ejemplo. |
-| [HU-15](docs/historias-de-usuario.md#hu-15-administrar-la-carta-y-las-recetas) | **Como** dueño, **quiero** ver, cambiar y agregar recetas, **para** que la compra siga lo que se hace en la cocina. |
-| [HU-16](docs/historias-de-usuario.md#hu-16-configurar-horarios-y-ubicación) | **Como** dueño, **quiero** indicar dónde está mi local y el horario de cada turno, **para** que se use el clima que me toca. |
-| [HU-17](docs/historias-de-usuario.md#hu-17-hacer-una-pregunta-en-lenguaje-natural) | **Como** encargado, **quiero** preguntar con mis palabras, **para** no aprender a usar otro sistema. |
-| [HU-18](docs/historias-de-usuario.md#hu-18-saber-en-qué-estado-está-la-respuesta) | **Como** encargado, **quiero** ver si está pensando, si falló o si terminó, **para** saber si puedo confiar en lo que leo. |
-| [HU-19](docs/historias-de-usuario.md#hu-19-retomar-una-conversación) | **Como** encargado, **quiero** que la charla quede guardada, **para** seguirla más tarde o en otro dispositivo. |
-| [HU-20](docs/historias-de-usuario.md#hu-20-ordenar-mis-conversaciones) | **Como** encargado, **quiero** que cada charla tenga un título claro y poder renombrarla o eliminarla, **para** encontrar lo que busco. |
-| [HU-21](docs/historias-de-usuario.md#hu-21-calificar-una-respuesta) | **Como** encargado, **quiero** marcar si una respuesta me sirvió, **para** que se sepa qué corregir. |
-| [HU-22](docs/historias-de-usuario.md#hu-22-usarlo-con-teclado-lector-de-pantalla-o-celular) | **Como** encargado, **quiero** manejar el chat con el teclado, con un lector de pantalla o desde el celular, **para** consultarlo como me resulte posible y desde la cocina. |
-| [HU-23](docs/historias-de-usuario.md#hu-23-elegir-los-colores) | **Como** encargado, **quiero** elegir la paleta y el modo claro u oscuro, **para** leerlo bien de día y de noche. |
-| [HU-24](docs/historias-de-usuario.md#hu-24-ver-cómo-se-resolvió-una-respuesta) | **Como** desarrollador, **quiero** ver qué tools eligió el modelo y con qué datos, **para** comprobar que la respuesta no es inventada. |
-| [HU-25](docs/historias-de-usuario.md#hu-25-tolerar-la-caída-de-una-api-externa) | **Como** desarrollador, **quiero** un único cliente HTTP que maneje las fallas, **para** que una API caída no rompa la respuesta. |
-| [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) | **Como** desarrollador, **quiero** limitar y validar lo que entra, **para** cuidar el gasto de OpenAI y la base. |
-| [HU-27](docs/historias-de-usuario.md#hu-27-registrar-lo-que-pasa) | **Como** desarrollador, **quiero** un registro de cada respuesta y cada tool, **para** investigar un problema después. |
-| [HU-28](docs/historias-de-usuario.md#hu-28-cambiar-el-código-sin-miedo) | **Como** desarrollador, **quiero** tests rápidos y sin red, **para** tocar una regla y saber enseguida si rompí algo. |
-| [HU-29](docs/historias-de-usuario.md#hu-29-instalar-y-publicar-la-app) | **Como** desarrollador, **quiero** levantar el proyecto siguiendo el README, **para** probarlo sin ayuda. |
+| [HU-01](docs/historias-de-usuario.md#hu-01-estimar-la-demanda-de-un-turno) | **Como** encargado, **quiero** consultar la cantidad estimada de pizzas por sabor que se venderán en un turno, **para** planificar la producción sin faltantes ni excedentes. |
+| [HU-02](docs/historias-de-usuario.md#hu-02-consultar-el-clima-del-turno) | **Como** encargado, **quiero** consultar la temperatura y la lluvia previstas para el horario del turno, **para** anticipar su efecto en la demanda. |
+| [HU-03](docs/historias-de-usuario.md#hu-03-considerar-feriados-y-fiestas) | **Como** encargado, **quiero** que la estimación considere los feriados nacionales y las fiestas, **para** no planificar una fecha especial como un día común. |
+| [HU-04](docs/historias-de-usuario.md#hu-04-considerar-los-partidos) | **Como** encargado, **quiero** consultar los partidos importantes que coinciden con el turno, **para** prever los aumentos de demanda. |
+| [HU-05](docs/historias-de-usuario.md#hu-05-simular-escenarios) | **Como** encargado, **quiero** consultar el pronóstico de demanda con otras condiciones de clima, feriado o partido, **para** planificar la producción cuando el clima es incierto. |
+| [HU-06](docs/historias-de-usuario.md#hu-06-obtener-la-lista-de-compras-y-la-preparación) | **Como** encargado, **quiero** obtener la lista de insumos a comprar y las cantidades a preparar para un turno, **para** contar con lo necesario sin comprar en exceso. |
+| [HU-07](docs/historias-de-usuario.md#hu-07-planificar-varios-días-y-modificar-el-plan) | **Como** encargado, **quiero** obtener una única lista de compras para varios días y modificar sus condiciones, **para** actualizar el plan sin rehacer los cálculos. |
+| [HU-08](docs/historias-de-usuario.md#hu-08-verificar-si-el-stock-de-un-insumo-es-suficiente) | **Como** encargado, **quiero** consultar si el stock de un insumo cubre la demanda estimada de una fecha, **para** decidir si es necesario reponerlo. |
+| [HU-09](docs/historias-de-usuario.md#hu-09-registrar-el-stock-por-chat) | **Como** encargado, **quiero** registrar en el chat las cantidades disponibles de cada insumo, **para** mantener el stock actualizado sin completar formularios. |
+| [HU-10](docs/historias-de-usuario.md#hu-10-consultar-el-stock-e-importar-un-conteo) | **Como** encargado, **quiero** consultar el último conteo de stock e importar uno nuevo desde un archivo, **para** que la lista de compras descuente las existencias reales. |
+| [HU-11](docs/historias-de-usuario.md#hu-11-registrar-las-ventas-del-turno) | **Como** encargado, **quiero** registrar las unidades vendidas por sabor en un turno, **para** incorporarlas al historial que usan las próximas estimaciones. |
+| [HU-12](docs/historias-de-usuario.md#hu-12-comparar-las-ventas-con-la-estimación) | **Como** dueño, **quiero** consultar la diferencia entre las ventas reales y las estimadas, **para** evaluar la planificación y ajustar las compras. |
+| [HU-13](docs/historias-de-usuario.md#hu-13-consultar-el-historial-de-ventas) | **Como** dueño, **quiero** consultar las ventas históricas por sabor, día de la semana y mes, **para** fundamentar las decisiones sobre la carta y la producción. |
+| [HU-14](docs/historias-de-usuario.md#hu-14-importar-las-ventas-históricas) | **Como** dueño, **quiero** importar las ventas históricas del local desde un archivo CSV, **para** que las estimaciones se basen en datos propios. |
+| [HU-15](docs/historias-de-usuario.md#hu-15-administrar-la-carta-y-las-recetas) | **Como** dueño, **quiero** consultar, modificar y agregar recetas, **para** que la lista de compras refleje la elaboración real de cada producto. |
+| [HU-16](docs/historias-de-usuario.md#hu-16-configurar-horarios-y-ubicación) | **Como** dueño, **quiero** configurar la ubicación del local y el horario de cada turno, **para** que las estimaciones usen el clima correspondiente. |
+| [HU-17](docs/historias-de-usuario.md#hu-17-consultar-en-lenguaje-natural) | **Como** encargado, **quiero** realizar consultas en lenguaje natural, **para** obtener información de producción sin aprender a usar otro sistema. |
+| [HU-18](docs/historias-de-usuario.md#hu-18-conocer-el-estado-de-la-respuesta) | **Como** encargado, **quiero** conocer el estado de cada respuesta: en curso, completa, detenida o con error, **para** determinar si la información está completa. |
+| [HU-19](docs/historias-de-usuario.md#hu-19-retomar-una-conversación) | **Como** encargado, **quiero** acceder a las conversaciones anteriores, **para** retomarlas en otro momento o desde otro dispositivo. |
+| [HU-20](docs/historias-de-usuario.md#hu-20-organizar-las-conversaciones) | **Como** encargado, **quiero** identificar cada conversación por su título, renombrarla y eliminarla, **para** mantener el historial organizado. |
+| [HU-21](docs/historias-de-usuario.md#hu-21-calificar-una-respuesta) | **Como** encargado, **quiero** calificar la utilidad de una respuesta e indicar el motivo, **para** aportar información para mejorar el servicio. |
+| [HU-22](docs/historias-de-usuario.md#hu-22-usar-la-app-con-teclado-lector-de-pantalla-o-celular) | **Como** encargado, **quiero** utilizar la aplicación con teclado, lector de pantalla o celular, **para** acceder a la información en distintas condiciones de trabajo. |
+| [HU-23](docs/historias-de-usuario.md#hu-23-elegir-los-colores) | **Como** encargado, **quiero** elegir la paleta de colores y el modo claro u oscuro, **para** adaptar la lectura a la iluminación del local. |
+| [HU-24](docs/historias-de-usuario.md#hu-24-inspeccionar-cómo-se-resolvió-una-respuesta) | **Como** desarrollador, **quiero** consultar las tools ejecutadas en cada respuesta, con sus argumentos, resultados y tiempos, **para** verificar el origen de los datos informados. |
+| [HU-25](docs/historias-de-usuario.md#hu-25-tolerar-la-caída-de-una-api-externa) | **Como** desarrollador, **quiero** centralizar las llamadas externas en un cliente HTTP con manejo de fallas, **para** que la caída de una API no interrumpa la respuesta. |
+| [HU-26](docs/historias-de-usuario.md#hu-26-proteger-el-endpoint-y-los-datos) | **Como** desarrollador, **quiero** limitar y validar los pedidos que recibe el servidor, **para** controlar el consumo de OpenAI y proteger los datos. |
+| [HU-27](docs/historias-de-usuario.md#hu-27-registrar-la-actividad) | **Como** desarrollador, **quiero** registrar cada respuesta y cada ejecución de una tool, **para** diagnosticar incidentes. |
+| [HU-28](docs/historias-de-usuario.md#hu-28-detectar-regresiones-con-tests) | **Como** desarrollador, **quiero** disponer de tests automatizados que no dependan de servicios externos, **para** detectar regresiones al modificar el código. |
+| [HU-29](docs/historias-de-usuario.md#hu-29-instalar-y-publicar-la-app) | **Como** desarrollador, **quiero** instalar y ejecutar el proyecto con las instrucciones del repositorio, **para** evaluarlo y mantenerlo sin asistencia. |
 
 ---
 
