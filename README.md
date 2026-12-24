@@ -388,7 +388,7 @@ Las llamadas a APIs de datos externas se realizan mediante `fetchJson` (`src/lib
 - [x] **Streaming:** respuestas progresivas, con indicadores en tiempo real de cada fuente consultada y su resultado.
 - [x] **Feedback:** calificación positiva o negativa con motivo, persistida en `message_feedback`.
 - [x] **Panel de debug:** tools ejecutadas por respuesta, con argumentos, resultado y duración, y consumo de tokens.
-- [x] **Tests:** 324 tests con Vitest, sin acceso a la red. Cubren el cliente HTTP, la predicción, las compras, las unidades, el cierre y las tools.
+- [x] **Tests:** 327 tests con Vitest, sin acceso a la red. Cubren el cliente HTTP, la predicción, las compras, las unidades, el cierre y las tools.
 - [x] **Rate limiting:** 10 mensajes por minuto por cliente en `/api/chat`.
 - [x] **Observabilidad:** registro de cada tool en `tool_runs` y logs en JSON de tools y respuestas, con tokens y duración.
 - [x] **Accesibilidad:** operación por teclado, regiones `aria-live`, etiquetas `aria-label`, estados anunciados a lectores de pantalla y soporte de `prefers-reduced-motion`.
