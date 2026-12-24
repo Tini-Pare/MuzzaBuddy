@@ -410,8 +410,6 @@ Todas las llamadas externas pasan por `fetchJson` (`src/lib/http.ts`):
 - Al cambiar los horarios o la ubicación, los turnos ya guardados conservan el clima con el que se cargaron.
 - La caché de los feriados (12 horas), la del historial de ventas (10 minutos) y el límite de mensajes del chat son en memoria: en Vercel cada instancia lleva la suya. Una venta recién cargada puede tardar hasta 10 minutos en contar en otra instancia. La de los partidos sí es compartida.
 - El cupo gratis de partidos (1.000 consultas por mes) se agotó en diciembre de 2026. Hasta que se renueve, la predicción sale sin ese dato y lo avisa.
-- El modelo puede redactar distinto dos veces, y a veces pregunta un dato que ya se entendía, como el turno en "anoche salieron 40 muzzas". Los números y lo que se guarda no dependen de eso.
-- No hay tests de punta a punta en navegador ni evaluación automática de las respuestas del modelo.
 
 ## Mejoras futuras
 
