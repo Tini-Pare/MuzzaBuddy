@@ -133,8 +133,11 @@ describe("starProduct", () => {
     return [found?.star.product, found?.label];
   };
 
-  it("destaca la que más sube solo si la suba se nota", () => {
-    expect(pick({ product: "Napolitana", base: 30, predicted: 40 })).toEqual(["Napolitana", "lo que más sube"]);
+  it("destaca la que más sube en porcentaje solo si la suba se nota", () => {
+    // Fugazzeta suma más unidades (12 contra 10), pero en porcentaje sube menos.
+    expect(
+      pick({ product: "Napolitana", base: 30, predicted: 40 }, { product: "Fugazzeta", base: 50, predicted: 62 }),
+    ).toEqual(["Napolitana", "la que más sube en porcentaje (+33 %)"]);
     expect(pick({ product: "Napolitana", base: 29, predicted: 30 })).toEqual(["Muzzarella", "la más pedida"]);
     // 2 pizzas más son el 100 %, pero siguen siendo 2 pizzas.
     expect(pick({ product: "Calabresa", base: 2, predicted: 4 })).toEqual(["Muzzarella", "la más pedida"]);

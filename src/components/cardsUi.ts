@@ -107,10 +107,9 @@ export function starProduct<T extends Flavor>(products: T[]): { star: T; label: 
   });
   if (rising.length === 0)
     return { star: products.reduce((a, b) => (b.predicted > a.predicted ? b : a)), label: "la más pedida" };
-  return {
-    star: rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a)),
-    label: "lo que más sube",
-  };
+  const star = rising.reduce((a, b) => (b.predicted / b.base > a.predicted / a.base ? b : a));
+  // Se aclara que es en porcentaje: en unidades puede subir más otro sabor.
+  return { star, label: `la que más sube en porcentaje (${factorText(star.predicted / star.base)})` };
 }
 
 /** "×1,25" o "−8 %" para mostrar un factor. */
